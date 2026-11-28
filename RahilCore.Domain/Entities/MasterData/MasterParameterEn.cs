@@ -15,5 +15,6 @@ namespace RahilCore.Domain.Entities
         public string? Description { get; set; }
 
         public int SortOrder { get; set; }
+        public bool IsMobile { get; set; }
     }
 }

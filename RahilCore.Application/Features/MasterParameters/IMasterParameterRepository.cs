@@ -1,4 +1,5 @@
 ﻿using RahilCore.Application.Common.DTOs;
+using RahilCore.Application.Features.Mobile.Inspections.DTOs;
 using RahilCore.Domain.Entities;
 
 namespace RahilCore.Application.Features.MasterParameters
@@ -8,5 +9,6 @@ namespace RahilCore.Application.Features.MasterParameters
         Task<bool> ExistsAsync(long id, string paramType, CancellationToken ct = default);
         Task<MasterParameterEn?> GetByIdAsync(long id,string paramType,CancellationToken ct = default);
         Task<IReadOnlyList<FilterOptionDto>> GetFilterOptionsAsync(string paramType,CancellationToken ct = default);
+        Task<IReadOnlyList<MobileMasterParamDto>> GetMobileMasterParams(CancellationToken ct);
     }
 }

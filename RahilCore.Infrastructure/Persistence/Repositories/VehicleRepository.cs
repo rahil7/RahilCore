@@ -1,9 +1,10 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using RahilCore.Application.Common.DTOs;
+using RahilCore.Application.Features.Mobile.Inspections.DTOs;
+using RahilCore.Application.Features.Mobile.Masters.DTOs;
 using RahilCore.Application.Features.Vehicles;
 using RahilCore.Domain.Entities;
 using RahilCore.Infrastructure.Persistence.DbContext;
-using System.Net.Http.Headers;
 
 namespace RahilCore.Infrastructure.Persistence.Repositories
 {
@@ -29,7 +30,7 @@ namespace RahilCore.Infrastructure.Persistence.Repositories
             return await context.MasterColors.AnyAsync(x => x.Id == colorId,ct);
         }
 
-        public async Task<IReadOnlyList<FilterOptionDto>> GetBarndLookup(CancellationToken ct = default)
+        public async Task<IReadOnlyList<FilterOptionDto>> GetBrandLookup(CancellationToken ct = default)
         {
             return await context.MasterBrands
                 .AsNoTracking()
@@ -62,6 +63,57 @@ namespace RahilCore.Infrastructure.Persistence.Repositories
                 {
                     Id = x.Id,
                     Name = x.Name
+                })
+                .ToListAsync(ct);
+        }
+
+        public async Task<IReadOnlyList<MobileBrandDto>> GetMobileBrandLookup(CancellationToken ct = default)
+        {
+            return await context.MasterBrands
+                .AsNoTracking()
+                .Select(x => new MobileBrandDto
+                {
+                    Id = x.Id,
+                    Name = x.Name
+                })
+                .ToListAsync(ct);
+        }
+
+        public async Task<IReadOnlyList<MobileColorDto>> GetMobileColorLookup(CancellationToken ct = default)
+        {
+            return await context.MasterColors
+                .AsNoTracking()
+                .Select(x => new MobileColorDto
+                {
+                    Id = x.Id,
+                    Name = x.Name
+                })
+                .ToListAsync(ct);
+        }
+
+        public async Task<IReadOnlyList<MobileModelDto>> GetMobileModelLookup(CancellationToken ct = default)
+        {
+            return await context.MasterModels
+                .AsNoTracking()
+                .Select(x => new MobileModelDto
+                {
+                    Id = x.Id,
+                    Name = x.Name,
+                    BrandId = x.BrandId
+                })
+                .ToListAsync(ct);
+        }
+
+        public async Task<IReadOnlyList<MobileVariantDto>> GetMobileVariantLookup(CancellationToken ct = default)
+        {
+            return await context.MasterVariants
+                .AsNoTracking()
+                .Select(x => new MobileVariantDto
+                {
+                    Id = x.Id,
+                    Name = x.Name,
+                    BrandId = x.BrandId,
+                    ModelId = x.ModelId
                 })
                 .ToListAsync(ct);
         }

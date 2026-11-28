@@ -13,14 +13,9 @@ namespace RahilCore.Infrastructure.Persistence.Configurations.Inspections
 
             builder.ToTable("master_inspection_form", "public");
             
-            builder.Property(e => e.Code)
-                .HasColumnName("code");
-
-            builder.Property(e => e.Name)
-                .HasColumnName("name");
-
-            builder.Property(e => e.Description)
-                .HasColumnName("description");
+            builder.Property(e => e.Code).HasColumnName("code");
+            builder.Property(e => e.Name).HasColumnName("name");
+            builder.Property(e => e.Description).HasColumnName("description");
         }
     }
 }

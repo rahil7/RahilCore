@@ -1,6 +1,6 @@
 ﻿namespace RahilCore.Application.Common.DTOs
 {
-    public abstract class BaseInspectionSectionDto
+    public abstract class BaseInspectionFormDto
     {
         public long Id { get; set; }
         public string Name { get; set; } = null!;

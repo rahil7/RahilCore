@@ -1,6 +1,6 @@
 ﻿namespace RahilCore.Application.Common.DTOs
 {
-    public abstract class BaseVehicleDto
+    public class BaseVehicleDto
     {
         public long VehicleId { get; set; }
         public string? PlateNo { get; set; }

@@ -17,6 +17,7 @@ using RahilCore.Domain.Entities;
 using RahilCore.Domain.Entities.Customers;
 using RahilCore.Domain.Entities.Inspections;
 using RahilCore.Domain.Entities.Orders;
+using RahilCore.Infrastructure.Persistence.Configurations.Inspections;
 using System.Text.Json;
 
 namespace RahilCore.Application.Features.Orders
@@ -40,7 +41,7 @@ namespace RahilCore.Application.Features.Orders
             var cities = await cityRepo.GetForFilter(ct);
             var inspForms = await inspectionRepo.GetInspFormsForFilter(ct);
             var vehicleColors = await vehicleRepo.GetColorLookup(ct);
-            var vehicleBrands = await vehicleRepo.GetBarndLookup(ct);
+            var vehicleBrands = await vehicleRepo.GetBrandLookup(ct);
 
             return new OrderCreateOptions
             {
@@ -1117,12 +1118,26 @@ namespace RahilCore.Application.Features.Orders
                         {
                             OrderItemId = item.Id,
                             InspectionNo = inspectionNo,
+                            StatusId = InspectionStatus.PENDING,
                             CreatedAt = now,
-                            CreatedBy = username
+                            CreatedBy = username,
+                            CreatedNote = note
                         });
                     }
 
                     inspectionRepo.AddRange(inspections);
+
+                    var inspectionStatusHistories = inspections.Select(inspection =>
+                        new InspectionStatusHistoryEn
+                        {
+                            InspectionId = inspection.Id,
+                            ToStatusId = InspectionStatus.PENDING,
+                            CreatedAt = now,
+                            CreatedBy = username,
+                            CreatedNote = note
+                        }).ToList();
+
+                    inspectionRepo.AddHistoryRange(inspectionStatusHistories);
                 }
 
                 // 4. Update Order.

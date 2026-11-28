@@ -103,3 +103,101 @@ export interface InspectionVehicle extends Vehicle {
     transmissionId: number | null,
     ownershipTypeId: number | null,
 }
+
+export interface InspectionScoringOption {
+    label: string;
+    value: string;
+    sortNo: number;
+}
+
+
+export interface InspectionScoringItem {
+    id: number;
+    name: string;
+    description: string | null;
+    sortNo: number;
+    inputType: string;
+    options: InspectionScoringOption[];
+    isRequired: boolean;
+    haveNote: boolean;
+    isDamaged: boolean;
+    havePhoto: boolean;
+    isRequiredPhoto: boolean;
+    value: string | null;
+    note: string | null;
+    photos: unknown[] | null;
+}
+
+
+export interface InspectionScoringSubsection {
+    id: number;
+    name: string;
+    description: string | null;
+    sortNo: number;
+    items: InspectionScoringItem[];
+}
+
+
+export interface InspectionScoringSection {
+    id: number;
+    name: string;
+    description: string | null;
+    sortNo: number;
+    subsections: InspectionScoringSubsection[];
+}
+
+
+export interface InspectionScoringGroup {
+    id: number;
+    name: string;
+    description: string | null;
+    sortNo: number;
+    sections: InspectionScoringSection[];
+}
+
+
+export interface InspectionScoringVehicle {
+    vehicleId: number;
+    plateNo: string | null;
+    brand: string | null;
+    model: string | null;
+    variant: string | null;
+    yearOfManufacture: number | null;
+    exteriorColor: string | null;
+    bodyType: string | null;
+    interiorColor: string | null;
+    interiorMaterial: string | null;
+    vin: string | null;
+    engineNo: string | null;
+    taxExpiryDate: string | null;
+    odometer: number | null;
+    fuelType: string | null;
+    transmission: string | null;
+    engineCapacity: string | number | null;
+    ownershipType: string | null;
+    firstOwnership: boolean | null;
+}
+
+
+export interface InspectionScoringResponse {
+    inspectionId: number;
+    inspectionNo: string;
+    orderId: number;
+    orderNo: string;
+    statusId: number;
+    statusName: string;
+    startedAt: string | null; // mulai inspeksi
+    submittedAt: string | null; // inspeksi submit
+    receivedAt: string | null; // data di terima server
+    submittedBy: string | null; // inspector
+    currentScore: number | null;
+    currentGrade: string | null;
+    scoredAt: string | null;
+    scoredBy: string | null;
+    scoredNote: string | null;
+    approvedAt: string | null;
+    approvedBy: string | null;
+    approvedNote: string | null;
+    vehicle: InspectionScoringVehicle;
+    inspectionGroup: InspectionScoringGroup[];
+}

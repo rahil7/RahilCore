@@ -5,7 +5,7 @@ import {
     Clock3,
     Activity,
 } from "lucide-react";
-import { inspectionStatusConfig } from "../../../../config/status-config";
+import { orderStatusConfig } from "../../../../config/status-config";
 import StatusBadge from "../../../../components/shared/StatusBadge";
 import { formatDateTime } from "../../../../utils/date-utils";
 
@@ -49,6 +49,7 @@ export default function InspectionDetailHeader({
                         Order{" "}
                         <Link
                             to={`/orders/${orderId}`}
+                            target="_blank"
                             className="font-medium text-primary hover:underline"
                         >
                             {orderNo}
@@ -59,7 +60,7 @@ export default function InspectionDetailHeader({
                 <StatusBadge
                     statusId={statusId}
                     label={statusName}
-                    config={inspectionStatusConfig}
+                    config={orderStatusConfig}
                 />
             </div>
 

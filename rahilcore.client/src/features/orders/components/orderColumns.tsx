@@ -2,7 +2,7 @@ import { Link } from "react-router-dom";
 import ActivityCell from "../../../components/shared/ActivityCell";
 import type { DataTableColumn } from "../../../components/shared/data-table/types";
 import StatusBadge from "../../../components/shared/StatusBadge";
-import { inspectionStatusConfig, paymentStatusConfig } from "../../../config/status-config";
+import { orderStatusConfig, paymentStatusConfig } from "../../../config/status-config";
 import type { OrderListItem } from "../../../types/order";
 import OrderActions from "./OrderActions";
 import CustomerCell from "../../../components/shared/CustomerCell";
@@ -29,7 +29,7 @@ export const orderColumns: DataTableColumn<OrderListItem>[] = [
             <StatusBadge
                 statusId={row.statusId}
                 label={row.statusName}
-                config={inspectionStatusConfig}
+                config={orderStatusConfig}
             />
         ),
     },

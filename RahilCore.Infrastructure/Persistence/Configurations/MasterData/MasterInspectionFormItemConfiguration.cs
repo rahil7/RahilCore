@@ -48,6 +48,13 @@ namespace RahilCore.Infrastructure.Persistence.Configurations.MasterData
             builder.Property(x => x.HaveNote).HasColumnName("have_note");
             builder.Property(x => x.IsDamaged).HasColumnName("is_damaged");
             builder.Property(x => x.ShowInReport).HasColumnName("show_in_report");
+            builder.Property(x => x.HavePhoto).HasColumnName("have_photo");
+            builder.Property(x => x.IsRequiredPhoto).HasColumnName("is_required_photo");
+
+            builder.Property(x => x.GroupSortNo).HasColumnName("group_sort_no");
+            builder.Property(x => x.SectionSortNo).HasColumnName("section_sort_no");
+            builder.Property(x => x.SubsectionSortNo).HasColumnName("subsection_sort_no");
+            builder.Property(x => x.ItemSortNo).HasColumnName("item_sort_no");
         }
     }
 }

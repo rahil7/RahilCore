@@ -13,15 +13,9 @@ namespace RahilCore.Infrastructure.Persistence.Configurations.MasterData
 
             builder.ToTable("master_brands", "public");
 
-            builder.Property(x => x.Name)
-                .HasColumnName("name")
-                .HasMaxLength(250)
-                .IsRequired();
+            builder.Property(x => x.Name).HasColumnName("name");
 
-            builder.Property(x => x.CountryOfOriginId)
-                .HasColumnName("country_of_origin_id")
-                .IsRequired();
-
+            builder.Property(x => x.CountryOfOriginId).HasColumnName("country_of_origin_id");
             builder.HasOne(x => x.CountryOfOrigin)
                 .WithMany()
                 .HasForeignKey(x => x.CountryOfOriginId)

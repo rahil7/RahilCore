@@ -27,5 +27,12 @@ namespace RahilCore.Infrastructure.Persistence.Configurations.MasterData
         public bool HaveNote { get; set; }
         public bool IsDamaged { get; set; }
         public bool ShowInReport { get; set; }
+        public bool HavePhoto { get; set; }
+        public bool IsRequiredPhoto { get; set; }
+
+        public int GroupSortNo { get; set; }
+        public int SectionSortNo { get; set; }
+        public int SubsectionSortNo { get; set; }
+        public int ItemSortNo { get; set; }
     }
 }

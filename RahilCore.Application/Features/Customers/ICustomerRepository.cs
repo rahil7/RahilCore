@@ -1,5 +1,6 @@
 ﻿using RahilCore.Application.Features.Customers.DTOs;
 using RahilCore.Application.Features.Customers.Queries;
+using RahilCore.Application.Features.Mobile.Masters.DTOs;
 using RahilCore.Domain.Entities.Customers;
 
 namespace RahilCore.Application.Features.Customers
@@ -30,5 +31,6 @@ namespace RahilCore.Application.Features.Customers
         Task<List<CustomerPhoneDto>?> GetPhonesAsync(long id, CancellationToken ct);
         Task<string> GenerateCustomerCodeAsync(CancellationToken ct = default);
         void Add(CustomerEn customer);
+        Task<IReadOnlyList<MobileCustomerDto>?> GetMobileCustomerLookup(CancellationToken ct = default);
     }
 }

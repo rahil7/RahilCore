@@ -1,63 +1,58 @@
 ﻿using Microsoft.EntityFrameworkCore;
+using RahilCore.Application.Common.Constants;
 using RahilCore.Application.Features.Customers;
 using RahilCore.Application.Features.Customers.DTOs;
 using RahilCore.Application.Features.Customers.Queries;
+using RahilCore.Application.Features.Mobile.Masters.DTOs;
 using RahilCore.Domain.Entities.Customers;
 using RahilCore.Infrastructure.Persistence.DbContext;
 
 namespace RahilCore.Infrastructure.Persistence.Repositories
 {
-    public sealed class CustomerRepository : ICustomerRepository
+    public sealed class CustomerRepository(RahilCoreDbContext context) : ICustomerRepository
     {
-        private readonly RahilCoreDbContext _context;
-
-        public CustomerRepository(RahilCoreDbContext context)
-        {
-            _context = context;
-        }
-
         public void Add(CustomerEn customer)
         {
-            _context.Customers.Add(customer);
+            context.Customers.Add(customer);
         }
 
         public async Task AddAsync(CustomerEn customer, CancellationToken ct = default)
         {
-            await _context.Customers.AddAsync(customer, ct);
+            await context.Customers.AddAsync(customer, ct);
         }
 
         public async Task AddEmailAsync(CustomerEmailEn email, long id, CancellationToken ct = default)
         {
             email.CustomerId = id;
 
-            await _context.CustomerEmails.AddAsync(email, ct);
+            await context.CustomerEmails.AddAsync(email, ct);
         }
 
         public async Task AddPhoneAsync(CustomerPhoneEn phone, long id, CancellationToken ct = default)
         {
             phone.CustomerId = id;
 
-            await _context.CustomerPhones.AddAsync(phone, ct);
+            await context.CustomerPhones.AddAsync(phone, ct);
         }
 
         public async Task<bool> ExistsByCodeAsync(string custCode, CancellationToken ct = default)
         {
-            return await _context.Customers.AnyAsync(x => x.CustCode == custCode, ct);
+            return await context.Customers.AnyAsync(x => x.CustCode == custCode, ct);
         }
 
         public async Task<bool> ExistsByEmailAsync(string email, CancellationToken ct = default)
         {
-            return await _context.Customers.AnyAsync(x => x.Email == email, ct);
+            return await context.Customers.AnyAsync(x => x.Email == email, ct);
         }
 
         public async Task<bool> ExistsByIdAsync(long id, CancellationToken ct = default)
         {
-            return await _context.Customers.AnyAsync(x => x.Id == id, ct);
+            return await context.Customers.AnyAsync(x => x.Id == id, ct);
         }
 
         public async Task<bool> ExistsByPhoneAsync(string phone, CancellationToken ct = default)
         {
-            return await _context.Customers.AnyAsync(x => x.Phone == phone, ct);
+            return await context.Customers.AnyAsync(x => x.Phone == phone, ct);
         }
 
         public async Task<string> GenerateCustomerCodeAsync(CancellationToken ct = default)
@@ -69,14 +64,14 @@ namespace RahilCore.Infrastructure.Persistence.Repositories
             nextval('customer_code_seq')::text AS "Value"
         """;
 
-            return await _context.Database
+            return await context.Database
                 .SqlQueryRaw<string>(sql)
                 .SingleAsync(ct);
         }
 
         public async Task<CustomerDetailDto?> GetByIdAsync(long id, CancellationToken ct = default)
         {
-            return await _context.Customers
+            return await context.Customers
                 .AsNoTracking()
                 .Where(x => x.Id == id)
                 .Select(x => new CustomerDetailDto
@@ -110,7 +105,7 @@ namespace RahilCore.Infrastructure.Persistence.Repositories
 
         public async Task<List<CustomerEmailDto>?> GetEmailsAsync(long id, CancellationToken ct)
         {
-            return await _context
+            return await context
                 .CustomerEmails
                 .Where(x => x.CustomerId == id)
                 .Select(x => new CustomerEmailDto
@@ -129,12 +124,32 @@ namespace RahilCore.Infrastructure.Persistence.Repositories
 
         public async Task<CustomerEn?> GetEntityByIdAsync(long id, CancellationToken ct = default)
         {
-            return await _context.Customers.FirstOrDefaultAsync(x => x.Id == id, ct);
+            return await context.Customers.FirstOrDefaultAsync(x => x.Id == id, ct);
+        }
+
+        public async Task<IReadOnlyList<MobileCustomerDto>?> GetMobileCustomerLookup(CancellationToken ct = default)
+        {
+            return await context.Customers
+                .AsNoTracking()
+                .Where(x => x.IsActive && x.CustTypeId == CustomerType.DEALER)
+                .Select(x => new MobileCustomerDto
+                {
+                    Id = x.Id,
+                    Code = x.CustCode,
+                    Name = x.CustName,
+                    TypeId = x.CustTypeId,
+                    TypeName = x.CustType != null ? x.CustType.ParamName : null,
+                    Email = x.Email,
+                    Phone = x.Phone,
+                    City = x.City != null ? x.City.Name : null,
+                    Address = x.Address
+                })
+                .ToListAsync(ct);
         }
 
         public async Task<(IReadOnlyList<CustomerListDto> Items, int TotalItems)>GetPagedAsync(CustomersQuery query,CancellationToken ct = default)
         {
-            var customers = _context.Customers
+            var customers = context.Customers
                 .AsNoTracking()
                 .AsQueryable();
 
@@ -265,7 +280,7 @@ namespace RahilCore.Infrastructure.Persistence.Repositories
 
         public async Task<(IReadOnlyList<CustomerLookupDto> Items, int TotalItems)> GetPagedLookupAsync(long typeId, CustomerLookupQuery query,int pageSize, CancellationToken ct = default)
         {
-            var customers = _context.Customers
+            var customers = context.Customers
                 .AsNoTracking()
                 .AsQueryable();
 
@@ -305,7 +320,7 @@ namespace RahilCore.Infrastructure.Persistence.Repositories
 
         public async Task<List<CustomerPhoneDto>?> GetPhonesAsync(long id, CancellationToken ct)
         {
-            return await _context
+            return await context
                 .CustomerPhones
                 .Where(x => x.CustomerId == id)
                 .Select(x => new CustomerPhoneDto
@@ -324,7 +339,7 @@ namespace RahilCore.Infrastructure.Persistence.Repositories
 
         public async Task UpdateAsync(CustomerEn customer, CancellationToken ct = default)
         {
-            await _context.SaveChangesAsync(ct);
+            await context.SaveChangesAsync(ct);
         }
     }
 }

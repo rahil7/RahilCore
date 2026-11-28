@@ -5,7 +5,10 @@ using RahilCore.Application.Features.Inspections;
 using RahilCore.Application.Features.Inspections.DTOs;
 using RahilCore.Application.Features.Inspections.Queries;
 using RahilCore.Domain.Entities.Inspections;
+using RahilCore.Infrastructure.Persistence.Configurations.Inspections;
+using RahilCore.Infrastructure.Persistence.Configurations.MasterData;
 using RahilCore.Infrastructure.Persistence.DbContext;
+using System.Data.SqlTypes;
 
 namespace RahilCore.Infrastructure.Persistence.Repositories
 {
@@ -19,6 +22,11 @@ namespace RahilCore.Infrastructure.Persistence.Repositories
         public void AddRange(IEnumerable<InspectionEn> inspections)
         {
             context.Inspections.AddRange(inspections);
+        }
+
+        public void AddHistoryRange(List<InspectionStatusHistoryEn> inspectionStatusHistories)
+        {
+            context.InspectionStatusHistories.AddRange(inspectionStatusHistories);
         }
 
         public void Delete(InspectionEn inspection)
@@ -36,8 +44,7 @@ namespace RahilCore.Infrastructure.Persistence.Repositories
         public async Task<InspectionEn?> GetDetail(long id, CancellationToken ct = default)
         {
             return await context.Inspections
-                .Include(x => x.OrderItem!)
-                    .ThenInclude(x => x.Vehicle)
+                .AsNoTracking()
                 .Include(x => x.OrderItem!)
                     .ThenInclude(x => x.InspectionForm)
                 .Include(x => x.OrderItem!)
@@ -50,6 +57,15 @@ namespace RahilCore.Infrastructure.Persistence.Repositories
                 .Include(x => x.OrderItem!)
                     .ThenInclude(x => x.Order!)
                     .ThenInclude(x => x.Status)
+                .Include(x => x.OrderItem!)
+                    .ThenInclude(x => x.Vehicle!)
+                        .ThenInclude(x => x.Brand)
+                .Include(x => x.OrderItem!)
+                    .ThenInclude(x => x.Vehicle!)
+                        .ThenInclude(x => x.Model)
+                .Include(x => x.OrderItem!)
+                    .ThenInclude(x => x.Vehicle!)
+                        .ThenInclude(x => x.Variant)
                 .FirstOrDefaultAsync(x => x.Id == id, ct);
         }
 
@@ -268,7 +284,62 @@ namespace RahilCore.Infrastructure.Persistence.Repositories
 
         public async Task<InspectionEn?> GetScoring(long id, CancellationToken ct)
         {
-            //return await context.Inspections
+            return await context.Inspections
+                .AsNoTracking()
+                .Include(x => x.Status)
+                .Include(x => x.OrderItem!)
+                    .ThenInclude(x => x.Order)
+                .Include(x => x.OrderItem!)
+                    .ThenInclude(x => x.InspectionForm)
+                .Include(x => x.OrderItem!)
+                    .ThenInclude(x => x.Vehicle!)
+                        .ThenInclude(x => x.Brand)
+                .Include(x => x.OrderItem!)
+                    .ThenInclude(x => x.Vehicle!)
+                        .ThenInclude(x => x.Model)
+                .Include(x => x.OrderItem!)
+                    .ThenInclude(x => x.Vehicle!)
+                        .ThenInclude(x => x.Variant)
+                .FirstOrDefaultAsync(x => x.Id == id, ct);
+        }
+
+        public async Task<IReadOnlyList<MasterInspectionFormItemEn>> GetItemScoring(long id, CancellationToken ct = default)
+        {
+            var formId = await context.Inspections
+                .AsNoTracking()
+                .Where(x => x.Id == id)
+                .Select(x => x.OrderItem!.InspectionFormId)
+                .FirstOrDefaultAsync(ct);
+
+            return await context.MasterInspectionFormItems
+                .AsNoTracking()
+                .Where(x => x.FormId == formId)
+                .Include(x => x.Group)
+                .Include(x => x.Section)
+                .Include(x => x.Subsection)
+                .Include(x => x.Item)
+                    .OrderBy(x => x.GroupSortNo)
+                    .ThenBy(x => x.SectionSortNo)
+                    .ThenBy(x => x.SubsectionSortNo)
+                    .ThenBy(x => x.ItemSortNo)
+                .ToListAsync(ct);
+        }
+
+        public async Task<IReadOnlyList<MasterInspectionFormItemEn>> GetMobileInspectionForm(CancellationToken ct = default)
+        {
+            return await context.MasterInspectionFormItems
+                .AsNoTracking()
+                .Where(x => x.IsActive)
+                .Include(x => x.Form)
+                .Include(x => x.Group)
+                .Include(x => x.Section)
+                .Include(x => x.Subsection)
+                .Include(x => x.Item)
+                    .OrderBy(x => x.GroupSortNo)
+                    .ThenBy(x => x.SectionSortNo)
+                    .ThenBy(x => x.SubsectionSortNo)
+                    .ThenBy(x => x.ItemSortNo)
+                .ToListAsync(ct);
         }
     }
 }

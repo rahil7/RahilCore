@@ -1,10 +1,15 @@
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.IdentityModel.Tokens;
 using RahilCore.Application;
 using RahilCore.Infrastructure.DependencyInjection;
 using RahilCore.Server.Contracts.Common;
+using RahilCore.Server.Contracts.Mobile;
 using RahilCore.Server.Exceptions;
+using RahilCore.Server.Services;
 using Serilog;
+using System.Text;
 using System.Text.Json;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -58,8 +63,12 @@ builder.Services.AddProblemDetails();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
+builder.Services.AddScoped<MobileTokenService>();
+
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
+
+builder.Services.Configure<MobileJwtOptions>(builder.Configuration.GetSection(MobileJwtOptions.SectionName));
 
 builder.Services
     .AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
@@ -79,9 +88,13 @@ builder.Services
             context.Response.StatusCode = StatusCodes.Status401Unauthorized;
             context.Response.ContentType = "application/json";
 
-            var response = new ApiResponse<object>(false,"Autentikasi diperlukan.",null);
+            var response = new ApiResponse<object>(
+                false,
+                "Autentikasi diperlukan.",
+                null);
 
-            return context.Response.WriteAsync(JsonSerializer.Serialize(response));
+            return context.Response.WriteAsync(
+                JsonSerializer.Serialize(response));
         };
 
         options.Events.OnRedirectToAccessDenied = context =>
@@ -89,9 +102,35 @@ builder.Services
             context.Response.StatusCode = StatusCodes.Status403Forbidden;
             context.Response.ContentType = "application/json";
 
-            var response = new ApiResponse<object>(false,"Akses ditolak.",null);
+            var response = new ApiResponse<object>(
+                false,
+                "Akses ditolak.",
+                null);
 
-            return context.Response.WriteAsync(JsonSerializer.Serialize(response));
+            return context.Response.WriteAsync(
+                JsonSerializer.Serialize(response));
+        };
+    })
+    .AddJwtBearer(JwtBearerDefaults.AuthenticationScheme, options =>
+    {
+        var jwtConfig = builder.Configuration.GetSection(MobileJwtOptions.SectionName);
+
+        var secretKey = jwtConfig["SecretKey"]!;
+
+        options.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuer = true,
+            ValidIssuer = jwtConfig["Issuer"],
+
+            ValidateAudience = true,
+            ValidAudience = jwtConfig["Audience"],
+
+            ValidateLifetime = true,
+            ValidateIssuerSigningKey = true,
+
+            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(secretKey)),
+
+            ClockSkew = TimeSpan.FromMinutes(1)
         };
     });
 

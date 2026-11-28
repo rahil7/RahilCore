@@ -19,6 +19,12 @@ namespace RahilCore.Infrastructure.Persistence.Configurations.Inspections
 
             builder.Property(x => x.InspectionNo).HasColumnName("inspection_no");
 
+            builder.Property(x => x.StatusId).HasColumnName("status_id");
+            builder.HasOne(x => x.Status)
+                .WithMany()
+                .HasForeignKey(x => x.StatusId)
+                .OnDelete(DeleteBehavior.Restrict);
+
             builder.Property(x => x.StartedAt).HasColumnName("started_at");
 
             builder.Property(x => x.ReceivedAt).HasColumnName("received_at");
@@ -26,6 +32,17 @@ namespace RahilCore.Infrastructure.Persistence.Configurations.Inspections
             builder.Property(x => x.SubmittedAt).HasColumnName("submitted_at");
 
             builder.Property(x => x.SubmittedBy).HasColumnName("submitted_by");
+
+            builder.Property(x => x.CurrentScore).HasColumnName("current_score");
+            builder.Property(x => x.CurrentGrade).HasColumnName("current_grade");
+
+            builder.Property(x => x.ScoredAt).HasColumnName("scored_at");
+            builder.Property(x => x.ScoredBy).HasColumnName("scored_by");
+            builder.Property(x => x.ScoredNote).HasColumnName("scored_note");
+
+            builder.Property(x => x.ApprovedAt).HasColumnName("approved_at");
+            builder.Property(x => x.ApprovedBy).HasColumnName("approved_by");
+            builder.Property(x => x.ApprovedNote).HasColumnName("approval_note");
         }
     }
 }

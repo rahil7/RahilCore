@@ -6,9 +6,9 @@ using RahilCore.Application.Features.Inspections.Queries;
 using RahilCore.Application.Features.MasterParameters;
 using RahilCore.Application.Features.Orders;
 using RahilCore.Application.Features.Users;
-using RahilCore.Application.Features.Vehicles;
-using RahilCore.Domain.Entities;
 using RahilCore.Domain.Entities.Inspections;
+using RahilCore.Infrastructure.Persistence.Configurations.MasterData;
+using System.Text.Json;
 
 namespace RahilCore.Application.Features.Inspections
 {
@@ -16,7 +16,6 @@ namespace RahilCore.Application.Features.Inspections
             IInspectionRepository inspectionRepo,
             IOrderRepository orderRepo,
             IUserRepository userRepo,
-            IVehicleRepository vehicleRepo,
             IMasterParameterRepository masterParameterRepo,
             IActivityRepository activityRepo
         ) : IInspectionService
@@ -130,20 +129,13 @@ namespace RahilCore.Application.Features.Inspections
             InspectionEn? inspection = await inspectionRepo.GetDetail(id, ct);
 
             if (
-                    inspection is null || 
+                    inspection is null ||
                     inspection.OrderItem is null ||
                     inspection.OrderItem.Order is null ||
                     inspection.OrderItem.Vehicle is null ||
                     inspection.OrderItem.InspectionForm is null ||
                     inspection.OrderItem.Order.Customer is null
                 )
-            {
-                return null;
-            }
-
-            VehicleEn? vehicle = await vehicleRepo.GetByIdAsync(inspection.OrderItem.VehicleId, ct);
-
-            if(vehicle is null)
             {
                 return null;
             }
@@ -162,6 +154,8 @@ namespace RahilCore.Application.Features.Inspections
                 Phone = customer.Phone,
                 Address = customer.Address,
             };
+
+            var vehicle = inspection.OrderItem.Vehicle;
 
             var inspectionVehicle = new InspectionVehicleDto
             {
@@ -234,6 +228,121 @@ namespace RahilCore.Application.Features.Inspections
             }
 
             InspectionEn? inspection = await inspectionRepo.GetScoring(id, ct);
+
+            if (
+                    inspection is null ||
+                    inspection.OrderItem is null ||
+                    inspection.OrderItem.Order is null ||
+                    inspection.OrderItem.Vehicle is null ||
+                    inspection.OrderItem.InspectionForm is null
+                )
+            {
+                return null;
+            }
+
+            IReadOnlyList<MasterInspectionFormItemEn> items = await inspectionRepo.GetItemScoring(id, ct);
+
+            if (items.Count <= 0)
+            {
+                return null;
+            }
+
+            var inspectionGroup = items
+                .GroupBy(x => new
+                {
+                    x.GroupId,
+                    GroupName = x.Group!.Name,
+                    x.Group!.SortNo,
+                })
+                .Select(group => new InspectionScoringGroupDto
+                {
+                    Id = group.Key.GroupId,
+                    Name = group.Key.GroupName,
+                    SortNo = group.Key.SortNo,
+
+                    Sections = group
+                        .GroupBy(x => new
+                        {
+                            x.SectionId,
+                            SectionName = x.Section!.Name,
+                            x.Section!.SortNo,
+                        })
+                        .Select(section => new InspectionScoringSectionDto
+                        {
+                            Id = section.Key.SectionId,
+                            Name = section.Key.SectionName,
+                            SortNo = section.Key.SortNo,
+
+                            Subsections = section
+                                .GroupBy(x => new
+                                {
+                                    x.SubsectionId,
+                                    SubsectionName = x.Subsection!.Name,
+                                    x.Subsection.SortNo
+                                })
+                                .Select(subsection => new InspectionScoringSubsectionDto
+                                {
+                                    Id = subsection.Key.SubsectionId,
+                                    Name = subsection.Key.SubsectionName,
+                                    SortNo = subsection.Key.SortNo,
+
+                                    Items = subsection
+                                        .Select(x => new InspectionItemDto
+                                        {
+                                            Id = x.ItemId,
+                                            Name = x.Item!.Name,
+                                            InputType = x.InputType,
+                                            Options = string.IsNullOrWhiteSpace(x.Options)
+                                                ? []
+                                                : JsonSerializer.Deserialize<IReadOnlyList<InspectionItemOptionDto>>(x.Options) ?? [],
+                                            IsRequired = x.IsRequired,
+                                            IsRequiredPhoto = x.IsRequiredPhoto,
+                                            HavePhoto = x.HavePhoto,
+                                            HaveNote = x.HaveNote,
+                                            IsDamaged = x.IsDamaged,
+                                            SortNo = x.ItemSortNo,
+                                        })
+                                        .ToList()
+                                })
+                                .ToList()
+                        })
+                        .ToList()
+                })
+                .ToList();
+
+            var vehicle = inspection.OrderItem.Vehicle;
+
+            var inspectionVehicle = new BaseVehicleDto
+            {
+                VehicleId = vehicle.Id,
+                PlateNo = vehicle.PlateNo,
+                Vin = vehicle.Vin,
+                EngineNo = vehicle.EngineNo,
+                TaxExpiryDate = vehicle.TaxExpiryDate,
+                Odometer = vehicle.Odometer,
+                FirstOwnership = vehicle.FirstOwnership,
+                Brand = vehicle.Brand?.Name,
+                Model = vehicle.Model?.Name,
+                Variant = vehicle.Variant?.Name,
+                ExteriorColor = vehicle.ExteriorColor?.Name,
+                BodyType = vehicle.BodyType?.ParamName,
+                InteriorColor = vehicle.InteriorColor?.Name,
+                FuelType = vehicle.FuelType?.ParamName,
+                Transmission = vehicle.Transmission?.ParamName,
+                OwnershipType = vehicle.OwnershipType?.ParamName,
+            };
+
+            return new InspectionScroingDetailDto
+            {
+                InspectionId = inspection.Id,
+                InspectionNo = inspection.InspectionNo,
+                OrderId = inspection.OrderItem.OrderId,
+                OrderNo = inspection.OrderItem.Order.OrderNo,
+                StatusId = inspection.StatusId,
+                StatusName = inspection.Status?.ParamName?? string.Empty,
+                Vehicle = inspectionVehicle,
+                InspectionGroup = inspectionGroup
+            };
         }
     }
 }

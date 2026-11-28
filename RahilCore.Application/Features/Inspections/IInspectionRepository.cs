@@ -2,6 +2,8 @@
 using RahilCore.Application.Features.Inspections.DTOs;
 using RahilCore.Application.Features.Inspections.Queries;
 using RahilCore.Domain.Entities.Inspections;
+using RahilCore.Infrastructure.Persistence.Configurations.Inspections;
+using RahilCore.Infrastructure.Persistence.Configurations.MasterData;
 
 namespace RahilCore.Application.Features.Inspections
 {
@@ -15,6 +17,9 @@ namespace RahilCore.Application.Features.Inspections
         Task DeleteByOrderItemId(long orderItemId, CancellationToken ct = default);
         Task<(IReadOnlyList<InspectionListDto> items, int totalItems)> GetPagedAsync(InspectionListQuery query, CancellationToken ct=default);
         Task<InspectionEn?> GetDetail(long id, CancellationToken ct = default);
-        Task<InspectionEn?> GetScoring(long id, CancellationToken ct);
+        Task<InspectionEn?> GetScoring(long id, CancellationToken ct = default);
+        void AddHistoryRange(List<InspectionStatusHistoryEn> inspectionStatusHistories);
+        Task<IReadOnlyList<MasterInspectionFormItemEn>> GetItemScoring(long id, CancellationToken ct = default);
+        Task<IReadOnlyList<MasterInspectionFormItemEn>> GetMobileInspectionForm(CancellationToken ct = default);
     }
 }

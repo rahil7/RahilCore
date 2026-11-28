@@ -118,8 +118,7 @@ namespace RahilCore.Infrastructure.Persistence.Repositories
 
         public async Task<InspectionOrderItemEn?> GetOrderItem(long orderId, long itemId, CancellationToken ct = default)
         {
-            return await context.InspectionOrderItems
-                .FirstOrDefaultAsync(x => x.OrderId == orderId && x.Id==itemId, ct);
+            return await context.InspectionOrderItems.FirstOrDefaultAsync(x => x.OrderId == orderId && x.Id==itemId, ct);
         }
 
         public async Task<(IReadOnlyList<OrderListDto> Items, int TotalItems)> GetPagedAsync(GetOrderListQuery query, CancellationToken ct = default)
@@ -352,6 +351,7 @@ namespace RahilCore.Infrastructure.Persistence.Repositories
         public async Task<InspectionOrderEn?> GetOrderDetail(long id, CancellationToken ct = default)
         {
             return await context.InspectionOrders
+                .AsNoTracking()
                 .Include(x => x.Customer!).ThenInclude(x => x.CustType)
                 .Include(x => x.Status)
                 .Include(x => x.PaymentStatus)
