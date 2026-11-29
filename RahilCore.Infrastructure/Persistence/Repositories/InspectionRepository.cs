@@ -1,14 +1,15 @@
 ﻿using Microsoft.EntityFrameworkCore;
+using RahilCore.Application.Common.Constants;
 using RahilCore.Application.Common.DTOs;
 using RahilCore.Application.Common.Helpers;
 using RahilCore.Application.Features.Inspections;
 using RahilCore.Application.Features.Inspections.DTOs;
 using RahilCore.Application.Features.Inspections.Queries;
+using RahilCore.Application.Features.Mobile.Inspections.DTOs;
 using RahilCore.Domain.Entities.Inspections;
 using RahilCore.Infrastructure.Persistence.Configurations.Inspections;
 using RahilCore.Infrastructure.Persistence.Configurations.MasterData;
 using RahilCore.Infrastructure.Persistence.DbContext;
-using System.Data.SqlTypes;
 
 namespace RahilCore.Infrastructure.Persistence.Repositories
 {
@@ -71,7 +72,7 @@ namespace RahilCore.Infrastructure.Persistence.Repositories
 
         public async Task<InspectionEn?> GetByOrderItemId(long orderItemId, CancellationToken ct = default)
         {
-            return await context.Inspections.FirstOrDefaultAsync(x=> x.OrderItemId == orderItemId, ct);
+            return await context.Inspections.FirstOrDefaultAsync(x => x.OrderItemId == orderItemId, ct);
         }
 
         public async Task<IReadOnlyList<FilterOptionDto>> GetInspFormsForFilter(CancellationToken ct)
@@ -170,7 +171,7 @@ namespace RahilCore.Infrastructure.Persistence.Repositories
                 ? InspectionQueryMetadata.DefaultSortBy
                 : query.SortBy.Trim().ToLowerInvariant();
 
-            var descending = !string.Equals(query.SortDirection,"asc",StringComparison.OrdinalIgnoreCase);
+            var descending = !string.Equals(query.SortDirection, "asc", StringComparison.OrdinalIgnoreCase);
 
             IOrderedQueryable<InspectionEn> orderedResult = sortBy switch
             {
@@ -340,6 +341,96 @@ namespace RahilCore.Infrastructure.Persistence.Repositories
                     .ThenBy(x => x.SubsectionSortNo)
                     .ThenBy(x => x.ItemSortNo)
                 .ToListAsync(ct);
+        }
+
+        public async Task<IReadOnlyList<MobileInspectionListDto>> GetMobileInspections(string username, CancellationToken ct = default)
+        {
+            var assignedOrders = context.InspectionOrderAssignments
+                .AsNoTracking()
+                .Where(x =>
+                    x.InspectorUsername == username &&
+                    x.StatusId == AssignmentStatus.ASSIGNED);
+
+            return await context.Inspections
+                .AsNoTracking()
+                .Where(i => assignedOrders.Any(a => a.OrderId == i.OrderItem!.OrderId))
+                .Select(i => new MobileInspectionListDto
+                {
+                    AssignmentId = assignedOrders
+                        .Where(a => a.OrderId == i.OrderItem!.OrderId)
+                        .Select(a => a.Id)
+                        .FirstOrDefault(),
+
+                    // Mapping Inspection
+                    InspectionId = i.Id,
+                    InspectionNo = i.InspectionNo,
+                    StatusId = i.StatusId,
+                    StatusName = i.Status!.ParamName!,
+                    FormId = i.OrderItem!.InspectionFormId,
+                    FormName = i.OrderItem!.InspectionForm!.Name,
+
+                    // Mapping Order
+                    OrderNo = i.OrderItem!.Order!.OrderNo,
+                    ScheduleAt = i.OrderItem!.Order!.ScheduleAt,
+
+                    // Mapping Customer
+                    CustomerCode = i.OrderItem!.Order!.Customer!.CustCode,
+                    CustomerName = i.OrderItem!.Order!.Customer!.CustName,
+                    CustomerTypeId = i.OrderItem!.Order!.Customer!.CustTypeId,
+                    CustomerTypeName = i.OrderItem!.Order!.Customer!.CustType!.ParamName!,
+                    CustomerPhone = i.OrderItem!.Order!.Customer!.Phone!,
+                    CustomerEmail = i.OrderItem!.Order!.Customer!.Email!,
+                    CustomerAddress = i.OrderItem!.Order!.Customer!.Address,
+                    CustomerCity = i.OrderItem!.Order!.Customer!.City!.Name,
+
+                    // Mapping Vehicle
+                    PlateNo = i.OrderItem!.Vehicle!.PlateNo,
+                    YearOfManufacture = i.OrderItem!.Vehicle!.YearOfManufacture,
+                    Vin = i.OrderItem!.Vehicle!.Vin,
+                    EngineNo = i.OrderItem!.Vehicle!.EngineNo,
+                    TaxExpiryDate = i.OrderItem!.Vehicle!.TaxExpiryDate,
+                    Odometer = i.OrderItem!.Vehicle!.Odometer,
+                    EngineCapacity = i.OrderItem!.Vehicle!.EngineCapacity,
+                    FirstOwnership = i.OrderItem!.Vehicle!.FirstOwnership,
+
+                    BrandId = i.OrderItem!.Vehicle!.BrandId,
+                    BrandName = i.OrderItem!.Vehicle!.Brand == null ? null
+                        : i.OrderItem!.Vehicle!.Brand.Name,
+
+                    ModelId = i.OrderItem!.Vehicle!.ModelId,
+                    ModelName = i.OrderItem!.Vehicle!.Model == null ? null
+                        : i.OrderItem!.Vehicle!.Model.Name,
+
+                    VariantId = i.OrderItem!.Vehicle!.VariantId,
+                    VariantName = i.OrderItem!.Vehicle!.Variant == null ? null
+                        : i.OrderItem!.Vehicle!.Variant.Name,
+
+                    ExteriorColorId = i.OrderItem!.Vehicle!.ExteriorColorId,
+                    ExteriorColorName = i.OrderItem!.Vehicle!.ExteriorColor == null ? null
+                        : i.OrderItem!.Vehicle!.ExteriorColor.Name,
+
+                    BodyTypeId = i.OrderItem!.Vehicle!.BodyTypeId,
+                    BodyTypeName = i.OrderItem!.Vehicle!.BodyType == null ? null
+                        : i.OrderItem!.Vehicle!.BodyType.ParamName,
+
+                    InteriorColorId = i.OrderItem!.Vehicle!.InteriorColorId,
+                    InteriorColorName = i.OrderItem!.Vehicle!.InteriorColor == null ? null
+                        : i.OrderItem!.Vehicle!.InteriorColor.Name,
+
+                    FuelTypeId = i.OrderItem!.Vehicle!.FuelTypeId,
+                    FuelTypeName = i.OrderItem!.Vehicle!.FuelType == null ? null
+                        : i.OrderItem!.Vehicle!.FuelType.ParamName,
+
+                    TransmissionId = i.OrderItem!.Vehicle!.TransmissionId,
+                    TransmissionName = i.OrderItem!.Vehicle!.Transmission == null ? null
+                        : i.OrderItem!.Vehicle!.Transmission.ParamName,
+
+                    OwnershipTypeId = i.OrderItem!.Vehicle!.OwnershipTypeId,
+                    OwnershipTypeName = i.OrderItem!.Vehicle!.OwnershipType == null ? null
+                        : i.OrderItem!.Vehicle!.OwnershipType.ParamName,
+
+                })
+                  .ToListAsync(ct);
         }
     }
 }

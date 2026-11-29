@@ -3,7 +3,6 @@ import { PageDetailHeader } from "../../components/layout/PageDetailHeader";
 import type { InspectionDetailResponse } from "../../types/inspection";
 import InspectionDetailHeader from "./details/components/InspectionDetailHeader";
 import { inspectionService } from "../../services/inspection-service";
-import { useInspectionContext } from "../../contexts/inspections/useInspectionContext";
 import { useNavigate, useParams } from "react-router-dom";
 import InspectionCustomerSection from "./details/components/InspectionCustomerSection";
 import InspectionInformationSection from "./details/components/InspectionInformationSection";
@@ -18,7 +17,7 @@ export default function InspectionDetail() {
 
     const { id } = useParams<{ id: string }>();
     const navigate = useNavigate();
-    const { setShouldRefresh } = useInspectionContext();
+    //const { setShouldRefresh } = useInspectionContext();
 
     const [inspection, setInspection] = useState<InspectionDetailResponse | null>(null);
     const [loading, setLoading] = useState(true);

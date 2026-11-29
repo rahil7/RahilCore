@@ -15,7 +15,7 @@ namespace RahilCore.Server.Controllers.Mobile
     [ApiController]
     [Route("api/mobile/masters")]
     [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
-    public class MobileMasterController(IMobileMasterService mobileMasterService) : ControllerBase
+    public class MobileMasterController(IMobileMasterService masterService) : ControllerBase
     {
         
         [HttpGet("params")]
@@ -28,7 +28,7 @@ namespace RahilCore.Server.Controllers.Mobile
                 return Forbid();
             }
 
-            var data = await mobileMasterService.GetMasterParams(ct);
+            var data = await masterService.GetMasterParams(ct);
 
             if (data.Count <= 0)
             {
@@ -56,7 +56,7 @@ namespace RahilCore.Server.Controllers.Mobile
                 return Forbid();
             }
 
-            var data = await mobileMasterService.GetVehicles(ct);
+            var data = await masterService.GetVehicles(ct);
 
             if (data is null)
             {
@@ -84,7 +84,7 @@ namespace RahilCore.Server.Controllers.Mobile
                 return Forbid();
             }
 
-            var data = await mobileMasterService.GetCustomers(ct);
+            var data = await masterService.GetCustomers(ct);
 
             if (data is null)
             {
@@ -112,7 +112,7 @@ namespace RahilCore.Server.Controllers.Mobile
                 return Forbid();
             }
 
-            var data = await mobileMasterService.InspectionForm(ct);
+            var data = await masterService.InspectionForm(ct);
 
             if (data.Count <= 0)
             {

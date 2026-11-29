@@ -335,7 +335,7 @@ namespace RahilCore.Infrastructure.Persistence.Repositories
         {
             return await context.InspectionOrderAssignments
                 .AsNoTracking()
-                .Where(x => x.OrderId == orderId)
+                .Where(x => x.OrderId == orderId && x.StatusId == AssignmentStatus.ASSIGNED)
                 .Select(x => new BaseAssignmentDto
                 {
                     InspectorUsername = x.Inspector!.Username,

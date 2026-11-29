@@ -22,6 +22,7 @@ namespace RahilCore.Application
 
             //Mobile
             services.AddScoped<IMobileMasterService, MobileMasterService>();
+            services.AddScoped<IMobileInspectionService, MobileInspectionService>();
 
             return services;
         }

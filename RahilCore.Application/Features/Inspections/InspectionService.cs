@@ -126,7 +126,7 @@ namespace RahilCore.Application.Features.Inspections
                 return null;
             }
 
-            InspectionEn? inspection = await inspectionRepo.GetDetail(id, ct);
+            var inspection = await inspectionRepo.GetDetail(id, ct);
 
             if (
                     inspection is null ||
