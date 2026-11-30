@@ -16,6 +16,7 @@ namespace RahilCore.Infrastructure.Persistence.Configurations.MasterData
             builder.Property(x => x.Name).HasColumnName("name");
             builder.Property(x => x.Description).HasColumnName("description");
             builder.Property(x => x.SortNo).HasColumnName("sort_no");
+            builder.Property(x => x.DamageAreaId).HasColumnName("damage_area_id");
         }
     }
 }

@@ -7,5 +7,6 @@ namespace RahilCore.Domain.Entities.MasterData
         public string Name { get; set; } = null!;
         public string Description { get; set; } = null!;
         public int SortNo { get; set; }
+        public long DamageAreaId { get; set; }
     }
 }

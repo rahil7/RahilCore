@@ -27,5 +27,9 @@ namespace RahilCore.Domain.Entities.Inspections
         public DateTime? ApprovedAt { get; set; }
         public string? ApprovedBy { get; set; }
         public string? ApprovedNote { get; set; }
+
+        public bool? IsOptimal { get; set; }
+        public bool? IsTestDrive { get; set; }
+        public bool? IsRepaint { get; set; }
     }
 }
