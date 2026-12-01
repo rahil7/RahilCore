@@ -7,6 +7,6 @@ namespace RahilCore.Domain.Entities.Inspections
         public long InspectionId { get; set; }
         public long FormItemId { get; set; }
         public long Value { get; set; }
-        public long Note { get; set; }
+        public string? Note { get; set; }
     }
 }

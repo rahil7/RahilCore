@@ -20,7 +20,6 @@
   <ItemGroup>
     <Folder Include="Features\Inspections\Request\" />
     <Folder Include="Features\Mobile\Inspections\Response\" />
-    <Folder Include="Features\Mobile\Inspections\Request\" />
     <Folder Include="Features\Users\Queries\" />
     <Folder Include="Features\Vehicles\DTOs\" />
     <Folder Include="Features\Vehicles\Request\" />
