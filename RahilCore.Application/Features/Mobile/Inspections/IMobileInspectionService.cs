@@ -6,6 +6,6 @@ namespace RahilCore.Application.Features.Mobile.Inspections
     public interface IMobileInspectionService
     {
         Task<IReadOnlyList<MobileInspectionListDto>> GetInspections(string username, CancellationToken ct = default);
-        Task<long> Submit(InspectionSubmitRequest request, string username, CancellationToken ct = default);
+        Task<long> Submit(long id, InspectionSubmitRequest request, string username, CancellationToken ct = default);
     }
 }

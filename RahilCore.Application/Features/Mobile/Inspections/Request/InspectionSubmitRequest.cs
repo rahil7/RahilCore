@@ -1,9 +1,16 @@
-﻿using System.ComponentModel.DataAnnotations;
+﻿using Microsoft.AspNetCore.Http;
+using System.ComponentModel.DataAnnotations;
 
 namespace RahilCore.Application.Features.Mobile.Inspections.Request
 {
     public sealed class InspectionSubmitRequest
     {
+        [Required]
+        public DateTime StartedAt { get; set; }   // Waktu inspector mulai inspeksi (klik Start)
+        
+        [Required]
+        public DateTime SubmittedAt { get; set; } // Waktu inspector submit inspeksi (klik Submit)
+
         [Required]
         public string PlateNo { get; set; } = string.Empty;
 
@@ -24,7 +31,6 @@ namespace RahilCore.Application.Features.Mobile.Inspections.Request
 
         [Required]
         public decimal EngineCapacity { get; set; }
-
 
         [Required]
         public long BrandId { get; set; }
@@ -67,5 +73,28 @@ namespace RahilCore.Application.Features.Mobile.Inspections.Request
 
         [Required]
         public bool? IsRepaint { get; set; }
+
+        [Required]
+        public IFormFile? Signature { get; set; }
+
+        [Required]
+        public IReadOnlyList<InspectionSubmitItemRequest> Items { get; set; } = [];
+
+        [Required]
+        public IReadOnlyList<InspectionSubmitDamageItemRequest> DamageItems { get; set; } = [];
+    }
+
+    public sealed class InspectionSubmitItemRequest
+    {
+        [Required]
+        public string Value { get; set; } = string.Empty;
+        public string? Note { get; set; }
+    }
+
+    public sealed class InspectionSubmitDamageItemRequest
+    {
+        [Required]
+        public long NoteId { get; set; }
+        public string? Note { get; set; }
     }
 }
