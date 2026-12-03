@@ -1,5 +1,6 @@
 ﻿using RahilCore.Application.Common.DTOs;
 using RahilCore.Application.Features.Mobile.Inspections.DTOs;
+using RahilCore.Application.Features.Mobile.Masters.DTOs;
 using RahilCore.Domain.Entities;
 
 namespace RahilCore.Application.Features.MasterParameters

@@ -31,6 +31,13 @@ namespace RahilCore.Application.Features.Mobile.Inspections
             return result;
         }
 
+        public async Task<IReadOnlyList<MobileDamageNoteDto>?> GetDamageNotes(CancellationToken ct = default)
+        {
+            var result = await inspectionRepo.GetDamageNotes(ct);
+
+            return result;
+        }
+
         public async Task<MobileVehicleMasterResponse?> GetVehicles(CancellationToken ct = default)
         {
             var colors = await vehicleRepo.GetMobileColorLookup(ct);

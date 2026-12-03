@@ -130,5 +130,33 @@ namespace RahilCore.Server.Controllers.Mobile
                     Data: data));
         }
 
+        [HttpGet("damage-notes")]
+        public async Task<ActionResult<ApiResponse<IReadOnlyList<MobileDamageNoteDto>>>> DamageNotes(CancellationToken ct)
+        {
+            var userLevel = User.FindFirstValue("userlevel");
+
+            if (!UserLevelCode.ALLOWED_MOBILE.Contains(userLevel))
+            {
+                return Forbid();
+            }
+
+            var data = await masterService.GetDamageNotes(ct);
+
+            if (data is null)
+            {
+                return NotFound(
+                    new ApiResponse<IReadOnlyList<MobileDamageNoteDto>>(
+                        Success: false,
+                        Message: "Notes not found.",
+                        Data: null));
+            }
+
+            return Ok(
+                new ApiResponse<IReadOnlyList<MobileDamageNoteDto>>(
+                    Success: true,
+                    Message: "Success",
+                    Data: data));
+        }
+
     }
 }

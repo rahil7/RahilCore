@@ -8,6 +8,7 @@ namespace RahilCore.Application.Features.Mobile.Inspections
     {
         Task<IReadOnlyList<MobileCustomerDto>?> GetCustomers(CancellationToken ct = default);
         Task<IReadOnlyList<MobileMasterParamDto>> GetMasterParams(CancellationToken ct = default);
+        Task<IReadOnlyList<MobileDamageNoteDto>?> GetDamageNotes(CancellationToken ct = default);
         Task<MobileVehicleMasterResponse?> GetVehicles(CancellationToken ct = default);
         Task<IReadOnlyList<MobileFormDto>> InspectionForm(CancellationToken ct = default);
     }

@@ -6,6 +6,7 @@ using RahilCore.Application.Features.Inspections;
 using RahilCore.Application.Features.Inspections.DTOs;
 using RahilCore.Application.Features.Inspections.Queries;
 using RahilCore.Application.Features.Mobile.Inspections.DTOs;
+using RahilCore.Application.Features.Mobile.Masters.DTOs;
 using RahilCore.Domain.Entities.Inspections;
 using RahilCore.Infrastructure.Persistence.Configurations.Inspections;
 using RahilCore.Infrastructure.Persistence.Configurations.MasterData;
@@ -431,6 +432,20 @@ namespace RahilCore.Infrastructure.Persistence.Repositories
 
                 })
                   .ToListAsync(ct);
+        }
+
+        public async Task<IReadOnlyList<MobileDamageNoteDto>?> GetDamageNotes(CancellationToken ct = default)
+        {
+            return await context.MasterInspectionDamageNotes
+                .AsNoTracking()
+                .Select(x => new MobileDamageNoteDto
+                {
+                    Id = x.Id,
+                    Name = x.Name,
+                    SizeCode = x.SizeCode,
+                    Description = x.Description
+                })
+                .ToListAsync(ct);
         }
     }
 }
