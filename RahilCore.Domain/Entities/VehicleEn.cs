@@ -50,5 +50,10 @@ namespace RahilCore.Domain.Entities
         public MasterParameterEn? OwnershipType { get; set; }
 
         public bool? FirstOwnership { get; set; }
+
+        public string? FileName { set; get; }
+        public string? StorageKey { set; get; }
+        public string? FileType { set; get; }
+        public long? FileSize { set; get; }
     }
 }

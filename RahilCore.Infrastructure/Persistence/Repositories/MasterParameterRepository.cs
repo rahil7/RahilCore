@@ -2,6 +2,7 @@
 using RahilCore.Application.Common.DTOs;
 using RahilCore.Application.Features.MasterParameters;
 using RahilCore.Application.Features.Mobile.Inspections.DTOs;
+using RahilCore.Application.Features.Mobile.Masters.DTOs;
 using RahilCore.Domain.Entities;
 using RahilCore.Infrastructure.Persistence.DbContext;
 
@@ -48,7 +49,21 @@ namespace RahilCore.Infrastructure.Persistence.Repositories
                     Type = x.ParamType,
                     Code = x.ParamCode,
                     Name = x.ParamName,
+                    Value = x.ParamValue,
                     Description = x.Description
+                })
+                .ToListAsync(ct);
+        }
+
+        public async Task<IReadOnlyList<MobileMasterTierDto>> GetMobileMasterTiers(CancellationToken ct = default)
+        {
+            return await context.MasterTiers
+                .AsNoTracking()
+                .Where(x => x.IsActive)
+                .Select(x => new MobileMasterTierDto
+                {
+                    Id = x.Id,
+                    Name = x.Name
                 })
                 .ToListAsync(ct);
         }

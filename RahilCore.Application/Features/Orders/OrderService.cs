@@ -1112,7 +1112,7 @@ namespace RahilCore.Application.Features.Orders
 
                     foreach (var item in orderItems)
                     {
-                        var inspectionNo = await orderRepo.GenerateInspectionNo(order.Customer.CustTypeId,ct);
+                        var inspectionNo = await orderRepo.GenerateInspectionNo(order.Customer.CustTypeId, ct);
 
                         inspections.Add(new InspectionEn
                         {
@@ -1130,7 +1130,7 @@ namespace RahilCore.Application.Features.Orders
                     var inspectionStatusHistories = inspections.Select(inspection =>
                         new InspectionStatusHistoryEn
                         {
-                            InspectionId = inspection.Id,
+                            Inspection = inspection,
                             ToStatusId = InspectionStatus.PENDING,
                             CreatedAt = now,
                             CreatedBy = username,

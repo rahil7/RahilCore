@@ -10,5 +10,6 @@ namespace RahilCore.Domain.Entities.Inspections
         public string? ContentType { get; set; }
         public long FileSize { get; set; }
         public int SortNo { get; set; }
+        public DateTime? UploadedAt { get; set; }
     }
 }

@@ -46,6 +46,34 @@ namespace RahilCore.Server.Controllers.Mobile
                     Data: data));
         }
 
+        [HttpGet("tiers")]
+        public async Task<ActionResult<ApiResponse<IReadOnlyList<MobileMasterTierDto>>>> Tiers(CancellationToken ct)
+        {
+            var userLevel = User.FindFirstValue("userlevel");
+
+            if (!UserLevelCode.ALLOWED_MOBILE.Contains(userLevel))
+            {
+                return Forbid();
+            }
+
+            var data = await masterService.GetMasterTiers(ct);
+
+            if (data.Count <= 0)
+            {
+                return NotFound(
+                    new ApiResponse<IReadOnlyList<MobileMasterTierDto>>(
+                        Success: false,
+                        Message: "Master tiers not found.",
+                        Data: null));
+            }
+
+            return Ok(
+                new ApiResponse<IReadOnlyList<MobileMasterTierDto>>(
+                    Success: true,
+                    Message: "Success",
+                    Data: data));
+        }
+
         [HttpGet("vehicles")]
         public async Task<ActionResult<ApiResponse<MobileVehicleMasterResponse>>> Vehicles(CancellationToken ct)
         {
@@ -157,6 +185,5 @@ namespace RahilCore.Server.Controllers.Mobile
                     Message: "Success",
                     Data: data));
         }
-
     }
 }

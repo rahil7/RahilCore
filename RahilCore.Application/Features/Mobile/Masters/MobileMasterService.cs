@@ -26,14 +26,12 @@ namespace RahilCore.Application.Features.Mobile.Inspections
 
         public async Task<IReadOnlyList<MobileMasterParamDto>> GetMasterParams(CancellationToken ct = default)
         {
-            var result = await masterParameterRepo.GetMobileMasterParams(ct);
-
-            return result;
+            return await masterParameterRepo.GetMobileMasterParams(ct);
         }
 
         public async Task<IReadOnlyList<MobileDamageNoteDto>?> GetDamageNotes(CancellationToken ct = default)
         {
-            var result = await inspectionRepo.GetDamageNotes(ct);
+            var result = await inspectionRepo.GetMobileDamageNotes(ct);
 
             return result;
         }
@@ -123,7 +121,7 @@ namespace RahilCore.Application.Features.Mobile.Inspections
                                                 .OrderBy(x => x.ItemSortNo)
                                                 .Select(x => new MobileFormItemDto
                                                 {
-                                                    Id = x.ItemId,
+                                                    Id = x.Id,
                                                     Name = x.Item!.Name,
                                                     SortNo = x.ItemSortNo,
                                                     InputType = x.InputType,
@@ -134,7 +132,8 @@ namespace RahilCore.Application.Features.Mobile.Inspections
                                                     HaveNote = x.HaveNote,
                                                     HavePhoto = x.HavePhoto,
                                                     IsRequiredPhoto = x.IsRequiredPhoto,
-                                                    IsDamaged = x.IsDamaged
+                                                    IsDamaged = x.IsDamaged,
+                                                    DamageAreaId = x.Item.DamageAreaId
                                                 })
                                                 .ToList()
                                         })
@@ -145,6 +144,11 @@ namespace RahilCore.Application.Features.Mobile.Inspections
                         .ToList()
                 })
                 .ToList();
+        }
+
+        public async Task<IReadOnlyList<MobileMasterTierDto>> GetMasterTiers(CancellationToken ct = default)
+        {
+            return await masterParameterRepo.GetMobileMasterTiers(ct);
         }
     }
 }

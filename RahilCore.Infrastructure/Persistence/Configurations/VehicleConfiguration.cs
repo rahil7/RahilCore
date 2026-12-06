@@ -107,8 +107,11 @@ namespace RahilCore.Infrastructure.Persistence.Configurations
                 .HasForeignKey(x => x.OwnershipTypeId)
                 .OnDelete(DeleteBehavior.Restrict);
 
-            builder.Property(x => x.FirstOwnership)
-                .HasColumnName("first_ownership");
+            builder.Property(x => x.FirstOwnership).HasColumnName("first_ownership");
+            builder.Property(x => x.FileName).HasColumnName("file_name");
+            builder.Property(x => x.StorageKey).HasColumnName("storage_key");
+            builder.Property(x => x.FileType).HasColumnName("file_type");
+            builder.Property(x => x.FileSize).HasColumnName("file_size");
         }
     }
 }

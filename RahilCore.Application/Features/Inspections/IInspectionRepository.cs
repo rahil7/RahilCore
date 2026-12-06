@@ -4,6 +4,7 @@ using RahilCore.Application.Features.Inspections.Queries;
 using RahilCore.Application.Features.Mobile.Inspections.DTOs;
 using RahilCore.Application.Features.Mobile.Masters.DTOs;
 using RahilCore.Domain.Entities.Inspections;
+using RahilCore.Domain.Entities.Orders;
 using RahilCore.Infrastructure.Persistence.Configurations.Inspections;
 using RahilCore.Infrastructure.Persistence.Configurations.MasterData;
 
@@ -24,6 +25,8 @@ namespace RahilCore.Application.Features.Inspections
         Task<IReadOnlyList<MasterInspectionFormItemEn>> GetItemScoring(long id, CancellationToken ct = default);
         Task<IReadOnlyList<MasterInspectionFormItemEn>> GetMobileInspectionForm(CancellationToken ct = default);
         Task<IReadOnlyList<MobileInspectionListDto>> GetMobileInspections(string username, CancellationToken ct = default);
-        Task<IReadOnlyList<MobileDamageNoteDto>?> GetDamageNotes(CancellationToken ct = default);
+        Task<IReadOnlyList<MobileDamageNoteDto>?> GetMobileDamageNotes(CancellationToken ct = default);
+        Task<InspectionEn?> GetMobileInspection(long id, CancellationToken ct = default);
+        Task<InspectionOrderAssignmentEn?> GetMobileAssignment(long assignmentId, CancellationToken ct = default);
     }
 }

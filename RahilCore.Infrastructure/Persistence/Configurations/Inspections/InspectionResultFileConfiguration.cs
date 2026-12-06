@@ -19,6 +19,7 @@ namespace RahilCore.Infrastructure.Persistence.Configurations.Inspections
             builder.Property(x => x.ContentType).HasColumnName("content_type");
             builder.Property(x => x.FileSize).HasColumnName("file_size");
             builder.Property(x => x.SortNo).HasColumnName("sort_no");
+            builder.Property(x => x.UpdatedAt).HasColumnName("uploaded_at");
         }
     }
 }

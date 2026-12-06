@@ -32,6 +32,7 @@ namespace RahilCore.Infrastructure.Persistence.DbContext
         public DbSet<MasterModelEn> MasterModels => Set<MasterModelEn>();
         public DbSet<MasterVariantEn> MasterVariants => Set<MasterVariantEn>();
         public DbSet<MasterColorEn> MasterColors => Set<MasterColorEn>();
+        public DbSet<MasterTierEn> MasterTiers => Set<MasterTierEn>();
         public DbSet<MasterInspectionFormEn> MasterInspectionForms => Set<MasterInspectionFormEn>();
         public DbSet<MasterInspectionItemEn> MasterInspectionItems => Set<MasterInspectionItemEn>();
         public DbSet<MasterInspectionDamageNoteEn> MasterInspectionDamageNotes => Set<MasterInspectionDamageNoteEn>();

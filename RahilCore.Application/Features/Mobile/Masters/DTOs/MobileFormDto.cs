@@ -34,5 +34,6 @@ namespace RahilCore.Application.Features.Mobile.Masters.DTOs
         public bool HavePhoto { get; set; }
         public bool IsRequiredPhoto { get; set; }
         public bool IsDamaged { get; set; }
+        public long DamageAreaId { get; set; }
     }
 }

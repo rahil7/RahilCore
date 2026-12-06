@@ -8,6 +8,7 @@ using RahilCore.Application.Features.Inspections.Queries;
 using RahilCore.Application.Features.Mobile.Inspections.DTOs;
 using RahilCore.Application.Features.Mobile.Masters.DTOs;
 using RahilCore.Domain.Entities.Inspections;
+using RahilCore.Domain.Entities.Orders;
 using RahilCore.Infrastructure.Persistence.Configurations.Inspections;
 using RahilCore.Infrastructure.Persistence.Configurations.MasterData;
 using RahilCore.Infrastructure.Persistence.DbContext;
@@ -434,7 +435,7 @@ namespace RahilCore.Infrastructure.Persistence.Repositories
                   .ToListAsync(ct);
         }
 
-        public async Task<IReadOnlyList<MobileDamageNoteDto>?> GetDamageNotes(CancellationToken ct = default)
+        public async Task<IReadOnlyList<MobileDamageNoteDto>?> GetMobileDamageNotes(CancellationToken ct = default)
         {
             return await context.MasterInspectionDamageNotes
                 .AsNoTracking()
@@ -446,6 +447,18 @@ namespace RahilCore.Infrastructure.Persistence.Repositories
                     Description = x.Description
                 })
                 .ToListAsync(ct);
+        }
+
+        public async Task<InspectionEn?> GetMobileInspection(long id, CancellationToken ct)
+        {
+            return await context.Inspections
+                .Include(x => x.OrderItem!).ThenInclude(x => x.Order)
+                .SingleOrDefaultAsync(x => x.Id == id, ct);
+        }
+
+        public async Task<InspectionOrderAssignmentEn?> GetMobileAssignment(long assignmentId, CancellationToken ct)
+        {
+            return await context.InspectionOrderAssignments.FirstOrDefaultAsync(x => x.Id == assignmentId, ct);
         }
     }
 }

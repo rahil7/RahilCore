@@ -35,8 +35,8 @@ namespace RahilCore.Server.Controllers.Mobile
                     Data: data));
         }
 
-        [HttpPost("{id:long}/submit")]
-        public async Task<ActionResult<ApiResponse<long>>> Submit([FromRoute] long id, [FromForm] InspectionSubmitRequest request, CancellationToken ct)
+        [HttpPost("{id:long}/submit/{assignmentId:long}")]
+        public async Task<ActionResult<ApiResponse<long>>> Submit([FromRoute] long id, [FromRoute] long assignmentId, [FromForm] InspectionSubmitRequest request, CancellationToken ct)
         {
             var userLevel = User.FindFirstValue("userlevel");
             var username = User.FindFirstValue("username");
@@ -46,7 +46,7 @@ namespace RahilCore.Server.Controllers.Mobile
                 return Forbid();
             }
 
-            var resultId = await inspectionService.Submit(id, request, username, ct);
+            var resultId = await inspectionService.Submit(id, assignmentId, request, username, ct);
 
             return Ok(
                 new ApiResponse<long>(
