@@ -12,8 +12,8 @@ namespace RahilCore.Domain.Entities.Inspections
         public long StatusId { get; set; }
         public MasterParameterEn? Status { get; set; }
 
-        public DateTime? StartedAt { get; set; }   // Waktu inspector mulai inspeksi (klik Start)
-        public DateTime? SubmittedAt { get; set; } // Waktu inspector submit inspeksi (klik Submit)
+        public DateTimeOffset? StartedAt { get; set; }   // Waktu inspector mulai inspeksi (klik Start)
+        public DateTimeOffset? SubmittedAt { get; set; } // Waktu inspector submit inspeksi (klik Submit)
         public DateTime? ReceivedAt { get; set; }   // Waktu server menerima data
         public string? SubmittedBy { get; set; }
         
