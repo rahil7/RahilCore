@@ -14,6 +14,7 @@ namespace RahilCore.Infrastructure.Persistence.Configurations.Inspections
             builder.ToTable("inspection_result_files", "public");
 
             builder.Property(x => x.ResultId).HasColumnName("result_id");
+            builder.Property(x => x.LocalFileId).HasColumnName("local_file_id").HasColumnType("uuid");
             builder.Property(x => x.FileName).HasColumnName("file_name");
             builder.Property(x => x.ObjectKey).HasColumnName("object_key");
             builder.Property(x => x.ContentType).HasColumnName("content_type");

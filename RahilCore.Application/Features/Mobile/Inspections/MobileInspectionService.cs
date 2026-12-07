@@ -4,6 +4,8 @@ using RahilCore.Application.Common.Exceptions;
 using RahilCore.Application.Features.Inspections;
 using RahilCore.Application.Features.Mobile.Inspections.DTOs;
 using RahilCore.Application.Features.Mobile.Inspections.Request;
+using RahilCore.Application.Features.Mobile.Inspections.Response;
+using RahilCore.Domain.Entities.Inspections;
 
 namespace RahilCore.Application.Features.Mobile.Inspections
 {
@@ -17,8 +19,7 @@ namespace RahilCore.Application.Features.Mobile.Inspections
             return await inspectionRepo.GetMobileInspections(username,ct);
         }
 
-
-        public async Task<long> Submit(long id, long assignmentId, InspectionSubmitRequest request, string username,CancellationToken ct = default)
+        public async Task<SubmitInspectionResponse> Submit(long id, long assignmentId, InspectionSubmitRequest request, string username,CancellationToken ct = default)
         {
             // =========================================================
             // 1. Validate Request
@@ -29,6 +30,9 @@ namespace RahilCore.Application.Features.Mobile.Inspections
             if (string.IsNullOrWhiteSpace(username))
                 throw new BusinessException(400, "User tidak valid.");
 
+            if (request.ClientSubmissionId == Guid.Empty)
+                throw new BusinessException(400, "Client submission ID tidak valid.");
+
             // =========================================================
             // 2. Get Inspection
             // =========================================================
@@ -38,30 +42,33 @@ namespace RahilCore.Application.Features.Mobile.Inspections
             if (inspection is null)
                 throw new BusinessException(400, "Inspection tidak ditemukan.");
 
-            if (inspection.OrderItem?.Order is null)
+            if (inspection.OrderItem is null || inspection.OrderItem.Order is null)
                 throw new BusinessException(400, "Data order inspection tidak ditemukan.");
 
+            if (inspection.OrderItem.Vehicle is null)
+                throw new BusinessException(400, "Data vehicle tidak ditemukan.");
+
             var order = inspection.OrderItem.Order;
+
+            // =========================================================
+            // 3. Validate Order
+            // =========================================================
 
             if (order.StatusId != OrderStatus.INSPECTOR_ASSIGNED)
                 throw new BusinessException(400, "Order tidak dalam status Inspector Assigned.");
 
             // =========================================================
-            // 3. Validate Inspection Status
+            // 4. Validate Inspection Status
             // =========================================================
 
             if (inspection.StatusId == InspectionStatus.AWAITING_PHOTO)
-            {
-                // Data inspection sudah berhasil disubmit.
-                // Selanjutnya hanya perlu melanjutkan proses upload foto.
                 throw new BusinessException(400, "Inspection sudah disubmit. Silakan lanjutkan upload foto.");
-            }
 
             if (inspection.StatusId == InspectionStatus.SUBMITED)
                 throw new BusinessException(400, "Inspection sudah selesai disubmit.");
 
             // =========================================================
-            // 4. Validate Assignment
+            // 5. Validate Assignment
             // =========================================================
 
             var assignment = await inspectionRepo.GetMobileAssignment(assignmentId, ct);
@@ -79,39 +86,27 @@ namespace RahilCore.Application.Features.Mobile.Inspections
                 throw new BusinessException(400, "Assignment tidak sesuai dengan inspection.");
 
             // =========================================================
-            // 5. Validate Inspection Time
+            // 6. Validate Inspection Time
             // =========================================================
 
-            if (request.StartedAt == default)
+            if (!request.StartedAt.HasValue)
                 throw new BusinessException(400, "Waktu mulai inspection wajib diisi.");
 
-            if (request.SubmittedAt == default)
+            if (!request.SubmittedAt.HasValue)
                 throw new BusinessException(400, "Waktu submit inspection wajib diisi.");
 
-            if (request.SubmittedAt < request.StartedAt)
-                throw new BusinessException(400, "Waktu submit tidak boleh sebelum waktu mulai.");
+            if (request.StartedAt.Value > request.SubmittedAt.Value)
+                throw new BusinessException(400, "Waktu mulai tidak boleh setelah waktu submit.");
 
             // =========================================================
-            // 6. Validate Signature
+            // 7. Validate Signature
             // =========================================================
 
             if (request.Signature is null)
                 throw new BusinessException(400, "Signature wajib dilampirkan.");
 
-            if (request.Signature.LocalFileId == Guid.Empty)
-                throw new BusinessException(400, "LocalFileId signature tidak valid.");
-
-            if (string.IsNullOrWhiteSpace(request.Signature.FileName))
-                throw new BusinessException(400, "Nama file signature wajib diisi.");
-
-            if (string.IsNullOrWhiteSpace(request.Signature.ContentType))
-                throw new BusinessException(400, "Content type signature tidak valid.");
-
-            if (request.Signature.FileSize <= 0)
-                throw new BusinessException(400, "Ukuran file signature tidak valid.");
-
             // =========================================================
-            // 7. Validate Items
+            // 8. Validate Items
             // =========================================================
 
             if (request.Items is null || request.Items.Count == 0)
@@ -126,9 +121,8 @@ namespace RahilCore.Application.Features.Mobile.Inspections
             if (request.Items.Any(x => string.IsNullOrWhiteSpace(x.Value)))
                 throw new BusinessException(400, "Value hasil inspection wajib diisi.");
 
-
             // =========================================================
-            // 8. Validate Damage Items
+            // 9. Validate Damage Items
             // =========================================================
 
             if (request.DamageItems is not null)
@@ -143,7 +137,12 @@ namespace RahilCore.Application.Features.Mobile.Inspections
                     throw new BusinessException(400, "Source type damage tidak valid.");
                 }
 
-                // Validate duplicate damage
+                if (request.DamageItems.Any(x =>
+                    !x.NoteId.HasValue || x.NoteId.Value <= 0))
+                {
+                    throw new BusinessException(400, "Damage note wajib dipilih.");
+                }
+
                 if (request.DamageItems
                     .GroupBy(x => new
                     {
@@ -155,43 +154,63 @@ namespace RahilCore.Application.Features.Mobile.Inspections
                 {
                     throw new BusinessException(400, "Terdapat damage item yang duplikat.");
                 }
-
-                // MANUAL must have NoteId
-                if (request.DamageItems.Any(x =>
-                    x.SourceType == "MANUAL" &&
-                    (!x.NoteId.HasValue || x.NoteId.Value <= 0)))
-                {
-                    throw new BusinessException(400, "Damage note wajib dipilih untuk damage manual.");
-                }
-
-                // INSPECTION_ITEM must not have NoteId
-                if (request.DamageItems.Any(x =>
-                    x.SourceType == "INSPECTION_ITEM" &&
-                    x.NoteId.HasValue))
-                {
-                    throw new BusinessException(400, "Damage dari inspection item tidak boleh memiliki NoteId.");
-                }
             }
 
+            // =========================================================
+            // 10. Collect All Files
+            // =========================================================
+
+            var itemPhotos = request.Items
+                .Where(x => x.Photos is not null)
+                .SelectMany(x => x.Photos!)
+                .ToList();
+
+            var damagePhotos = request.DamageItems?
+                .Where(x => x.Photos is not null)
+                .SelectMany(x => x.Photos!)
+                .ToList() ?? [];
 
             // =========================================================
-            // 9. Validate Vehicle Photo (Optional)
+            // 12. Validate All File Metadata
             // =========================================================
+
+            var allFiles = new List<InspectionFileDto> { request.Signature };
 
             if (request.VehiclePhoto is not null)
             {
-                if (request.VehiclePhoto.LocalFileId == Guid.Empty)
-                    throw new BusinessException(400, "LocalFileId vehicle photo tidak valid.");
-
-                if (string.IsNullOrWhiteSpace(request.VehiclePhoto.FileName))
-                    throw new BusinessException(400, "Nama file vehicle photo wajib diisi.");
-
-                if (string.IsNullOrWhiteSpace(request.VehiclePhoto.ContentType))
-                    throw new BusinessException(400, "Content type vehicle photo tidak valid.");
-
-                if (request.VehiclePhoto.FileSize <= 0)
-                    throw new BusinessException(400, "Ukuran file vehicle photo tidak valid.");
+                allFiles.Add(request.VehiclePhoto);
             }
+
+            allFiles.AddRange(itemPhotos);
+            allFiles.AddRange(damagePhotos);
+
+            if (allFiles.Any(x => x.LocalFileId == Guid.Empty))
+                throw new BusinessException(400, "LocalFileId file tidak valid.");
+
+            if (allFiles.Any(x => string.IsNullOrWhiteSpace(x.FileName)))
+                throw new BusinessException(400, "Nama file wajib diisi.");
+
+            if (allFiles.Any(x => string.IsNullOrWhiteSpace(x.ContentType)))
+                throw new BusinessException(400, "Content type file tidak valid.");
+
+            if (allFiles.Any(x => x.FileSize <= 0))
+                throw new BusinessException(400, "Ukuran file tidak valid.");
+
+            // =========================================================
+            // 13. Validate Duplicate LocalFileId
+            // =========================================================
+
+            var localFileIds = allFiles
+                .Select(x => x.LocalFileId)
+                .ToList();
+
+            if (localFileIds.Distinct().Count() != localFileIds.Count)
+                throw new BusinessException(400, "Terdapat LocalFileId file yang duplikat.");
+
+            // =========================================================
+            // 14. Prepare Transaction
+            // =========================================================
+
 
             var now = DateTime.UtcNow;
             var note = request.Note?.Trim();
@@ -221,23 +240,222 @@ namespace RahilCore.Application.Features.Mobile.Inspections
                 vehicle.OwnershipTypeId = request.OwnershipTypeId;
                 vehicle.FirstOwnership = request.FirstOwnership;
 
+                if (request.VehiclePhoto is not null)
+                {
+                    vehicle.FileName = request.VehiclePhoto.FileName;
+                    vehicle.FileType = request.VehiclePhoto.ContentType;
+                    vehicle.FileSize = request.VehiclePhoto.FileSize;
+                }
+
                 vehicle.UpdatedAt = now;
                 vehicle.UpdatedBy = username;
+                vehicle.UpdatedNote = note;
 
                 // 2. Update inspection
+                inspection.StatusId = InspectionStatus.AWAITING_PHOTO;
+                inspection.ClientSubmissionId = request.ClientSubmissionId;
+                inspection.StartedAt = request.StartedAt;
+                inspection.SubmittedAt = request.SubmittedAt;
+                inspection.ReceivedAt = now;
+                inspection.SubmittedBy = username;
+                inspection.IsOptimal = request.IsOptimal;
+                inspection.IsTestDrive = request.IsTestDrive;
+                inspection.IsRepaint = request.IsRepaint;
+                inspection.InspectionNote = request.Note?.Trim();
 
                 // 3. Insert inspection results
+                var results = request.Items.Select(item => new InspectionResultEn
+                {
+                    InspectionId = inspection.Id,
+                    FormItemId = item.FormItemId,
+                    Value = item.Value,
+                    Note = item.Note?.Trim(),
+                    CreatedAt = now,
+                    CreatedBy = username
+                }).ToList();
+
+                inspectionRepo.AddResultRange(results, ct);
 
                 // 4. Insert damage results
+                var damageResults = new List<InspectionDamageResultEn>();
+                if (request.DamageItems is not null && request.DamageItems.Count > 0)
+                {
+                    damageResults = request.DamageItems.Select(item => new InspectionDamageResultEn
+                    {
+                        InspectionId = inspection.Id,
+                        FormItemId = item.FormItemId,
+                        SourceType = item.SourceType,
+                        NoteId = item.NoteId!.Value,
+                        Note = item.Note?.Trim(),
+                        CreatedAt = now,
+                        CreatedBy = username
+                    }).ToList();
+
+                    inspectionRepo.AddDamageResultRange(damageResults, ct);
+                }
+
+                await uow.SaveChangesAsync(ct);
 
                 // 5. Insert inspection result files
+                var resultFiles = request.Items
+                    .SelectMany(item =>
+                    {
+                        var result = results.First(x => x.FormItemId == item.FormItemId);
+
+                        return (item.Photos ?? [])
+                            .Select((photo, index) => new InspectionResultFileEn
+                            {
+                                ResultId = result.Id,
+                                LocalFileId = photo.LocalFileId,
+                                FileName = photo.FileName,
+                                ContentType = photo.ContentType,
+                                FileSize = photo.FileSize,
+                                SortNo = index + 1,
+                                CreatedAt = now,
+                                CreatedBy = username
+                            });
+                    })
+                    .ToList();
+
+                if (resultFiles.Count > 0)
+                {
+                    inspectionRepo.AddResultFileRange(resultFiles, ct);
+                }
 
                 // 6. Insert damage result files
+                if (request.DamageItems is not null && request.DamageItems.Count > 0)
+                {
+                    var damageFiles = request.DamageItems
+                        .SelectMany(item =>
+                        {
+                            var damageResult = damageResults.First(x =>
+                                x.FormItemId == item.FormItemId &&
+                                x.SourceType == item.SourceType &&
+                                x.NoteId == item.NoteId);
+
+                            return (item.Photos ?? [])
+                                .Select((photo, index) => new InspectionDamageResultFileEn
+                                {
+                                    ResultId = damageResult.Id,
+                                    LocalFileId = photo.LocalFileId,
+                                    FileName = photo.FileName,
+                                    ContentType = photo.ContentType,
+                                    FileSize = photo.FileSize,
+                                    SortNo = index + 1,
+                                    CreatedAt = now,
+                                    CreatedBy = username
+                                });
+                        })
+                        .ToList();
+
+                    if (damageFiles.Count > 0)
+                    {
+                        inspectionRepo.AddDamageResultFileRange(damageFiles, ct);
+                    }
+                }
+
+
+                // 7. Insert submission files
+                var submissionFiles = new List<InspectionSubmissionFileEn>
+                {
+                    // Signature
+                    new InspectionSubmissionFileEn
+                    {
+                        InspectionId = inspection.Id,
+                        LocalFileId = request.Signature.LocalFileId,
+                        FileCategory = InspectionFileCategory.SIGNATURE,
+                        FileName = request.Signature.FileName,
+                        ContentType = request.Signature.ContentType,
+                        FileSize = request.Signature.FileSize,
+                        UploadStatus = "PENDING",
+                        CreatedAt = now,
+                        CreatedBy = username
+                    }
+                };
+
+                // Vehicle Photo
+                if (request.VehiclePhoto is not null)
+                {
+                    submissionFiles.Add(new InspectionSubmissionFileEn
+                    {
+                        InspectionId = inspection.Id,
+                        LocalFileId = request.VehiclePhoto.LocalFileId,
+                        FileCategory = InspectionFileCategory.VEHICLE_PHOTO,
+                        FileName = request.VehiclePhoto.FileName,
+                        ContentType = request.VehiclePhoto.ContentType,
+                        FileSize = request.VehiclePhoto.FileSize,
+                        UploadStatus = "PENDING",
+                        CreatedAt = now,
+                        CreatedBy = username
+                    });
+                }
+
+                // Inspection Result Photos
+                foreach (var item in request.Items)
+                {
+                    if (item.Photos is null || item.Photos.Count == 0)
+                        continue;
+
+                    submissionFiles.AddRange(item.Photos.Select(photo =>
+                        new InspectionSubmissionFileEn
+                        {
+                            InspectionId = inspection.Id,
+                            LocalFileId = photo.LocalFileId,
+                            FileCategory = InspectionFileCategory.INSPECTION_RESULT,
+                            FileName = photo.FileName,
+                            ContentType = photo.ContentType,
+                            FileSize = photo.FileSize,
+                            UploadStatus = "PENDING",
+                            CreatedAt = now,
+                            CreatedBy = username
+                        }));
+                }
+
+                // Damage Result Photos
+                if (request.DamageItems is not null)
+                {
+                    foreach (var item in request.DamageItems)
+                    {
+                        if (item.Photos is null || item.Photos.Count == 0)
+                            continue;
+
+                        submissionFiles.AddRange(item.Photos.Select(photo =>
+                            new InspectionSubmissionFileEn
+                            {
+                                InspectionId = inspection.Id,
+                                LocalFileId = photo.LocalFileId,
+                                FileCategory = InspectionFileCategory.DAMAGE_RESULT,
+                                FileName = photo.FileName,
+                                ContentType = photo.ContentType,
+                                FileSize = photo.FileSize,
+                                UploadStatus = "PENDING",
+                                CreatedAt = now,
+                                CreatedBy = username
+                            }));
+                    }
+                }
+
+                if (submissionFiles.Count > 0)
+                {
+                    inspectionRepo.AddSubmissionFileRange(submissionFiles, ct);
+                }
 
                 await uow.SaveChangesAsync(ct);
                 await uow.CommitAsync(ct);
 
-                return inspection.Id;
+                return new SubmitInspectionResponse
+                {
+                    InspectionId = inspection.Id,
+                    ClientSubmissionId = request.ClientSubmissionId,
+                    Status = "AWAITING_PHOTO",
+                    Files = submissionFiles.Select(x => new SubmitInspectionFileResponseDto
+                    {
+                        LocalFileId = x.LocalFileId,
+                        ServerFileId = x.Id,
+                        FileCategory = x.FileCategory,
+                        UploadStatus = x.UploadStatus
+                    }).ToList()
+                };
             }
             catch
             {

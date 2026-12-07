@@ -32,5 +32,6 @@ namespace RahilCore.Domain.Entities.Inspections
         public bool? IsTestDrive { get; set; }
         public bool? IsRepaint { get; set; }
         public string? InspectionNote { get; set; }
+        public Guid? ClientSubmissionId { get; set; }
     }
 }

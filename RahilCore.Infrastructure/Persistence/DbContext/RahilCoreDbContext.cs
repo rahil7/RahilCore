@@ -25,6 +25,7 @@ namespace RahilCore.Infrastructure.Persistence.DbContext
         public DbSet<InspectionEn> Inspections => Set<InspectionEn>();
         public DbSet<InspectionScoringEn> InspectionScorings => Set<InspectionScoringEn>();
         public DbSet<InspectionStatusHistoryEn> InspectionStatusHistories => Set<InspectionStatusHistoryEn>();
+        public DbSet<InspectionSubmissionFileEn> inspectionSubmissionFiles => Set<InspectionSubmissionFileEn>();
 
         public DbSet<CityEn> Cities => Set<CityEn>();
         public DbSet<MasterParameterEn> MasterParameters => Set<MasterParameterEn>();
@@ -41,7 +42,7 @@ namespace RahilCore.Infrastructure.Persistence.DbContext
         public DbSet<MasterInspectionSubsectionEn> MasterInspectionSubsections => Set<MasterInspectionSubsectionEn>();
         public DbSet<MasterInspectionFormItemEn> MasterInspectionFormItems=> Set<MasterInspectionFormItemEn>();
 
-        public DbSet<InspectionResultEn> InspectionResultEns => Set<InspectionResultEn>();
+        public DbSet<InspectionResultEn> InspectionResults => Set<InspectionResultEn>();
         public DbSet<InspectionResultFileEn> InspectionResultFiles => Set<InspectionResultFileEn>();
         public DbSet<InspectionDamageResultEn> InspectionDamageResults => Set<InspectionDamageResultEn>();
         public DbSet<InspectionDamageResultFileEn> InspectionDamageResultFiles => Set<InspectionDamageResultFileEn>();

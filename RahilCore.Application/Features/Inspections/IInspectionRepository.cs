@@ -28,5 +28,10 @@ namespace RahilCore.Application.Features.Inspections
         Task<IReadOnlyList<MobileDamageNoteDto>?> GetMobileDamageNotes(CancellationToken ct = default);
         Task<InspectionEn?> GetMobileInspection(long id, CancellationToken ct = default);
         Task<InspectionOrderAssignmentEn?> GetMobileAssignment(long assignmentId, CancellationToken ct = default);
+        void AddResultRange(IEnumerable<InspectionResultEn> results, CancellationToken ct = default);
+        void AddDamageResultRange(IEnumerable<InspectionDamageResultEn> damageResults, CancellationToken ct = default);
+        void AddResultFileRange(IEnumerable<InspectionResultFileEn> resultFiles, CancellationToken ct = default);
+        void AddDamageResultFileRange(IEnumerable<InspectionDamageResultFileEn> damageFiles, CancellationToken ct = default);
+        void AddSubmissionFileRange(IEnumerable<InspectionSubmissionFileEn> submissionFiles, CancellationToken ct = default);
     }
 }

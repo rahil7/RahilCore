@@ -5,6 +5,7 @@ using RahilCore.Application.Common.Constants;
 using RahilCore.Application.Features.Mobile.Inspections;
 using RahilCore.Application.Features.Mobile.Inspections.DTOs;
 using RahilCore.Application.Features.Mobile.Inspections.Request;
+using RahilCore.Application.Features.Mobile.Inspections.Response;
 using RahilCore.Server.Contracts.Common;
 using System.Security.Claims;
 
@@ -36,7 +37,7 @@ namespace RahilCore.Server.Controllers.Mobile
         }
 
         [HttpPost("{id:long}/submit/{assignmentId:long}")]
-        public async Task<ActionResult<ApiResponse<long>>> Submit([FromRoute] long id, [FromRoute] long assignmentId, [FromForm] InspectionSubmitRequest request, CancellationToken ct)
+        public async Task<ActionResult<ApiResponse<SubmitInspectionResponse>>> Submit([FromRoute] long id, [FromRoute] long assignmentId, [FromForm] InspectionSubmitRequest request, CancellationToken ct)
         {
             var userLevel = User.FindFirstValue("userlevel");
             var username = User.FindFirstValue("username");
@@ -46,13 +47,13 @@ namespace RahilCore.Server.Controllers.Mobile
                 return Forbid();
             }
 
-            var resultId = await inspectionService.Submit(id, assignmentId, request, username, ct);
+            var result = await inspectionService.Submit(id, assignmentId, request, username, ct);
 
             return Ok(
-                new ApiResponse<long>(
+                new ApiResponse<SubmitInspectionResponse>(
                     Success: true,
                     Message: "Inspection submitted successfully.",
-                    Data: resultId));
+                    Data: result));
         }
 
     }

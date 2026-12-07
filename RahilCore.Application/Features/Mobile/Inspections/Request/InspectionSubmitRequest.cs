@@ -9,10 +9,10 @@ namespace RahilCore.Application.Features.Mobile.Inspections.Request
         public Guid ClientSubmissionId { get; set; }
 
         [Required]
-        public DateTimeOffset StartedAt { get; set; }
+        public DateTimeOffset? StartedAt { get; set; }
 
         [Required]
-        public DateTimeOffset SubmittedAt { get; set; }
+        public DateTimeOffset? SubmittedAt { get; set; }
 
         // Vehicle details
         [Required]

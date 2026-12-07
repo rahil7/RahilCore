@@ -460,5 +460,30 @@ namespace RahilCore.Infrastructure.Persistence.Repositories
         {
             return await context.InspectionOrderAssignments.FirstOrDefaultAsync(x => x.Id == assignmentId, ct);
         }
+
+        public void AddResultRange(IEnumerable<InspectionResultEn> results, CancellationToken ct = default)
+        {
+            context.InspectionResults.AddRange(results);
+        }
+
+        public void AddDamageResultRange(IEnumerable<InspectionDamageResultEn> damageResults, CancellationToken ct)
+        {
+            context.InspectionDamageResults.AddRange(damageResults);
+        }
+
+        public void AddResultFileRange(IEnumerable<InspectionResultFileEn> resultFiles, CancellationToken ct = default)
+        {
+            context.InspectionResultFiles.AddRange(resultFiles);
+        }
+
+        public void AddDamageResultFileRange(IEnumerable<InspectionDamageResultFileEn> damageFiles, CancellationToken ct = default)
+        {
+            context.InspectionDamageResultFiles.AddRange(damageFiles);
+        }
+
+        public void AddSubmissionFileRange(IEnumerable<InspectionSubmissionFileEn> submissionFiles, CancellationToken ct = default)
+        {
+            context.inspectionSubmissionFiles.AddRange(submissionFiles);
+        }
     }
 }

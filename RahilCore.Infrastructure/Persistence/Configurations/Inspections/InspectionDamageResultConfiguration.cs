@@ -15,6 +15,7 @@ namespace RahilCore.Infrastructure.Persistence.Configurations.Inspections
 
             builder.Property(x => x.InspectionId).HasColumnName("inspection_id");
             builder.Property(x => x.FormItemId).HasColumnName("form_item_id");
+            builder.Property(x => x.SourceType).HasColumnName("source_type");
             builder.Property(x => x.NoteId).HasColumnName("note_id");
             builder.Property(x => x.Note).HasColumnName("note");
         }
