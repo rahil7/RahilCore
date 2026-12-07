@@ -5,7 +5,7 @@ using RahilCore.Infrastructure.Persistence.Configurations.Common;
 
 namespace RahilCore.Infrastructure.Persistence.Configurations.Inspections
 {
-    public sealed class InspectionScoringConfiguration : BaseMasterEntityConfiguration<InspectionScoringEn>
+    public sealed class InspectionScoringConfiguration : BaseAuditCreatedEntityConfiguration<InspectionScoringEn>
     {
         public override void Configure(EntityTypeBuilder<InspectionScoringEn> builder)
         {

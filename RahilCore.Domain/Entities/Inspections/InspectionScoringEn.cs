@@ -2,7 +2,7 @@
 
 namespace RahilCore.Domain.Entities.Inspections
 {
-    public sealed class InspectionScoringEn : BaseMasterEntity
+    public sealed class InspectionScoringEn : BaseAuditCreatedEntity
     {
         public long InspectionId { get; set; }
         public int ScoringNo { get; set; }

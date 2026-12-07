@@ -37,7 +37,7 @@ namespace RahilCore.Server.Controllers.Mobile
         }
 
         [HttpPost("{id:long}/submit/{assignmentId:long}")]
-        public async Task<ActionResult<ApiResponse<SubmitInspectionResponse>>> Submit([FromRoute] long id, [FromRoute] long assignmentId, [FromForm] InspectionSubmitRequest request, CancellationToken ct)
+        public async Task<ActionResult<ApiResponse<SubmitInspectionResponse>>> Submit([FromRoute] long id, [FromRoute] long assignmentId, [FromBody] InspectionSubmitRequest request, CancellationToken ct)
         {
             var userLevel = User.FindFirstValue("userlevel");
             var username = User.FindFirstValue("username");

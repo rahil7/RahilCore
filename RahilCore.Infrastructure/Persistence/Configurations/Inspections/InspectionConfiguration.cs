@@ -46,7 +46,7 @@ namespace RahilCore.Infrastructure.Persistence.Configurations.Inspections
 
             builder.Property(x => x.IsOptimal).HasColumnName("is_optimal");
             builder.Property(x => x.IsTestDrive).HasColumnName("is_test_drive");
-            builder.Property(x => x.IsTestDrive).HasColumnName("is_test_drive");
+            builder.Property(x => x.IsRepaint).HasColumnName("is_repaint");
             builder.Property(x => x.InspectionNote).HasColumnName("inspection_note");
             builder.Property(x => x.ClientSubmissionId).HasColumnName("client_submission_id").HasColumnType("uuid");
 

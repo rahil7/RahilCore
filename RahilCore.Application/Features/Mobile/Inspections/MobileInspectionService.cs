@@ -23,13 +23,7 @@ namespace RahilCore.Application.Features.Mobile.Inspections
             return await inspectionRepo.GetMobileInspections(username, ct);
         }
 
-
-        public async Task<SubmitInspectionResponse> Submit(
-            long id,
-            long assignmentId,
-            InspectionSubmitRequest request,
-            string username,
-            CancellationToken ct = default)
+        public async Task<SubmitInspectionResponse> Submit(long id, long assignmentId, InspectionSubmitRequest request,string username, CancellationToken ct = default)
         {
             // =========================================================
             // 1. Validate Request
@@ -72,9 +66,6 @@ namespace RahilCore.Application.Features.Mobile.Inspections
             // 4. Validate Inspection Status
             // =========================================================
 
-            if (inspection.StatusId == InspectionStatus.AWAITING_PHOTO)
-                throw new BusinessException(400, "Inspection sudah disubmit. Silakan lanjutkan upload foto.");
-
             if (inspection.StatusId == InspectionStatus.SUBMITED)
                 throw new BusinessException(400, "Inspection sudah selesai disubmit.");
 
@@ -95,6 +86,46 @@ namespace RahilCore.Application.Features.Mobile.Inspections
 
             if (assignment.OrderId != inspection.OrderItem.OrderId)
                 throw new BusinessException(400, "Assignment tidak sesuai dengan inspection.");
+
+            // =========================================================
+            // Check Existing Submission
+            // =========================================================
+
+            if (inspection.StatusId == InspectionStatus.AWAITING_PHOTO)
+            {
+                if (inspection.ClientSubmissionId != request.ClientSubmissionId)
+                {
+                    throw new BusinessException(
+                        409,
+                        "Inspection sudah disubmit dengan submission ID berbeda.");
+                }
+
+                var existingFiles =
+                    await inspectionRepo.GetSubmissionFilesByInspectionIdAsync(
+                        inspection.Id,
+                        ct);
+
+                return new SubmitInspectionResponse
+                {
+                    InspectionId = inspection.Id,
+                    ClientSubmissionId = request.ClientSubmissionId,
+                    Status = "AWAITING_PHOTO",
+                    Files = existingFiles.Select(x => new SubmitInspectionFileResponseDto
+                    {
+                        LocalFileId = x.LocalFileId,
+                        ServerFileId = x.Id,
+                        FileCategory = x.FileCategory,
+                        UploadStatus = x.UploadStatus
+                    }).ToList()
+                };
+            }
+
+            if (inspection.StatusId == InspectionStatus.SUBMITED)
+            {
+                throw new BusinessException(
+                    400,
+                    "Inspection sudah selesai disubmit.");
+            }
 
             // =========================================================
             // 6. Validate Inspection Time
@@ -226,6 +257,11 @@ namespace RahilCore.Application.Features.Mobile.Inspections
 
             try
             {
+                //order.StatusId = OrderStatus.COMPLETED;
+                //order.UpdatedAt = now;
+                //order.UpdatedBy = username;
+                //order.UpdatedNote = note;
+
                 // -----------------------------------------------------
                 // 12.1 Update Vehicle
                 // -----------------------------------------------------
@@ -501,7 +537,6 @@ namespace RahilCore.Application.Features.Mobile.Inspections
                 throw;
             }
         }
-
 
         public async Task<UploadInspectionFilesResponse> UploadFiles(long id,long assignmentId,UploadInspectionFilesRequest request,string username,CancellationToken ct = default)
         {

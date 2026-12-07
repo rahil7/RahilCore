@@ -355,7 +355,9 @@ namespace RahilCore.Infrastructure.Persistence.Repositories
 
             return await context.Inspections
                 .AsNoTracking()
-                .Where(i => assignedOrders.Any(a => a.OrderId == i.OrderItem!.OrderId))
+                .Where(i =>
+                    InspectionStatus.allowedInspectionStatuses.Contains(i.StatusId) &&
+                    assignedOrders.Any(a => a.OrderId == i.OrderItem!.OrderId))
                 .Select(i => new MobileInspectionListDto
                 {
                     AssignmentId = assignedOrders
@@ -453,6 +455,7 @@ namespace RahilCore.Infrastructure.Persistence.Repositories
         {
             return await context.Inspections
                 .Include(x => x.OrderItem!).ThenInclude(x => x.Order)
+                .Include(x => x.OrderItem!).ThenInclude(x => x.Vehicle)
                 .SingleOrDefaultAsync(x => x.Id == id, ct);
         }
 
@@ -506,6 +509,15 @@ namespace RahilCore.Infrastructure.Persistence.Repositories
         {
             return await context.InspectionDamageResultFiles
                 .Where(x => x.LocalFileId.HasValue && localFileIds.Contains(x.LocalFileId.Value))
+                .ToListAsync(ct);
+        }
+
+        public async Task<List<InspectionSubmissionFileEn>> GetSubmissionFilesByInspectionIdAsync(long inspectionId,CancellationToken ct = default)
+        {
+            return await context.inspectionSubmissionFiles
+                .AsNoTracking()
+                .Where(x => x.InspectionId == inspectionId)
+                .OrderBy(x => x.Id)
                 .ToListAsync(ct);
         }
     }

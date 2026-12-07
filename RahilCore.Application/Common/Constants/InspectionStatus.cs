@@ -9,5 +9,11 @@
         public const long AWAITING_APPROVAL = 10;
         public const long REVISION_REQUIRED = 11;
         public const long APPROVED = 93;
+
+        public static readonly long[] allowedInspectionStatuses =
+        [
+            PENDING,
+            AWAITING_PHOTO
+        ];
     }
 }

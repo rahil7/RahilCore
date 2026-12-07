@@ -25,7 +25,7 @@ namespace RahilCore.Infrastructure.Persistence.Configurations.Inspections
             builder.Property(x => x.ObjectKey).HasColumnName("object_key");
             builder.Property(x => x.UploadStatus).HasColumnName("upload_status");
             builder.Property(x => x.UploadedAt).HasColumnName("uploaded_at");
-            builder.Property(x => x.UploadedAt).HasColumnName("created_at");
+            builder.Property(x => x.CreatedAt).HasColumnName("created_at");
             builder.Property(x => x.CreatedBy).HasColumnName("created_by");
         }
     }
