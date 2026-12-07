@@ -33,5 +33,10 @@ namespace RahilCore.Domain.Entities.Inspections
         public bool? IsRepaint { get; set; }
         public string? InspectionNote { get; set; }
         public Guid? ClientSubmissionId { get; set; }
+
+        public string? FileName { set; get; }
+        public string? StorageKey { set; get; }
+        public string? FileType { set; get; }
+        public long? FileSize { set; get; }
     }
 }

@@ -485,5 +485,28 @@ namespace RahilCore.Infrastructure.Persistence.Repositories
         {
             context.inspectionSubmissionFiles.AddRange(submissionFiles);
         }
+
+        public async Task<List<InspectionSubmissionFileEn>> GetSubmissionFilesAsync(long id, List<long> serverFileIds, CancellationToken ct)
+        {
+            return await context.inspectionSubmissionFiles
+                .Where(x =>
+                    x.InspectionId == id &&
+                    serverFileIds.Contains(x.Id))
+                .ToListAsync(ct);
+        }
+
+        public async Task<List<InspectionResultFileEn>> GetResultFilesByLocalFileIdsAsync(List<Guid> localFileIds, CancellationToken ct)
+        {
+            return await context.InspectionResultFiles
+                .Where(x => x.LocalFileId.HasValue && localFileIds.Contains(x.LocalFileId.Value))
+                .ToListAsync(ct);
+        }
+
+        public async Task<List<InspectionDamageResultFileEn>> GetDamageResultFilesByLocalFileIdsAsync(List<Guid> localFileIds, CancellationToken ct)
+        {
+            return await context.InspectionDamageResultFiles
+                .Where(x => x.LocalFileId.HasValue && localFileIds.Contains(x.LocalFileId.Value))
+                .ToListAsync(ct);
+        }
     }
 }

@@ -55,7 +55,7 @@ namespace RahilCore.Infrastructure.Persistence.Repositories
         {
             return await context.Users
                 .AsNoTracking()
-                .Where(x => x.IsActive && x.UserLevelId == UserLevel.INSPECTOR)
+                .Where(x => x.IsActive && UserLevel.INSPECTOR_LEVEL.Contains(x.UserLevelId))
                 .OrderBy(x => x.DisplayName)
                 .Select(x => new UserLookupDto
                 {

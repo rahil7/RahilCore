@@ -8,5 +8,6 @@ namespace RahilCore.Application.Features.Mobile.Inspections
     {
         Task<IReadOnlyList<MobileInspectionListDto>> GetInspections(string username, CancellationToken ct = default);
         Task<SubmitInspectionResponse> Submit(long id, long assignmentId, InspectionSubmitRequest request, string username, CancellationToken ct = default);
+        Task<UploadInspectionFilesResponse> UploadFiles(long id, long assignmentId, UploadInspectionFilesRequest request, string username, CancellationToken ct = default);
     }
 }

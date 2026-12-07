@@ -56,5 +56,24 @@ namespace RahilCore.Server.Controllers.Mobile
                     Data: result));
         }
 
+        [HttpPost("{id:long}/files/upload-batch/{assignmentId:long}")]
+        [Consumes("multipart/form-data")]
+        public async Task<ActionResult<ApiResponse<UploadInspectionFilesResponse>>> UploadFiles([FromRoute] long id, [FromRoute] long assignmentId, [FromForm] UploadInspectionFilesRequest request,CancellationToken ct)
+        {
+            var userLevel = User.FindFirstValue("userlevel");
+            var username = User.FindFirstValue("username");
+
+            if (!UserLevelCode.ALLOWED_MOBILE.Contains(userLevel) || username is null)
+                return Forbid();
+
+            var result = await inspectionService.UploadFiles(id, assignmentId,request,username,ct);
+
+            return Ok(
+                new ApiResponse<UploadInspectionFilesResponse>(
+                    Success: true,
+                    Message: "Inspection files uploaded.",
+                    Data: result));
+        }
+
     }
 }

@@ -18,7 +18,7 @@ namespace RahilCore.Application.Features.Inspections
         Task<InspectionEn?> GetByOrderItemId(long orderItemId, CancellationToken ct = default);
         void Delete(InspectionEn inspection);
         Task DeleteByOrderItemId(long orderItemId, CancellationToken ct = default);
-        Task<(IReadOnlyList<InspectionListDto> items, int totalItems)> GetPagedAsync(InspectionListQuery query, CancellationToken ct=default);
+        Task<(IReadOnlyList<InspectionListDto> items, int totalItems)> GetPagedAsync(InspectionListQuery query, CancellationToken ct = default);
         Task<InspectionEn?> GetDetail(long id, CancellationToken ct = default);
         Task<InspectionEn?> GetScoring(long id, CancellationToken ct = default);
         void AddHistoryRange(List<InspectionStatusHistoryEn> inspectionStatusHistories);
@@ -33,5 +33,8 @@ namespace RahilCore.Application.Features.Inspections
         void AddResultFileRange(IEnumerable<InspectionResultFileEn> resultFiles, CancellationToken ct = default);
         void AddDamageResultFileRange(IEnumerable<InspectionDamageResultFileEn> damageFiles, CancellationToken ct = default);
         void AddSubmissionFileRange(IEnumerable<InspectionSubmissionFileEn> submissionFiles, CancellationToken ct = default);
+        Task<List<InspectionSubmissionFileEn>> GetSubmissionFilesAsync(long id, List<long> serverFileIds, CancellationToken ct = default);
+        Task<List<InspectionResultFileEn>> GetResultFilesByLocalFileIdsAsync(List<Guid> localFileIds, CancellationToken ct);
+        Task<List<InspectionDamageResultFileEn>> GetDamageResultFilesByLocalFileIdsAsync(List<Guid> localFileIds, CancellationToken ct);
     }
 }

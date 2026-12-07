@@ -49,6 +49,11 @@ namespace RahilCore.Infrastructure.Persistence.Configurations.Inspections
             builder.Property(x => x.IsTestDrive).HasColumnName("is_test_drive");
             builder.Property(x => x.InspectionNote).HasColumnName("inspection_note");
             builder.Property(x => x.ClientSubmissionId).HasColumnName("client_submission_id").HasColumnType("uuid");
+
+            builder.Property(x => x.FileName).HasColumnName("file_name");
+            builder.Property(x => x.StorageKey).HasColumnName("storage_key");
+            builder.Property(x => x.FileType).HasColumnName("file_type");
+            builder.Property(x => x.FileSize).HasColumnName("file_size");
         }
     }
 }
