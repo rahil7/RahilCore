@@ -5,8 +5,7 @@ using RahilCore.Server.Contracts.Common;
 
 namespace RahilCore.Server.Exceptions;
 
-public sealed class GlobalExceptionHandler(
-    ILogger<GlobalExceptionHandler> logger) : IExceptionHandler
+public sealed class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> logger) : IExceptionHandler
 {
     public async ValueTask<bool> TryHandleAsync(
         HttpContext httpContext,

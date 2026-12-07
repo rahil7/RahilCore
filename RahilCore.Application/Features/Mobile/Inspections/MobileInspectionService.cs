@@ -1,4 +1,5 @@
-﻿using RahilCore.Application.Abstractions.Persistence;
+﻿using Microsoft.Extensions.Logging;
+using RahilCore.Application.Abstractions.Persistence;
 using RahilCore.Application.Abstractions.Storage;
 using RahilCore.Application.Common.Constants;
 using RahilCore.Application.Common.Exceptions;
@@ -13,7 +14,8 @@ namespace RahilCore.Application.Features.Mobile.Inspections
     public sealed class MobileInspectionService(
             IUnitOfWork uow,
             IInspectionRepository inspectionRepo,
-            IObjectStorageService objectStorageService
+            IObjectStorageService objectStorageService,
+            ILogger<MobileInspectionService> logger
         ) : IMobileInspectionService
     {
         public async Task<IReadOnlyList<MobileInspectionListDto>> GetInspections(string username, CancellationToken ct)
@@ -180,9 +182,9 @@ namespace RahilCore.Application.Features.Mobile.Inspections
                 .ToList() ?? [];
 
             var allFiles = new List<InspectionFileDto>
-    {
-        request.Signature
-    };
+            {
+                request.Signature
+            };
 
             if (request.VehiclePhoto is not null)
                 allFiles.Add(request.VehiclePhoto);
@@ -391,20 +393,20 @@ namespace RahilCore.Application.Features.Mobile.Inspections
                 // -----------------------------------------------------
 
                 var submissionFiles = new List<InspectionSubmissionFileEn>
-        {
-            new()
-            {
-                InspectionId = inspection.Id,
-                LocalFileId = request.Signature.LocalFileId,
-                FileCategory = InspectionFileCategory.SIGNATURE,
-                FileName = request.Signature.FileName,
-                ContentType = request.Signature.ContentType,
-                FileSize = request.Signature.FileSize,
-                UploadStatus = "PENDING",
-                CreatedAt = now,
-                CreatedBy = username
-            }
-        };
+                {
+                    new()
+                    {
+                        InspectionId = inspection.Id,
+                        LocalFileId = request.Signature.LocalFileId,
+                        FileCategory = InspectionFileCategory.SIGNATURE,
+                        FileName = request.Signature.FileName,
+                        ContentType = request.Signature.ContentType,
+                        FileSize = request.Signature.FileSize,
+                        UploadStatus = "PENDING",
+                        CreatedAt = now,
+                        CreatedBy = username
+                    }
+                };
 
                 // Vehicle Photo
                 if (request.VehiclePhoto is not null)
@@ -476,20 +478,32 @@ namespace RahilCore.Application.Features.Mobile.Inspections
                     }).ToList()
                 };
             }
-            catch
+            catch (Exception ex)
             {
-                await uow.RollbackAsync(CancellationToken.None);
+                try
+                {
+                    await uow.RollbackAsync(CancellationToken.None);
+                }
+                catch (Exception rollbackEx)
+                {
+                    logger.LogError(
+                        rollbackEx,
+                        "Failed to rollback inspection submission. InspectionId: {InspectionId}",
+                        id);
+                }
+
+                logger.LogError(
+                    ex,
+                    "Failed to submit inspection. InspectionId: {InspectionId}, Username: {Username}",
+                    id,
+                    username);
+
                 throw;
             }
         }
 
 
-        public async Task<UploadInspectionFilesResponse> UploadFiles(
-            long id,
-            long assignmentId,
-            UploadInspectionFilesRequest request,
-            string username,
-            CancellationToken ct = default)
+        public async Task<UploadInspectionFilesResponse> UploadFiles(long id,long assignmentId,UploadInspectionFilesRequest request,string username,CancellationToken ct = default)
         {
             // =========================================================
             // 1. Validate Request
@@ -861,9 +875,7 @@ namespace RahilCore.Application.Features.Mobile.Inspections
                     {
                         try
                         {
-                            await objectStorageService.DeleteAsync(
-                                objectKey,
-                                CancellationToken.None);
+                            await objectStorageService.DeleteAsync(objectKey,CancellationToken.None);
                         }
                         catch
                         {
@@ -873,8 +885,14 @@ namespace RahilCore.Application.Features.Mobile.Inspections
 
                     throw;
                 }
-                catch (Exception)
+                catch (Exception ex)
                 {
+                    logger.LogError(
+                        ex,
+                        "Failed to upload inspection file. InspectionId: {InspectionId}, ServerFileId: {ServerFileId}",
+                        id,
+                        submissionFile.Id);
+
                     // -------------------------------------------------
                     // 9.11 Cleanup Object Storage
                     // -------------------------------------------------
