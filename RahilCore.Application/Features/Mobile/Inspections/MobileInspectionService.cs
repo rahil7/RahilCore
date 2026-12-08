@@ -3,6 +3,7 @@ using RahilCore.Application.Abstractions.Persistence;
 using RahilCore.Application.Abstractions.Storage;
 using RahilCore.Application.Common.Constants;
 using RahilCore.Application.Common.Exceptions;
+using RahilCore.Application.Common.Helpers;
 using RahilCore.Application.Features.Inspections;
 using RahilCore.Application.Features.Mobile.Inspections.DTOs;
 using RahilCore.Application.Features.Mobile.Inspections.Request;
@@ -257,11 +258,6 @@ namespace RahilCore.Application.Features.Mobile.Inspections
 
             try
             {
-                //order.StatusId = OrderStatus.COMPLETED;
-                //order.UpdatedAt = now;
-                //order.UpdatedBy = username;
-                //order.UpdatedNote = note;
-
                 // -----------------------------------------------------
                 // 12.1 Update Vehicle
                 // -----------------------------------------------------
@@ -754,23 +750,35 @@ namespace RahilCore.Application.Features.Mobile.Inspections
 
                 string? validationMessage = null;
 
+                var expectedContentType = extension switch
+                {
+                    ".jpg" or ".jpeg" => "image/jpeg",
+                    ".png" => "image/png",
+                    _ => null
+                };
+
+                logger.LogError(
+                    "[UPLOAD VALIDATION] File: {FileName} | Actual ContentType: {ActualContentType} | Metadata ContentType: {MetadataContentType} | Extension: {Extension}",
+                    file.FileName,
+                    file.ContentType,
+                    submissionFile.ContentType,
+                    extension
+                );
+
                 if (file.Length != submissionFile.FileSize)
                 {
                     validationMessage = "Ukuran file tidak sesuai dengan metadata.";
                 }
-                else if (!string.Equals(
-                    file.ContentType,
-                    submissionFile.ContentType,
-                    StringComparison.OrdinalIgnoreCase))
-                {
-                    validationMessage = "Content type file tidak sesuai dengan metadata.";
-                }
-                else if (!allowedTypes.TryGetValue(extension, out var mimeTypes) ||
-                         !mimeTypes.Contains(
-                             file.ContentType,
-                             StringComparer.OrdinalIgnoreCase))
+                else if (expectedContentType is null)
                 {
                     validationMessage = "Format file harus JPG, JPEG, atau PNG.";
+                }
+                else if (!string.Equals(
+                    file.ContentType,
+                    expectedContentType,
+                    StringComparison.OrdinalIgnoreCase))
+                {
+                    validationMessage = "Content type file tidak sesuai.";
                 }
 
                 if (validationMessage is not null)
@@ -834,13 +842,10 @@ namespace RahilCore.Application.Features.Mobile.Inspections
                     // 9.4 Upload Object Storage
                     // -------------------------------------------------
 
-                    await using var stream = file.OpenReadStream();
-
-                    await objectStorageService.UploadAsync(
-                        stream,
-                        objectKey,
-                        submissionFile.ContentType,
-                        ct);
+                    await using var sourceStream = file.OpenReadStream();
+                    await using var webpStream = await ImageWebpConverter.ConvertAsync(sourceStream,ct);
+                    var webpFileName = $"{Path.GetFileNameWithoutExtension(submissionFile.FileName)}.webp";
+                    await objectStorageService.UploadAsync(webpStream,objectKey,"image/webp",ct);
 
                     uploaded = true;
 
@@ -858,10 +863,10 @@ namespace RahilCore.Application.Features.Mobile.Inspections
 
                     if (submissionFile.FileCategory == InspectionFileCategory.SIGNATURE)
                     {
-                        inspection.FileName = submissionFile.FileName;
+                        inspection.FileName = webpFileName;
                         inspection.StorageKey = objectKey;
-                        inspection.FileType = submissionFile.ContentType;
-                        inspection.FileSize = submissionFile.FileSize;
+                        inspection.FileType = "image/webp";
+                        inspection.FileSize = webpStream.Length;
                     }
 
                     // -------------------------------------------------
@@ -870,11 +875,12 @@ namespace RahilCore.Application.Features.Mobile.Inspections
 
                     if (submissionFile.FileCategory == InspectionFileCategory.VEHICLE_PHOTO)
                     {
-                        vehicle.FileName = submissionFile.FileName;
+                        vehicle.FileName = webpFileName;
                         vehicle.StorageKey = objectKey;
-                        vehicle.FileType = submissionFile.ContentType;
-                        vehicle.FileSize = submissionFile.FileSize;
+                        vehicle.FileType = "image/webp";
+                        vehicle.FileSize = webpStream.Length;
                     }
+
 
                     // -------------------------------------------------
                     // 9.8 Update Inspection Result File
@@ -944,9 +950,7 @@ namespace RahilCore.Application.Features.Mobile.Inspections
                     {
                         try
                         {
-                            await objectStorageService.DeleteAsync(
-                                objectKey,
-                                CancellationToken.None);
+                            await objectStorageService.DeleteAsync(objectKey,CancellationToken.None);
                         }
                         catch
                         {

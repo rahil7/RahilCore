@@ -112,7 +112,6 @@ namespace RahilCore.Application.Features.Orders
             };
         }
 
-
         // queries
         public async Task<(IReadOnlyList<OrderListDto> Items, int TotalItems)> GetPagedAsync(GetOrderListQuery query, CancellationToken ct = default)
         {
@@ -713,16 +712,40 @@ namespace RahilCore.Application.Features.Orders
                     var file = request.PaymentProof;
                     var extension = Path.GetExtension(file.FileName).ToLowerInvariant();
 
-                    uploadedObjectKey = $"payments/{now:yyyy/MM}/{Guid.NewGuid()}{extension}";
+                    if (extension is ".jpg" or ".jpeg" or ".png")
+                    {
+                        await using var sourceStream = file.OpenReadStream();
+                        await using var webpStream = await ImageWebpConverter.ConvertAsync(sourceStream, ct);
 
-                    await using var stream = file.OpenReadStream();
+                        uploadedObjectKey = $"payments/{now:yyyy/MM}/{Guid.NewGuid()}.webp";
 
-                    await objectStorageService.UploadAsync(stream,uploadedObjectKey,file.ContentType,ct);
+                        await objectStorageService.UploadAsync(
+                            webpStream,
+                            uploadedObjectKey,
+                            "image/webp",
+                            ct);
 
-                    payment.StorageKey = uploadedObjectKey;
-                    payment.FileName = Path.GetFileName(file.FileName);
-                    payment.FileSize = file.Length;
-                    payment.FileType = file.ContentType;
+                        payment.StorageKey = uploadedObjectKey;
+                        payment.FileName = $"{Path.GetFileNameWithoutExtension(file.FileName)}.webp";
+                        payment.FileSize = webpStream.Length;
+                        payment.FileType = "image/webp";
+                    }
+                    else
+                    {
+                        uploadedObjectKey = $"payments/{now:yyyy/MM}/{Guid.NewGuid()}{extension}";
+
+                        await using var stream = file.OpenReadStream();
+                        await objectStorageService.UploadAsync(
+                            stream,
+                            uploadedObjectKey,
+                            file.ContentType,
+                            ct);
+
+                        payment.StorageKey = uploadedObjectKey;
+                        payment.FileName = Path.GetFileName(file.FileName);
+                        payment.FileSize = file.Length;
+                        payment.FileType = file.ContentType;
+                    }
                 }
 
                 orderRepo.AddPayment(payment);
@@ -897,37 +920,51 @@ namespace RahilCore.Application.Features.Orders
                     payment.ReferenceNo = request.ReferenceNo.Trim();
                 }
 
-                // Upload payment proof if provided
                 if (request.PaymentProof is not null)
                 {
                     var file = request.PaymentProof;
                     var extension = Path.GetExtension(file.FileName).ToLowerInvariant();
 
-                    if (!string.IsNullOrWhiteSpace(payment.StorageKey))
+                    // Use a new object key for replacement so the old object remains intact
+                    // if the database transaction fails.
+                    uploadedObjectKey = extension is ".jpg" or ".jpeg" or ".png"
+                        ? $"payments/{now:yyyy/MM}/{Guid.NewGuid()}.webp"
+                        : $"payments/{now:yyyy/MM}/{Guid.NewGuid()}{extension}";
+                    isNewObjectKey = true;
+
+                    if (extension is ".jpg" or ".jpeg" or ".png")
                     {
-                        // Replace existing file using the same object key
-                        uploadedObjectKey = payment.StorageKey;
+                        await using var sourceStream = file.OpenReadStream();
+                        await using var webpStream = await ImageWebpConverter.ConvertAsync(sourceStream, ct);
+
+                        await objectStorageService.UploadAsync(
+                            webpStream,
+                            uploadedObjectKey,
+                            "image/webp",
+                            ct);
+
+                        payment.FileName = $"{Path.GetFileNameWithoutExtension(file.FileName)}.webp";
+                        payment.FileSize = webpStream.Length;
+                        payment.FileType = "image/webp";
                     }
                     else
                     {
-                        // Generate a new object key if no existing file
-                        uploadedObjectKey = $"payments/{now:yyyy/MM}/{Guid.NewGuid()}{extension}";
-                        isNewObjectKey = true;
+                        await using var stream = file.OpenReadStream();
+
+                        await objectStorageService.UploadAsync(
+                            stream,
+                            uploadedObjectKey,
+                            file.ContentType,
+                            ct);
+
+                        payment.FileName = Path.GetFileName(file.FileName);
+                        payment.FileSize = file.Length;
+                        payment.FileType = file.ContentType;
                     }
 
-                    await using var stream = file.OpenReadStream();
-
-                    await objectStorageService.UploadAsync(
-                        stream,
-                        uploadedObjectKey,
-                        file.ContentType,
-                        ct);
-
                     payment.StorageKey = uploadedObjectKey;
-                    payment.FileName = Path.GetFileName(file.FileName);
-                    payment.FileSize = file.Length;
-                    payment.FileType = file.ContentType;
                 }
+
 
                 // Activity Log
                 var activity = new ActivityLogEn
