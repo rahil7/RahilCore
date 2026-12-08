@@ -1,5 +1,6 @@
 ﻿using Amazon.S3;
 using Amazon.S3.Model;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using RahilCore.Application.Abstractions.Storage;
 using RahilCore.Infrastructure.Storage.Configurations;
@@ -8,7 +9,8 @@ namespace RahilCore.Infrastructure.Storage
 {
     public sealed class ObjectStorageService(
             IAmazonS3 s3Client,
-            IOptions<ObjectStorageOptions> options
+            IOptions<ObjectStorageOptions> options,
+            ILogger<ObjectStorageService> logger
         ) : IObjectStorageService
     {
         private readonly IAmazonS3 _s3Client = s3Client;
@@ -55,11 +57,18 @@ namespace RahilCore.Infrastructure.Storage
             }
             catch (AmazonS3Exception ex)
             {
-                Console.WriteLine($"Error CustomerCode : {ex.ErrorCode}");
-                Console.WriteLine($"StatusName CustomerCode: {ex.StatusCode}");
-                Console.WriteLine($"Message    : {ex.Message}");
-                Console.WriteLine($"Request ID : {ex.RequestId}");
-                Console.WriteLine($"Response   : {ex.ResponseBody}");
+                logger.LogError(ex,
+                    """
+                        S3 Upload Failed.
+                        ErrorCode: {ErrorCode}
+                        StatusCode: {StatusCode}
+                        Message: {Message}
+                        RequestId: {RequestId}
+                    """,
+                    ex.ErrorCode,
+                    ex.StatusCode,
+                    ex.Message,
+                    ex.RequestId);
 
                 throw;
             }

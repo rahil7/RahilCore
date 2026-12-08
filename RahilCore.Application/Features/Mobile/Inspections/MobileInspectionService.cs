@@ -583,6 +583,11 @@ namespace RahilCore.Application.Features.Mobile.Inspections
             if (inspection.OrderItem?.Vehicle is null)
                 throw new BusinessException(400, "Data vehicle tidak ditemukan.");
 
+            var order = inspection.OrderItem.Order;
+
+            if(order is null)
+                throw new BusinessException(400, "Order tidak ditemukan.");
+
             var vehicle = inspection.OrderItem.Vehicle;
 
             // =========================================================
@@ -612,8 +617,7 @@ namespace RahilCore.Application.Features.Mobile.Inspections
             if (submissionFiles.Count != serverFileIds.Count)
                 throw new BusinessException(400, "Terdapat file yang tidak ditemukan.");
 
-            var submissionFileLookup = submissionFiles
-                .ToDictionary(x => x.Id);
+            var submissionFileLookup = submissionFiles.ToDictionary(x => x.Id);
 
             // =========================================================
             // 5. Validate File Category
@@ -746,8 +750,7 @@ namespace RahilCore.Application.Features.Mobile.Inspections
                 // 9.2 Validate File Metadata
                 // -----------------------------------------------------
 
-                var extension = Path.GetExtension(submissionFile.FileName)
-                    .ToLowerInvariant();
+                var extension = Path.GetExtension(submissionFile.FileName).ToLowerInvariant();
 
                 string? validationMessage = null;
 
@@ -896,6 +899,11 @@ namespace RahilCore.Application.Features.Mobile.Inspections
                     // -------------------------------------------------
                     // 9.10 Save Database
                     // -------------------------------------------------
+
+                    order.StatusId = InspectionStatus.SUBMITED;
+                    order.UpdatedAt = now;
+                    order.UpdatedBy = username;
+                    order.UpdatedNote = "Submit Inpection";
 
                     await uow.SaveChangesAsync(ct);
 
