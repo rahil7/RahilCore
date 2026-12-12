@@ -36,7 +36,6 @@ namespace RahilCore.Application.Features.Inspections
         Task<List<InspectionSubmissionFileEn>> GetSubmissionFilesAsync(long id, List<long> serverFileIds, CancellationToken ct = default);
         Task<List<InspectionResultFileEn>> GetResultFilesByLocalFileIdsAsync(List<Guid> localFileIds, CancellationToken ct);
         Task<List<InspectionDamageResultFileEn>> GetDamageResultFilesByLocalFileIdsAsync(List<Guid> localFileIds, CancellationToken ct);
-
-        Task<List<InspectionSubmissionFileEn>> GetSubmissionFilesByInspectionIdAsync(long inspectionId, CancellationToken ct = default);
+        Task<List<InspectionSubmissionFileEn>>      GetSubmissionFilesByInspectionIdAsync(long inspectionId, CancellationToken ct = default);
     }
 }

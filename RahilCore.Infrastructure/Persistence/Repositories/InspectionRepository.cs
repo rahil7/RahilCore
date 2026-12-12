@@ -64,9 +64,16 @@ namespace RahilCore.Infrastructure.Persistence.Repositories
                 .Include(x => x.OrderItem!)
                     .ThenInclude(x => x.Vehicle!)
                         .ThenInclude(x => x.Model)
-                .Include(x => x.OrderItem!)
-                    .ThenInclude(x => x.Vehicle!)
-                        .ThenInclude(x => x.Variant)
+                .Include(x => x.OrderItem!).ThenInclude(x => x.Vehicle!).ThenInclude(x => x.Brand)
+                .Include(x => x.OrderItem!).ThenInclude(x => x.Vehicle!).ThenInclude(x => x.Model)
+                .Include(x => x.OrderItem!).ThenInclude(x => x.Vehicle!).ThenInclude(x => x.Variant)
+                .Include(x => x.OrderItem!).ThenInclude(x => x.Vehicle!).ThenInclude(x => x.BodyType)
+                .Include(x => x.OrderItem!).ThenInclude(x => x.Vehicle!).ThenInclude(x => x.ExteriorColor)
+                .Include(x => x.OrderItem!).ThenInclude(x => x.Vehicle!).ThenInclude(x => x.InteriorColor)
+                .Include(x => x.OrderItem!).ThenInclude(x => x.Vehicle!).ThenInclude(x => x.InteriorMaterial)
+                .Include(x => x.OrderItem!).ThenInclude(x => x.Vehicle!).ThenInclude(x => x.FuelType)
+                .Include(x => x.OrderItem!).ThenInclude(x => x.Vehicle!).ThenInclude(x => x.Transmission)
+                .Include(x => x.OrderItem!).ThenInclude(x => x.Vehicle!).ThenInclude(x => x.OwnershipType)
                 .FirstOrDefaultAsync(x => x.Id == id, ct);
         }
 

@@ -1108,6 +1108,7 @@ namespace RahilCore.Application.Features.Orders
                 if (activeAssignment is not null)
                 {
                     activeAssignment.StatusId = AssignmentStatus.REASSIGNED;
+                    activeAssignment.EndedAt = now; // Akhiri assignment sebelumnya
                     activeAssignment.UpdatedAt = now;
                     activeAssignment.UpdatedBy = username;
                     activeAssignment.UpdatedNote = note;
@@ -1119,6 +1120,7 @@ namespace RahilCore.Application.Features.Orders
                 if (previousAssignment is not null)
                 {
                     previousAssignment.StatusId = AssignmentStatus.ASSIGNED;
+                    previousAssignment.EndedAt = null;
                     previousAssignment.AssignedAt = now;
                     previousAssignment.UpdatedAt = now;
                     previousAssignment.UpdatedBy = username;

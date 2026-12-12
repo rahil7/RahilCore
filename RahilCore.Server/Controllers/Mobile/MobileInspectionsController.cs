@@ -14,7 +14,7 @@ namespace RahilCore.Server.Controllers.Mobile
     [ApiController]
     [Route("api/mobile/inspections")]
     [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
-    public class MobileInspectionsController(IMobileInspectionService inspectionService) : ControllerBase
+    public class MobileInspectionsController(IMobileInspectionService inspectionService, ILogger<MobileInspectionsController> logger) : ControllerBase
     {
         [HttpGet]
         public async Task<ActionResult<ApiResponse<IReadOnlyList<MobileInspectionListDto>>>> Inspections(CancellationToken ct)
@@ -60,6 +60,8 @@ namespace RahilCore.Server.Controllers.Mobile
         [Consumes("multipart/form-data")]
         public async Task<ActionResult<ApiResponse<UploadInspectionFilesResponse>>> UploadFiles([FromRoute] long id, [FromRoute] long assignmentId, [FromForm] UploadInspectionFilesRequest request,CancellationToken ct)
         {
+            logger.LogWarning("[UPLOAD CONTROLLER CHECK] Endpoint reached. InspectionId: {InspectionId}, AssignmentId: {AssignmentId}",id,assignmentId);
+
             var userLevel = User.FindFirstValue("userlevel");
             var username = User.FindFirstValue("username");
 
