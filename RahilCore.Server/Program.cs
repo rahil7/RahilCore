@@ -33,7 +33,7 @@ builder.Host.UseSerilog((context, services, configuration) =>
             fileSizeLimitBytes: 10 * 1024 * 1024,
             rollOnFileSizeLimit: true,
             shared: true,
-            restrictedToMinimumLevel: LogEventLevel.Warning,
+            restrictedToMinimumLevel: LogEventLevel.Information,
             outputTemplate:
                 "{Timestamp:yyyy-MM-dd HH:mm:ss.fff zzz} [{Level:u3}] [{TraceId}] {Message:lj}{NewLine}{Exception}"
         );

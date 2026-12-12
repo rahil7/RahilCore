@@ -21,7 +21,15 @@ namespace RahilCore.Application.Features.Mobile.Inspections
     {
         public async Task<IReadOnlyList<MobileInspectionListDto>> GetInspections(string username, CancellationToken ct)
         {
-            return await inspectionRepo.GetMobileInspections(username, ct);
+            logger.LogWarning("[FAST BUILD CHECK] GetInspections V3 is running. Build: 20261212-01");
+
+            var result = await inspectionRepo.GetMobileInspections(username, ct);
+
+            logger.LogInformation(
+                "[FAST BUILD CHECK] GetInspections completed. Total: {Total}",
+                result.Count);
+
+            return result;
         }
 
         public async Task<SubmitInspectionResponse> Submit(long id, long assignmentId, InspectionSubmitRequest request,string username, CancellationToken ct = default)
@@ -534,8 +542,18 @@ namespace RahilCore.Application.Features.Mobile.Inspections
             }
         }
 
-        public async Task<UploadInspectionFilesResponse> UploadFiles(long id,long assignmentId,UploadInspectionFilesRequest request,string username,CancellationToken ct = default)
+
+        public async Task<UploadInspectionFilesResponse> UploadFiles(
+            long id,
+            long assignmentId,
+            UploadInspectionFilesRequest request,
+            string username,
+            CancellationToken ct = default)
         {
+            logger.LogInformation(
+                "[UPLOAD] Started. InspectionId: {InspectionId}, AssignmentId: {AssignmentId}, Username: {Username}",
+                id, assignmentId, username);
+
             // =========================================================
             // 1. Validate Request
             // =========================================================
@@ -564,6 +582,10 @@ namespace RahilCore.Application.Features.Mobile.Inspections
             if (request.Files.Any(x => x.File is null || x.File.Length <= 0))
                 throw new BusinessException(400, "File tidak valid.");
 
+            logger.LogInformation(
+                "[UPLOAD] Request validation passed. TotalFiles: {TotalFiles}",
+                request.Files.Count);
+
             // =========================================================
             // 2. Get Inspection
             // =========================================================
@@ -581,7 +603,7 @@ namespace RahilCore.Application.Features.Mobile.Inspections
 
             var order = inspection.OrderItem.Order;
 
-            if(order is null)
+            if (order is null)
                 throw new BusinessException(400, "Order tidak ditemukan.");
 
             var vehicle = inspection.OrderItem.Vehicle;
@@ -608,7 +630,10 @@ namespace RahilCore.Application.Features.Mobile.Inspections
             // 4. Get Submission File Metadata
             // =========================================================
 
-            var submissionFiles = await inspectionRepo.GetSubmissionFilesAsync(id, serverFileIds, ct);
+            var submissionFiles = await inspectionRepo.GetSubmissionFilesAsync(
+                id,
+                serverFileIds,
+                ct);
 
             if (submissionFiles.Count != serverFileIds.Count)
                 throw new BusinessException(400, "Terdapat file yang tidak ditemukan.");
@@ -661,30 +686,28 @@ namespace RahilCore.Application.Features.Mobile.Inspections
                 switch (submissionFile.FileCategory)
                 {
                     case InspectionFileCategory.SIGNATURE:
-                        break;
-
                     case InspectionFileCategory.VEHICLE_PHOTO:
                         break;
 
                     case InspectionFileCategory.INSPECTION_RESULT:
                         if (!resultFileLookup.ContainsKey(submissionFile.LocalFileId))
-                        {
                             throw new BusinessException(
                                 400,
                                 "Data inspection result file tidak ditemukan.");
-                        }
                         break;
 
                     case InspectionFileCategory.DAMAGE_RESULT:
                         if (!damageResultFileLookup.ContainsKey(submissionFile.LocalFileId))
-                        {
                             throw new BusinessException(
                                 400,
                                 "Data damage result file tidak ditemukan.");
-                        }
                         break;
                 }
             }
+
+            logger.LogInformation(
+                "[UPLOAD] Metadata validation passed. InspectionId: {InspectionId}, TotalFiles: {TotalFiles}",
+                id, submissionFiles.Count);
 
             // =========================================================
             // 8. Prepare Response
@@ -693,13 +716,6 @@ namespace RahilCore.Application.Features.Mobile.Inspections
             var response = new UploadInspectionFilesResponse
             {
                 TotalFiles = request.Files.Count
-            };
-
-            var allowedTypes = new Dictionary<string, string[]>
-            {
-                [".jpg"] = ["image/jpeg"],
-                [".jpeg"] = ["image/jpeg"],
-                [".png"] = ["image/png"]
             };
 
             // =========================================================
@@ -712,6 +728,14 @@ namespace RahilCore.Application.Features.Mobile.Inspections
 
                 var file = item.File!;
                 var submissionFile = submissionFileLookup[item.ServerFileId];
+
+                logger.LogInformation(
+                    "[UPLOAD] Processing file. InspectionId: {InspectionId}, ServerFileId: {ServerFileId}, FileName: {FileName}, Category: {Category}, Size: {FileSize}",
+                    id,
+                    submissionFile.Id,
+                    submissionFile.FileName,
+                    submissionFile.FileCategory,
+                    file.Length);
 
                 var result = new UploadInspectionFileResultDto
                 {
@@ -727,6 +751,10 @@ namespace RahilCore.Application.Features.Mobile.Inspections
 
                 if (submissionFile.UploadStatus == "UPLOADED")
                 {
+                    logger.LogInformation(
+                        "[UPLOAD] File already uploaded. ServerFileId: {ServerFileId}",
+                        submissionFile.Id);
+
                     result.UploadStatus = "UPLOADED";
                     result.Message = "File sudah berhasil diupload.";
 
@@ -746,7 +774,8 @@ namespace RahilCore.Application.Features.Mobile.Inspections
                 // 9.2 Validate File Metadata
                 // -----------------------------------------------------
 
-                var extension = Path.GetExtension(submissionFile.FileName).ToLowerInvariant();
+                var extension = Path.GetExtension(submissionFile.FileName)
+                    .ToLowerInvariant();
 
                 string? validationMessage = null;
 
@@ -757,13 +786,15 @@ namespace RahilCore.Application.Features.Mobile.Inspections
                     _ => null
                 };
 
-                logger.LogError(
-                    "[UPLOAD VALIDATION] File: {FileName} | Actual ContentType: {ActualContentType} | Metadata ContentType: {MetadataContentType} | Extension: {Extension}",
+                logger.LogInformation(
+                    "[UPLOAD] File validation. ServerFileId: {ServerFileId}, FileName: {FileName}, ActualContentType: {ActualContentType}, MetadataContentType: {MetadataContentType}, Extension: {Extension}, ActualSize: {ActualSize}, MetadataSize: {MetadataSize}",
+                    submissionFile.Id,
                     file.FileName,
                     file.ContentType,
                     submissionFile.ContentType,
-                    extension
-                );
+                    extension,
+                    file.Length,
+                    submissionFile.FileSize);
 
                 if (file.Length != submissionFile.FileSize)
                 {
@@ -783,6 +814,12 @@ namespace RahilCore.Application.Features.Mobile.Inspections
 
                 if (validationMessage is not null)
                 {
+                    logger.LogWarning(
+                        "[UPLOAD] File validation failed. InspectionId: {InspectionId}, ServerFileId: {ServerFileId}, Reason: {Reason}",
+                        id,
+                        submissionFile.Id,
+                        validationMessage);
+
                     submissionFile.UploadStatus = "FAILED";
 
                     await uow.SaveChangesAsync(ct);
@@ -796,6 +833,10 @@ namespace RahilCore.Application.Features.Mobile.Inspections
                     continue;
                 }
 
+                logger.LogInformation(
+                    "[UPLOAD] File validation passed. ServerFileId: {ServerFileId}",
+                    submissionFile.Id);
+
                 // -----------------------------------------------------
                 // 9.3 Prepare Object Storage
                 // -----------------------------------------------------
@@ -806,6 +847,7 @@ namespace RahilCore.Application.Features.Mobile.Inspections
                     $"inspections/{id}/{now:yyyy/MM}/{submissionFile.Id}_{Guid.NewGuid():N}{extension}";
 
                 // Save current entity values for recovery
+
                 var previousSubmissionObjectKey = submissionFile.ObjectKey;
                 var previousSubmissionStatus = submissionFile.UploadStatus;
                 var previousSubmissionUploadedAt = submissionFile.UploadedAt;
@@ -819,6 +861,11 @@ namespace RahilCore.Application.Features.Mobile.Inspections
                 var previousVehicleStorageKey = vehicle.StorageKey;
                 var previousVehicleFileType = vehicle.FileType;
                 var previousVehicleFileSize = vehicle.FileSize;
+
+                var previousOrderStatusId = order.StatusId;
+                var previousOrderUpdatedAt = order.UpdatedAt;
+                var previousOrderUpdatedBy = order.UpdatedBy;
+                var previousOrderUpdatedNote = order.UpdatedNote;
 
                 resultFileLookup.TryGetValue(
                     submissionFile.LocalFileId,
@@ -839,18 +886,54 @@ namespace RahilCore.Application.Features.Mobile.Inspections
                 try
                 {
                     // -------------------------------------------------
-                    // 9.4 Upload Object Storage
+                    // 9.4 Convert Image to WebP
                     // -------------------------------------------------
 
+                    logger.LogInformation(
+                        "[UPLOAD] Starting WebP conversion. InspectionId: {InspectionId}, ServerFileId: {ServerFileId}",
+                        id,
+                        submissionFile.Id);
+
                     await using var sourceStream = file.OpenReadStream();
-                    await using var webpStream = await ImageWebpConverter.ConvertAsync(sourceStream,ct);
-                    var webpFileName = $"{Path.GetFileNameWithoutExtension(submissionFile.FileName)}.webp";
-                    await objectStorageService.UploadAsync(webpStream,objectKey,"image/webp",ct);
+
+                    await using var webpStream =
+                        await ImageWebpConverter.ConvertAsync(sourceStream, ct);
+
+                    var webpFileName =
+                        $"{Path.GetFileNameWithoutExtension(submissionFile.FileName)}.webp";
+
+                    logger.LogInformation(
+                        "[UPLOAD] WebP conversion completed. ServerFileId: {ServerFileId}, WebPSize: {WebPSize}",
+                        submissionFile.Id,
+                        webpStream.Length);
+
+                    // -------------------------------------------------
+                    // 9.5 Upload Object Storage
+                    // -------------------------------------------------
+
+                    if (webpStream.CanSeek)
+                        webpStream.Position = 0;
+
+                    logger.LogInformation(
+                        "[UPLOAD] Starting Object Storage upload. ServerFileId: {ServerFileId}, ObjectKey: {ObjectKey}",
+                        submissionFile.Id,
+                        objectKey);
+
+                    await objectStorageService.UploadAsync(
+                        webpStream,
+                        objectKey,
+                        "image/webp",
+                        ct);
 
                     uploaded = true;
 
+                    logger.LogInformation(
+                        "[UPLOAD] Object Storage upload completed. ServerFileId: {ServerFileId}, ObjectKey: {ObjectKey}",
+                        submissionFile.Id,
+                        objectKey);
+
                     // -------------------------------------------------
-                    // 9.5 Update Submission File
+                    // 9.6 Update Submission File
                     // -------------------------------------------------
 
                     submissionFile.ObjectKey = objectKey;
@@ -858,7 +941,7 @@ namespace RahilCore.Application.Features.Mobile.Inspections
                     submissionFile.UploadedAt = now;
 
                     // -------------------------------------------------
-                    // 9.6 Update Signature
+                    // 9.7 Update Signature
                     // -------------------------------------------------
 
                     if (submissionFile.FileCategory == InspectionFileCategory.SIGNATURE)
@@ -870,7 +953,7 @@ namespace RahilCore.Application.Features.Mobile.Inspections
                     }
 
                     // -------------------------------------------------
-                    // 9.7 Update Vehicle Photo
+                    // 9.8 Update Vehicle Photo
                     // -------------------------------------------------
 
                     if (submissionFile.FileCategory == InspectionFileCategory.VEHICLE_PHOTO)
@@ -881,9 +964,8 @@ namespace RahilCore.Application.Features.Mobile.Inspections
                         vehicle.FileSize = webpStream.Length;
                     }
 
-
                     // -------------------------------------------------
-                    // 9.8 Update Inspection Result File
+                    // 9.9 Update Inspection Result File
                     // -------------------------------------------------
 
                     if (resultFile is not null)
@@ -893,7 +975,7 @@ namespace RahilCore.Application.Features.Mobile.Inspections
                     }
 
                     // -------------------------------------------------
-                    // 9.9 Update Damage Result File
+                    // 9.10 Update Damage Result File
                     // -------------------------------------------------
 
                     if (damageResultFile is not null)
@@ -903,15 +985,26 @@ namespace RahilCore.Application.Features.Mobile.Inspections
                     }
 
                     // -------------------------------------------------
-                    // 9.10 Save Database
+                    // 9.11 Update Inspection
                     // -------------------------------------------------
 
-                    order.StatusId = InspectionStatus.SUBMITED;
-                    order.UpdatedAt = now;
-                    order.UpdatedBy = username;
-                    order.UpdatedNote = "Submit Inpection";
+                    inspection.StatusId = InspectionStatus.SUBMITED;
+
+                    // -------------------------------------------------
+                    // 9.12 Save Database
+                    // -------------------------------------------------
+
+                    logger.LogInformation(
+                        "[UPLOAD] Saving database changes. InspectionId: {InspectionId}, ServerFileId: {ServerFileId}",
+                        id,
+                        submissionFile.Id);
 
                     await uow.SaveChangesAsync(ct);
+
+                    logger.LogInformation(
+                        "[UPLOAD] Database save completed. InspectionId: {InspectionId}, ServerFileId: {ServerFileId}",
+                        id,
+                        submissionFile.Id);
 
                     result.UploadStatus = "UPLOADED";
                     result.Message = "File berhasil diupload.";
@@ -920,15 +1013,29 @@ namespace RahilCore.Application.Features.Mobile.Inspections
                 }
                 catch (OperationCanceledException)
                 {
+                    logger.LogWarning(
+                        "[UPLOAD] Upload operation cancelled. InspectionId: {InspectionId}, ServerFileId: {ServerFileId}",
+                        id,
+                        submissionFile.Id);
+
                     if (uploaded)
                     {
                         try
                         {
-                            await objectStorageService.DeleteAsync(objectKey,CancellationToken.None);
+                            await objectStorageService.DeleteAsync(
+                                objectKey,
+                                CancellationToken.None);
+
+                            logger.LogInformation(
+                                "[UPLOAD] Object Storage cleanup completed after cancellation. ObjectKey: {ObjectKey}",
+                                objectKey);
                         }
-                        catch
+                        catch (Exception cleanupEx)
                         {
-                            // Log cleanup failure.
+                            logger.LogError(
+                                cleanupEx,
+                                "[UPLOAD] Object Storage cleanup failed after cancellation. ObjectKey: {ObjectKey}",
+                                objectKey);
                         }
                     }
 
@@ -938,28 +1045,38 @@ namespace RahilCore.Application.Features.Mobile.Inspections
                 {
                     logger.LogError(
                         ex,
-                        "Failed to upload inspection file. InspectionId: {InspectionId}, ServerFileId: {ServerFileId}",
+                        "[UPLOAD] File processing failed. InspectionId: {InspectionId}, ServerFileId: {ServerFileId}, FileName: {FileName}",
                         id,
-                        submissionFile.Id);
+                        submissionFile.Id,
+                        submissionFile.FileName);
 
                     // -------------------------------------------------
-                    // 9.11 Cleanup Object Storage
+                    // 9.13 Cleanup Object Storage
                     // -------------------------------------------------
 
                     if (uploaded)
                     {
                         try
                         {
-                            await objectStorageService.DeleteAsync(objectKey,CancellationToken.None);
+                            await objectStorageService.DeleteAsync(
+                                objectKey,
+                                CancellationToken.None);
+
+                            logger.LogInformation(
+                                "[UPLOAD] Object Storage cleanup completed. ObjectKey: {ObjectKey}",
+                                objectKey);
                         }
-                        catch
+                        catch (Exception cleanupEx)
                         {
-                            // Log cleanup failure.
+                            logger.LogError(
+                                cleanupEx,
+                                "[UPLOAD] Object Storage cleanup failed. ObjectKey: {ObjectKey}",
+                                objectKey);
                         }
                     }
 
                     // -------------------------------------------------
-                    // 9.12 Restore Previous Entity Values
+                    // 9.14 Restore Previous Entity Values
                     // -------------------------------------------------
 
                     submissionFile.ObjectKey = previousSubmissionObjectKey;
@@ -976,6 +1093,11 @@ namespace RahilCore.Application.Features.Mobile.Inspections
                     vehicle.FileType = previousVehicleFileType;
                     vehicle.FileSize = previousVehicleFileSize;
 
+                    order.StatusId = previousOrderStatusId;
+                    order.UpdatedAt = previousOrderUpdatedAt;
+                    order.UpdatedBy = previousOrderUpdatedBy;
+                    order.UpdatedNote = previousOrderUpdatedNote;
+
                     if (resultFile is not null)
                     {
                         resultFile.ObjectKey = previousResultObjectKey;
@@ -989,10 +1111,26 @@ namespace RahilCore.Application.Features.Mobile.Inspections
                     }
 
                     // -------------------------------------------------
-                    // 9.13 Save Failed Status
+                    // 9.15 Save Failed Status
                     // -------------------------------------------------
 
-                    await uow.SaveChangesAsync(CancellationToken.None);
+                    try
+                    {
+                        await uow.SaveChangesAsync(CancellationToken.None);
+
+                        logger.LogInformation(
+                            "[UPLOAD] Failed status saved. InspectionId: {InspectionId}, ServerFileId: {ServerFileId}",
+                            id,
+                            submissionFile.Id);
+                    }
+                    catch (Exception saveEx)
+                    {
+                        logger.LogError(
+                            saveEx,
+                            "[UPLOAD] Failed to save FAILED status. InspectionId: {InspectionId}, ServerFileId: {ServerFileId}",
+                            id,
+                            submissionFile.Id);
+                    }
 
                     result.UploadStatus = "FAILED";
                     result.Message = "Upload file gagal. Silakan coba kembali.";
@@ -1003,8 +1141,14 @@ namespace RahilCore.Application.Features.Mobile.Inspections
                 response.Files.Add(result);
             }
 
+            logger.LogInformation(
+                "[UPLOAD] Completed. InspectionId: {InspectionId}, TotalFiles: {TotalFiles}, SuccessCount: {SuccessCount}, FailedCount: {FailedCount}",
+                id,
+                response.TotalFiles,
+                response.SuccessCount,
+                response.FailedCount);
+
             return response;
         }
-
     }
 }

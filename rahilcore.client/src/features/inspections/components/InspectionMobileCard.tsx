@@ -3,7 +3,7 @@ import { Separator } from "../../../components/ui/separator";
 import StatusBadge from "../../../components/shared/StatusBadge";
 import ActivityCell from "../../../components/shared/ActivityCell";
 import type { InspectionListItem } from "../../../types/inspection";
-import { orderStatusConfig } from "../../../config/status-config";
+import { inspectionStatusConfig } from "../../../config/status-config";
 
 interface InspectionMobileCardProps {
     inspection: InspectionListItem;
@@ -31,7 +31,7 @@ export default function InspectionMobileCard({
                 <StatusBadge
                     statusId={inspection.statusId}
                     label={inspection.statusName}
-                    config={orderStatusConfig}
+                    config={inspectionStatusConfig}
                 />
             </div>
 

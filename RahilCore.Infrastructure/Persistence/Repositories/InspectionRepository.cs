@@ -48,6 +48,7 @@ namespace RahilCore.Infrastructure.Persistence.Repositories
         {
             return await context.Inspections
                 .AsNoTracking()
+                .Include(x => x.Status)
                 .Include(x => x.OrderItem!)
                     .ThenInclude(x => x.InspectionForm)
                 .Include(x => x.OrderItem!)
@@ -57,9 +58,6 @@ namespace RahilCore.Infrastructure.Persistence.Repositories
                     .ThenInclude(x => x.Order!)
                     .ThenInclude(x => x.Customer!)
                     .ThenInclude(x => x.CustType)
-                .Include(x => x.OrderItem!)
-                    .ThenInclude(x => x.Order!)
-                    .ThenInclude(x => x.Status)
                 .Include(x => x.OrderItem!)
                     .ThenInclude(x => x.Vehicle!)
                         .ThenInclude(x => x.Brand)
@@ -256,8 +254,8 @@ namespace RahilCore.Infrastructure.Persistence.Repositories
                     Id = x.Id,
                     OrderNo = x.OrderItem!.Order!.OrderNo,
                     InspectionNo = x.InspectionNo,
-                    StatusId = x.OrderItem!.Order!.StatusId,
-                    StatusName = x.OrderItem!.Order!.Status!.ParamName,
+                    StatusId = x.StatusId,
+                    StatusName = x.Status!.ParamName,
                     ScheduleAt = x.OrderItem!.Order!.ScheduleAt,
                     CustomerCode = x.OrderItem!.Order!.Customer!.CustCode,
                     CustomerName = x.OrderItem!.Order!.Customer!.CustName,

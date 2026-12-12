@@ -69,7 +69,7 @@ namespace RahilCore.Infrastructure.Persistence.Repositories
         {
             return await context.Users.SingleOrDefaultAsync(x =>
                 x.Username == inspectorUsername &&
-                x.UserLevelId == UserLevel.INSPECTOR,
+                UserLevel.INSPECTOR_LEVEL.Contains(x.UserLevelId),
                 ct);
         }
     }

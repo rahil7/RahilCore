@@ -13,10 +13,11 @@ export const paymentStatusConfig: Record<number, string> = {
 };
 
 export const inspectionStatusConfig: Record<number, string> = {
-    7: "bg-cyan-50 text-cyan-700 border-cyan-200",       // PENDING
-    8: "bg-blue-50 text-blue-700 border-blue-200",        // SUBMITTED
-    9: "bg-violet-50 text-violet-700 border-violet-200",  // UNDER_SCORING
-    10: "bg-amber-50 text-amber-700 border-amber-200",   // AWAITING_APPROVAL
-    11: "bg-rose-50 text-rose-700 border-rose-200",      // REVISION_REQUIRED
-    93: "bg-green-50 text-green-700 border-green-200",     // APPROVED
+    7: "bg-slate-100 text-slate-700 border-slate-200",       // PENDING
+    100: "bg-cyan-50 text-cyan-700 border-cyan-200",         // AWAITING_PHOTO
+    8: "bg-blue-50 text-blue-700 border-blue-200",           // SUBMITTED
+    9: "bg-violet-50 text-violet-700 border-violet-200",     // UNDER_SCORING
+    10: "bg-amber-50 text-amber-700 border-amber-200",       // AWAITING_APPROVAL
+    11: "bg-rose-50 text-rose-700 border-rose-200",          // REVISION_REQUIRED
+    93: "bg-green-50 text-green-700 border-green-200",       // APPROVED
 };

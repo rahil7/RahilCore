@@ -2,7 +2,7 @@ import { Link } from "react-router-dom";
 import ActivityCell from "../../../components/shared/ActivityCell";
 import type { DataTableColumn } from "../../../components/shared/data-table/types";
 import StatusBadge from "../../../components/shared/StatusBadge";
-import { orderStatusConfig } from "../../../config/status-config";
+import { inspectionStatusConfig } from "../../../config/status-config";
 import type { InspectionListItem } from "../../../types/inspection";
 import CustomerCell from "../../../components/shared/CustomerCell";
 import VehicleCell from "../../../components/shared/VehicleCell";
@@ -36,7 +36,7 @@ export const inspectionColumns: DataTableColumn<InspectionListItem>[] = [
             <StatusBadge
                 statusId={row.statusId}
                 label={row.statusName}
-                config={orderStatusConfig}
+                config={inspectionStatusConfig}
             />
         ),
     },

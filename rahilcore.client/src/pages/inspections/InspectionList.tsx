@@ -195,6 +195,7 @@ export default function InspectionList() {
                 setPagination(response.pagination);
 
                 setLastFetchedQueryKey(queryKey);
+
                 setShouldRefresh(false);
             } catch (error) {
                 console.error("Failed to load customers:", error);

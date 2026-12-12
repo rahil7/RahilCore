@@ -27,7 +27,7 @@ namespace RahilCore.Application.Features.Inspections
                 .GetFilterOptionsAsync(MasterParameterTypes.CUST_TYPE, ct);
 
             var inspectionStatus = await masterParameterRepo
-                .GetFilterOptionsAsync(MasterParameterTypes.ORDER_STATUS, ct);
+                .GetFilterOptionsAsync(MasterParameterTypes.INSPECTION_STATUS, ct);
 
             var inspectorLookup = await userRepo.GetInspectorLookup(ct);
 
@@ -200,8 +200,8 @@ namespace RahilCore.Application.Features.Inspections
                 InspectionNo = inspection.InspectionNo,
                 OrderId = inspection.OrderItem.OrderId,
                 OrderNo = inspection.OrderItem.Order.OrderNo,
-                StatusId = inspection.OrderItem.Order.StatusId,
-                StatusName = inspection.OrderItem.Order.Status!.ParamName!,
+                StatusId = inspection.StatusId,
+                StatusName = inspection.Status!.ParamName!,
                 PicName = inspection.OrderItem.Order.PicName,
                 PicPhone = inspection.OrderItem.Order.PicPhone,
                 InspectionFormId = inspection.OrderItem.InspectionFormId,
