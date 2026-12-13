@@ -395,8 +395,7 @@ namespace RahilCore.Application.Features.Mobile.Inspections
 
                 if (request.DamageItems is { Count: > 0 })
                 {
-                    var damageResultLookup = damageResults.ToDictionary(
-                        x => (x.FormItemId, x.SourceType, x.NoteId));
+                    var damageResultLookup = damageResults.ToDictionary(x => (x.FormItemId, x.SourceType, x.NoteId));
 
                     damageResultFilesToInsert = request.DamageItems
                         .SelectMany(item =>
@@ -700,9 +699,7 @@ namespace RahilCore.Application.Features.Mobile.Inspections
 
                 if (!allRequestedFilesUploaded)
                 {
-                    throw new BusinessException(
-                        400,
-                        "Inspection sudah selesai dan tidak dapat menerima file baru.");
+                    throw new BusinessException(400,"Inspection sudah selesai dan tidak dapat menerima file baru.");
                 }
 
                 return new UploadInspectionFilesResponse
@@ -788,14 +785,6 @@ namespace RahilCore.Application.Features.Mobile.Inspections
                 var extension = Path.GetExtension(submissionFile.FileName).ToLowerInvariant();
 
                 string? validationMessage = null;
-
-                var expectedContentType = extension switch
-                {
-                    ".jpg" or ".jpeg" => "image/jpeg",
-                    ".png" => "image/png",
-                    _ => null
-                };
-
                 logger.LogInformation(
                     "[UPLOAD] File validation. ServerFileId: {ServerFileId}, FileName: {FileName}, ActualContentType: {ActualContentType}, MetadataContentType: {MetadataContentType}, Extension: {Extension}, ActualSize: {ActualSize}, MetadataSize: {MetadataSize}",
                     submissionFile.Id,
@@ -806,20 +795,24 @@ namespace RahilCore.Application.Features.Mobile.Inspections
                     file.Length,
                     submissionFile.FileSize);
 
-                if (file.Length != submissionFile.FileSize)
+                if (file.Length <= 0)
+                {
+                    validationMessage = "File tidak boleh kosong.";
+                }
+                else if (file.Length != submissionFile.FileSize)
                 {
                     validationMessage = "Ukuran file tidak sesuai dengan metadata.";
                 }
-                else if (expectedContentType is null)
+                else if (extension != ".webp")
                 {
-                    validationMessage = "Format file harus JPG, JPEG, atau PNG.";
+                    validationMessage = "Format file harus WebP.";
                 }
                 else if (!string.Equals(
                     file.ContentType,
-                    expectedContentType,
+                    "image/webp",
                     StringComparison.OrdinalIgnoreCase))
                 {
-                    validationMessage = "Content type file tidak sesuai.";
+                    validationMessage = "Content type file harus image/webp.";
                 }
 
                 if (validationMessage is not null)
@@ -898,40 +891,29 @@ namespace RahilCore.Application.Features.Mobile.Inspections
                     // 9.4 Convert Image to WebP
                     // -------------------------------------------------
 
+                    await using var fileStream = file.OpenReadStream();
+                    var uploadedFileName = Path.GetFileName(file.FileName);
+                    var uploadedContentType = file.ContentType;
+                    var uploadedFileSize = file.Length;
+
                     logger.LogInformation(
-                        "[UPLOAD] Starting WebP conversion. InspectionId: {InspectionId}, ServerFileId: {ServerFileId}",
+                        "[UPLOAD] Starting direct upload. InspectionId: {InspectionId}, ServerFileId: {ServerFileId}, FileName: {FileName}, Size: {Size}",
                         id,
-                        submissionFile.Id);
-
-                    await using var sourceStream = file.OpenReadStream();
-
-                    await using var webpStream =
-                        await ImageWebpConverter.ConvertAsync(sourceStream, ct);
-
-                    var webpFileName =
-                        $"{Path.GetFileNameWithoutExtension(submissionFile.FileName)}.webp";
-
-                    logger.LogInformation(
-                        "[UPLOAD] WebP conversion completed. ServerFileId: {ServerFileId}, WebPSize: {WebPSize}",
                         submissionFile.Id,
-                        webpStream.Length);
+                        uploadedFileName,
+                        uploadedFileSize);
 
                     // -------------------------------------------------
                     // 9.5 Upload Object Storage
                     // -------------------------------------------------
 
-                    if (webpStream.CanSeek)
-                        webpStream.Position = 0;
-
-                    logger.LogInformation(
-                        "[UPLOAD] Starting Object Storage upload. ServerFileId: {ServerFileId}, ObjectKey: {ObjectKey}",
-                        submissionFile.Id,
-                        objectKey);
+                    if (fileStream.CanSeek)
+                        fileStream.Position = 0;
 
                     await objectStorageService.UploadAsync(
-                        webpStream,
+                        fileStream,
                         objectKey,
-                        "image/webp",
+                        uploadedContentType,
                         ct);
 
                     uploaded = true;
@@ -955,10 +937,10 @@ namespace RahilCore.Application.Features.Mobile.Inspections
 
                     if (submissionFile.FileCategory == InspectionFileCategory.SIGNATURE)
                     {
-                        inspection.FileName = webpFileName;
+                        inspection.FileName = uploadedFileName;
                         inspection.StorageKey = objectKey;
-                        inspection.FileType = "image/webp";
-                        inspection.FileSize = webpStream.Length;
+                        inspection.FileType = uploadedContentType;
+                        inspection.FileSize = uploadedFileSize;
                     }
 
                     // -------------------------------------------------
@@ -967,10 +949,10 @@ namespace RahilCore.Application.Features.Mobile.Inspections
 
                     if (submissionFile.FileCategory == InspectionFileCategory.VEHICLE_PHOTO)
                     {
-                        vehicle.FileName = webpFileName;
+                        vehicle.FileName = uploadedFileName;
                         vehicle.StorageKey = objectKey;
-                        vehicle.FileType = "image/webp";
-                        vehicle.FileSize = webpStream.Length;
+                        vehicle.FileType = uploadedContentType;
+                        vehicle.FileSize = uploadedFileSize;
                     }
 
                     // -------------------------------------------------

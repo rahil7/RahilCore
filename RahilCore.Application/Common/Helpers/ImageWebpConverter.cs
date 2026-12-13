@@ -5,11 +5,9 @@ namespace RahilCore.Application.Common.Helpers
 {
     public static class ImageWebpConverter
     {
-        private const int Quality = 82;
+        private const int Quality = 75;
 
-        public static Task<MemoryStream> ConvertAsync(
-            Stream source,
-            CancellationToken ct = default)
+        public static Task<MemoryStream> ConvertAsync(Stream source,CancellationToken ct = default)
         {
             ArgumentNullException.ThrowIfNull(source);
 
