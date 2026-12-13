@@ -22,11 +22,23 @@ export interface Customer {
 export interface Vehicle {
     vehicleId: number;
     plateNo: string | null;
+    vin: string | null;
     brand: string | null;
     model: string | null;
     variant: string | null;
     yearOfManufacture: number | null;
     exteriorColor: string | null;
+    bodyType: string | null;
+    interiorColor: string | null;
+    interiorMaterial: string | null;
+    fuelType: string | null;
+    transmission: string | null;
+    engineCapacity: number | null;
+    engineNo: string | null;
+    taxExpiryDate: string | null;
+    odometer: number | null;
+    firstOwnership: boolean | null;
+    ownershipType: string | null;
     canDelete: boolean
 }
 

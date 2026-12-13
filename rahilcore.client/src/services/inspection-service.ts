@@ -1,4 +1,5 @@
 import { apiClient, type ApiResponse } from "../lib/api-client";
+import type { FileAccess } from "../types/file";
 import type { GetInspectionsParams, InspectionDetailResponse, InspectionFilterOptions, InspectionListItem, InspectionScoringResponse } from "../types/inspection";
 import type { PagedResponse } from "../types/pagination";
 
@@ -77,6 +78,12 @@ export const inspectionService = {
     getScoring(id: number) {
         return apiClient.get<ApiResponse<InspectionScoringResponse>>(
             `/api/inspections/${id}/scoring`,
+        );
+    },
+
+    getVehicleImage: async (vehicleId: number) => {
+        return await apiClient.get<ApiResponse<FileAccess>>(
+            `/api/inspections/${vehicleId}/image`
         );
     },
 }

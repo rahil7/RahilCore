@@ -1,3 +1,4 @@
+
 import { Link } from "react-router-dom";
 import {
     CalendarDays,
@@ -5,6 +6,7 @@ import {
     Clock3,
     Activity,
 } from "lucide-react";
+
 import { inspectionStatusConfig } from "../../../../config/status-config";
 import StatusBadge from "../../../../components/shared/StatusBadge";
 import { formatDateTime } from "../../../../utils/date-utils";
@@ -37,10 +39,10 @@ export default function InspectionDetailHeader({
     lastActivityBy,
 }: InspectionDetailHeaderProps) {
     return (
-        <div className="rounded-xl border bg-card p-5 space-y-5">
+        <section className="rounded-xl border bg-card p-5 space-y-5">
             {/* Header */}
             <div className="flex flex-wrap items-start justify-between gap-3">
-                <div className="min-w-0 space-y-1">
+                <div className="min-w-0 space-y-1.5">
                     <h2 className="text-lg font-semibold tracking-tight">
                         {inspectionNo}
                     </h2>
@@ -65,7 +67,7 @@ export default function InspectionDetailHeader({
             </div>
 
             {/* Main Information */}
-            <div className="grid gap-x-8 gap-y-5 pt-2 sm:grid-cols-2">
+            <div className="grid gap-x-8 gap-y-4 border-t pt-4 sm:grid-cols-2">
                 <InfoItem
                     icon={<CalendarDays className="h-4 w-4" />}
                     label="Inspection Date"
@@ -80,7 +82,7 @@ export default function InspectionDetailHeader({
             </div>
 
             {/* Activity Information */}
-            <div className="grid gap-x-8 gap-y-5 border-t pt-5 sm:grid-cols-2">
+            <div className="grid gap-x-8 gap-y-4 border-t pt-4 sm:grid-cols-2">
                 <InfoItem
                     icon={<Clock3 className="h-4 w-4" />}
                     label="Created"
@@ -95,7 +97,7 @@ export default function InspectionDetailHeader({
                     description={`by ${lastActivityBy || "—"}`}
                 />
             </div>
-        </div>
+        </section>
     );
 }
 
@@ -119,7 +121,9 @@ function InfoItem({
                 <span className="text-sm">{label}</span>
             </div>
 
-            <p className="break-words text-sm font-medium">{value}</p>
+            <p className="break-words text-sm font-medium">
+                {value}
+            </p>
 
             {description && (
                 <p className="text-xs text-muted-foreground">
@@ -127,5 +131,5 @@ function InfoItem({
                 </p>
             )}
         </div>
-    )
+    );
 }

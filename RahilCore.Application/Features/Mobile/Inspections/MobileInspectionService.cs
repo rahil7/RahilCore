@@ -541,7 +541,6 @@ namespace RahilCore.Application.Features.Mobile.Inspections
             }
         }
 
-
         public async Task<UploadInspectionFilesResponse> UploadFiles(long id, long assignmentId, UploadInspectionFilesRequest request, string username, CancellationToken ct = default)
         {
             logger.LogWarning("[UPLOAD ENTRY CHECK] UploadFiles V4 reached. Build: 20261212-02. InspectionId: {InspectionId}", id);
@@ -785,6 +784,7 @@ namespace RahilCore.Application.Features.Mobile.Inspections
                 var extension = Path.GetExtension(submissionFile.FileName).ToLowerInvariant();
 
                 string? validationMessage = null;
+
                 logger.LogInformation(
                     "[UPLOAD] File validation. ServerFileId: {ServerFileId}, FileName: {FileName}, ActualContentType: {ActualContentType}, MetadataContentType: {MetadataContentType}, Extension: {Extension}, ActualSize: {ActualSize}, MetadataSize: {MetadataSize}",
                     submissionFile.Id,

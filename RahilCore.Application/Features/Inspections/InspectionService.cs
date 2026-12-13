@@ -1,4 +1,5 @@
-﻿using RahilCore.Application.Common.DTOs;
+﻿using RahilCore.Application.Abstractions.Storage;
+using RahilCore.Application.Common.DTOs;
 using RahilCore.Application.Common.Exceptions;
 using RahilCore.Application.Features.Customers;
 using RahilCore.Application.Features.Inspections.DTOs;
@@ -6,6 +7,7 @@ using RahilCore.Application.Features.Inspections.Queries;
 using RahilCore.Application.Features.MasterParameters;
 using RahilCore.Application.Features.Orders;
 using RahilCore.Application.Features.Users;
+using RahilCore.Application.Features.Vehicles;
 using RahilCore.Domain.Entities.Inspections;
 using RahilCore.Infrastructure.Persistence.Configurations.MasterData;
 using System.Text.Json;
@@ -17,7 +19,9 @@ namespace RahilCore.Application.Features.Inspections
             IOrderRepository orderRepo,
             IUserRepository userRepo,
             IMasterParameterRepository masterParameterRepo,
-            IActivityRepository activityRepo
+            IActivityRepository activityRepo,
+            IVehicleRepository vehicleRepo,
+            IObjectStorageService objectStorageService
         ) : IInspectionService
     {
         // options
@@ -159,12 +163,15 @@ namespace RahilCore.Application.Features.Inspections
 
             var inspectionVehicle = new InspectionVehicleDto
             {
+                VehicleId = vehicle.Id,
                 PlateNo = vehicle.PlateNo,
                 Vin = vehicle.Vin,
                 EngineNo = vehicle.EngineNo,
+                EngineCapacity = vehicle.EngineCapacity,
                 TaxExpiryDate = vehicle.TaxExpiryDate,
                 Odometer = vehicle.Odometer,
                 FirstOwnership = vehicle.FirstOwnership,
+                YearOfManufacture = vehicle.YearOfManufacture,
 
                 BrandId = vehicle.BrandId,
                 Brand = vehicle.Brand?.Name,
@@ -192,6 +199,9 @@ namespace RahilCore.Application.Features.Inspections
 
                 OwnershipTypeId = vehicle.OwnershipTypeId,
                 OwnershipType = vehicle.OwnershipType?.ParamName,
+
+                InteriorMaterialId = vehicle.InteriorMaterialId,
+                InteriorMaterial = vehicle.InteriorMaterial?.ParamName
             };
 
             return new InspectionDetailDto
@@ -318,6 +328,8 @@ namespace RahilCore.Application.Features.Inspections
                 PlateNo = vehicle.PlateNo,
                 Vin = vehicle.Vin,
                 EngineNo = vehicle.EngineNo,
+                EngineCapacity = vehicle.EngineCapacity,
+                YearOfManufacture = vehicle.YearOfManufacture,
                 TaxExpiryDate = vehicle.TaxExpiryDate,
                 Odometer = vehicle.Odometer,
                 FirstOwnership = vehicle.FirstOwnership,
@@ -343,6 +355,26 @@ namespace RahilCore.Application.Features.Inspections
                 Vehicle = inspectionVehicle,
                 InspectionGroup = inspectionGroup
             };
+        }
+
+        public async Task<FileAccessDto> GetVehicleImage(long vehicleId, CancellationToken ct = default)
+        {
+            var vehicle = await vehicleRepo.GetByIdAsync(vehicleId, ct);
+
+            if (vehicle is null)
+                throw new BusinessException(404, "Vehicle not found.");
+
+            if (string.IsNullOrWhiteSpace(vehicle.StorageKey))
+                throw new BusinessException(404, "Vehicle proof not found.");
+
+            var url = await objectStorageService.GetPresignedUrlAsync(vehicle.StorageKey, 15);
+
+            return new FileAccessDto(
+                Url: url,
+                FileName: vehicle.FileName!,
+                FileType: vehicle.FileType!,
+                FileSize: vehicle.FileSize!.Value
+            );
         }
     }
 }

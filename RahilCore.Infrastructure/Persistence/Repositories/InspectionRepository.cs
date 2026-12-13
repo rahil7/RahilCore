@@ -144,7 +144,7 @@ namespace RahilCore.Infrastructure.Persistence.Repositories
 
             if (query.StatusIds is { Count: > 0 })
             {
-                inspections = inspections.Where(x => query.StatusIds.Contains(x.OrderItem!.Order!.StatusId));
+                inspections = inspections.Where(x => query.StatusIds.Contains(x.StatusId));
             }
 
             if (query.Inspectors is { Count: > 0 })
@@ -179,8 +179,8 @@ namespace RahilCore.Infrastructure.Persistence.Repositories
                     : inspections.OrderBy(x => x.InspectionNo),
 
                 "statusid" => descending
-                    ? inspections.OrderByDescending(x => x.OrderItem!.Order!.Status!.ParamName)
-                    : inspections.OrderBy(x => x.OrderItem!.Order!.Status!.ParamName),
+                    ? inspections.OrderByDescending(x => x.Status!.ParamName)
+                    : inspections.OrderBy(x => x.Status!.ParamName),
 
                 "scheduleat" => descending
                     ? inspections.OrderByDescending(x => x.OrderItem!.Order!.ScheduleAt)

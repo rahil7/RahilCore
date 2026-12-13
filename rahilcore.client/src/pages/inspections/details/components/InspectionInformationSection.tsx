@@ -1,12 +1,3 @@
-import {
-    ClipboardList,
-    CalendarDays,
-    UserRound,
-    Clock3,
-    CheckCircle2,
-    Contact,
-    Phone,
-} from "lucide-react";
 
 import { formatDateTime } from "../../../../utils/date-utils";
 
@@ -18,6 +9,26 @@ interface InspectionInformationSectionProps {
     submittedAt: string | null;
     contactPerson: string | null;
     contactPhone: string | null;
+}
+
+function InfoItem({
+    label,
+    value,
+}: {
+    label: string;
+    value: string;
+}) {
+    return (
+        <div className="min-w-0 space-y-0.5">
+            <p className="text-xs text-muted-foreground">
+                {label}
+            </p>
+
+            <p className="break-words text-sm font-medium">
+                {value || "—"}
+            </p>
+        </div>
+    );
 }
 
 export default function InspectionInformationSection({
@@ -32,67 +43,50 @@ export default function InspectionInformationSection({
     const items = [
         {
             label: "Inspection Form",
-            value: inspectionFormName || "-",
-            icon: ClipboardList,
+            value: inspectionFormName || "—",
         },
         {
             label: "Inspection Date",
-            value: scheduleAt ? formatDateTime(scheduleAt) : "-",
-            icon: CalendarDays,
+            value: scheduleAt ? formatDateTime(scheduleAt) : "—",
         },
         {
             label: "Inspector",
-            value: inspectorName || "-",
-            icon: UserRound,
+            value: inspectorName || "—",
         },
         {
             label: "Contact Person",
-            value: contactPerson || "-",
-            icon: Contact,
+            value: contactPerson || "—",
         },
         {
             label: "Contact Phone",
-            value: contactPhone || "-",
-            icon: Phone,
+            value: contactPhone || "—",
         },
         {
             label: "Assigned At",
-            value: assignedAt ? formatDateTime(assignedAt) : "-",
-            icon: Clock3,
+            value: assignedAt ? formatDateTime(assignedAt) : "—",
         },
         {
             label: "Submitted At",
-            value: submittedAt ? formatDateTime(submittedAt) : "-",
-            icon: CheckCircle2,
+            value: submittedAt ? formatDateTime(submittedAt) : "—",
         },
     ];
 
     return (
-        <section className="rounded-xl border bg-card p-5">
-            <h3 className="font-semibold">Inspection Information</h3>
+        <section className="rounded-xl border bg-card p-4 space-y-4">
+            {/* Header */}
+            <h3 className="font-semibold">
+                Inspection Information
+            </h3>
 
-            <div className="grid gap-x-8 gap-y-5 pt-4 sm:grid-cols-2">
-                {items.map((item) => {
-                    const Icon = item.icon;
-
-                    return (
-                        <div
-                            key={item.label}
-                            className="min-w-0 space-y-1.5"
-                        >
-                            <div className="flex items-center gap-2 text-muted-foreground">
-                                <Icon className="h-4 w-4 shrink-0" />
-                                <span className="text-sm">
-                                    {item.label}
-                                </span>
-                            </div>
-
-                            <p className="break-words text-sm font-medium">
-                                {item.value}
-                            </p>
-                        </div>
-                    );
-                })}
+            {/* Inspection Details */}
+            <div className="grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-2 xl:grid-cols-3">
+                {items.map((item) => (
+                    <InfoItem
+                        key={item.label}
+                        label={item.label}
+                        value={item.value}
+                    />
+                ))}
             </div>
         </section>
     );

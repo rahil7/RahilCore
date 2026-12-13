@@ -280,11 +280,7 @@ namespace RahilCore.Server.Controllers
         }
 
         [HttpDelete("{id:long}/items/{itemId:long}")]
-        public async Task<IActionResult> DeleteOrderItem(
-            [FromRoute] long id,
-            [FromRoute] long itemId,
-            [FromBody] DeleteOrderItemRequest request,
-            CancellationToken ct)
+        public async Task<IActionResult> DeleteOrderItem([FromRoute] long id, [FromRoute] long itemId, [FromBody] DeleteOrderItemRequest request, CancellationToken ct)
         {
             var username = User.FindFirstValue("username");
 

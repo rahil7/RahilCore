@@ -23,6 +23,11 @@ export default function InspectionDetail() {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
 
+    const [vehiclePhoto, setVehiclePhoto] = useState<{
+        vehicleId: number;
+        url: string | null;
+    } | null>(null);
+
     useEffect(() => {
         if (!id) return;
 
@@ -47,6 +52,45 @@ export default function InspectionDetail() {
         fetchDetail();
     }, [id]);
 
+    useEffect(() => {
+        const vehicleId = inspection?.vehicle?.vehicleId;
+
+        if (!vehicleId) {
+            console.log("Vehicle ID not found. Skip fetching image.");
+            return;
+        }
+
+        let cancelled = false;
+
+        const fetchVehicleImage = async () => {
+            try {
+                const response = await inspectionService.getVehicleImage(vehicleId);
+
+                if (cancelled) return;
+
+                setVehiclePhoto({
+                    vehicleId,
+                    url: response.data?.url ?? null,
+                });
+            } catch (err) {
+                if (cancelled) return;
+
+                console.error("Failed to fetch vehicle image:", err);
+
+                setVehiclePhoto({
+                    vehicleId,
+                    url: null,
+                });
+            }
+        };
+
+        fetchVehicleImage();
+
+        return () => {
+            cancelled = true;
+        };
+    }, [inspection?.vehicle?.vehicleId]);
+
     if (loading) {
         return (
             <div className="space-y-5">
@@ -66,6 +110,16 @@ export default function InspectionDetail() {
             </div>
         );
     }
+
+    const vehicleId = inspection.vehicle.vehicleId;
+
+    const vehiclePhotoUrl =
+        vehiclePhoto?.vehicleId === vehicleId
+            ? vehiclePhoto.url
+            : null;
+
+    const vehiclePhotoLoading =
+        vehiclePhoto?.vehicleId !== vehicleId;
 
     return (
         <div className="w-full min-w-0 space-y-5">
@@ -106,6 +160,8 @@ export default function InspectionDetail() {
             {/* Vehicle */}
             <InspectionVehicleSection
                 vehicle={inspection.vehicle}
+                photoUrl={vehiclePhotoUrl}
+                photoLoading={vehiclePhotoLoading}
             />
 
             {/* Result & Scoring */}

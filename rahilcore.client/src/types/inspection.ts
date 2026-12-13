@@ -86,22 +86,15 @@ export interface InspectionDetailResponse {
 }
 
 export interface InspectionVehicle extends Vehicle {
-    plateNo: string | null,
-    vin: string | null,
-    engineNo: string | null,
-    taxExpiryDate: string | null,
-    odometer: number | null,
-    firstOwnership: boolean | null,
-
-    brandId: number | null,
-    modelId: number | null,
-    variantId: number | null,
-    exteriorColorId: number | null,
-    bodyTypeId: number | null,
-    interiorColorId: number | null,
-    fuelTypeId: number | null,
-    transmissionId: number | null,
-    ownershipTypeId: number | null,
+    brandId: number | null;
+    modelId: number | null;
+    variantId: number | null;
+    exteriorColorId: number | null;
+    bodyTypeId: number | null;
+    interiorColorId: number | null;
+    fuelTypeId: number | null;
+    transmissionId: number | null;
+    ownershipTypeId: number | null;
 }
 
 export interface InspectionScoringOption {

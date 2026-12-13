@@ -1,16 +1,33 @@
-import {
-    UserRound,
-    Hash,
-    Tags,
-    Mail,
-    Phone,
-    MapPinned,
-} from "lucide-react";
 
 import type { Customer } from "../../../../types/base";
 
 interface InspectionCustomerSectionProps {
     customer: Customer;
+}
+
+function InfoItem({
+    label,
+    value,
+    fullWidth = false,
+}: {
+    label: string;
+    value: string;
+    fullWidth?: boolean;
+}) {
+    return (
+        <div
+            className={`min-w-0 space-y-0.5 ${fullWidth ? "sm:col-span-2 xl:col-span-3" : ""
+                }`}
+        >
+            <p className="text-xs text-muted-foreground">
+                {label}
+            </p>
+
+            <p className="break-words text-sm font-medium">
+                {value || "—"}
+            </p>
+        </div>
+    );
 }
 
 export default function InspectionCustomerSection({
@@ -20,63 +37,47 @@ export default function InspectionCustomerSection({
         {
             label: "Name",
             value: customer.customerName,
-            icon: UserRound,
         },
         {
             label: "Customer Code",
             value: customer.customerCode,
-            icon: Hash,
         },
         {
             label: "Customer Type",
             value: customer.customerType,
-            icon: Tags,
         },
         {
             label: "Email",
-            value: customer.email || "-",
-            icon: Mail,
+            value: customer.email || "—",
         },
         {
             label: "Phone",
-            value: customer.phone || "-",
-            icon: Phone,
+            value: customer.phone || "—",
         },
         {
             label: "Address",
-            value: customer.address || "-",
-            icon: MapPinned,
+            value: customer.address || "—",
             fullWidth: true,
         },
     ];
 
     return (
-        <section className="rounded-xl border bg-card p-5">
-            <h3 className="font-semibold">Customer Information</h3>
+        <section className="rounded-xl border bg-card p-4 space-y-4">
+            {/* Header */}
+            <h3 className="font-semibold">
+                Customer Information
+            </h3>
 
-            <div className="grid gap-x-8 gap-y-5 pt-4 sm:grid-cols-2">
-                {items.map((item) => {
-                    const Icon = item.icon;
-
-                    return (
-                        <div
-                            key={item.label}
-                            className={`min-w-0 space-y-1.5 ${item.fullWidth ? "sm:col-span-2" : ""
-                                }`}
-                        >
-                            <div className="flex items-center gap-2 text-muted-foreground">
-                                <Icon className="h-4 w-4 shrink-0" />
-                                <span className="text-sm">
-                                    {item.label}
-                                </span>
-                            </div>
-
-                            <p className="break-words text-sm font-medium">
-                                {item.value || "-"}
-                            </p>
-                        </div>
-                    );
-                })}
+            {/* Customer Details */}
+            <div className="grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-2 xl:grid-cols-3">
+                {items.map((item) => (
+                    <InfoItem
+                        key={item.label}
+                        label={item.label}
+                        value={item.value}
+                        fullWidth={item.fullWidth}
+                    />
+                ))}
             </div>
         </section>
     );

@@ -1,8 +1,10 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using RahilCore.Application.Common.DTOs;
 using RahilCore.Application.Features.Inspections;
 using RahilCore.Application.Features.Inspections.DTOs;
 using RahilCore.Application.Features.Inspections.Queries;
+using RahilCore.Application.Features.Orders;
 using RahilCore.Server.Contracts.Common;
 
 namespace RahilCore.Server.Controllers
@@ -66,6 +68,27 @@ namespace RahilCore.Server.Controllers
                     Data: data));
         }
 
+        [HttpGet("{vehicleId:long}/image")]
+        public async Task<ActionResult<ApiResponse<FileAccessDto>>> GetVehicleImage([FromRoute] long vehicleId, CancellationToken ct)
+        {
+            var data = await inspectionService.GetVehicleImage(vehicleId, ct);
+
+            if (data is null)
+            {
+                return NotFound(
+                    new ApiResponse<FileAccessDto>(
+                        Success: false,
+                        Message: "Vehicle image tidak ditemukan.",
+                        Data: null));
+            }
+
+            return Ok(
+                new ApiResponse<FileAccessDto>(
+                    Success: true,
+                    Message: "Vehicle image retrieved successfully.",
+                    Data: data));
+        }
+
         [HttpGet("{id:long}/scoring")]
         public async Task<ActionResult<ApiResponse<InspectionScroingDetailDto>>> GetScoringById(long id, CancellationToken ct)
         {
@@ -86,6 +109,5 @@ namespace RahilCore.Server.Controllers
                     Message: "Inspection scoring successfully.",
                     Data: data));
         }
-
     }
 }

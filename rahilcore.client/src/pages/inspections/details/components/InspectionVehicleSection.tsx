@@ -1,20 +1,20 @@
-import {
-    CarFront,
-    CalendarDays,
-    Palette,
-    Fingerprint,
-    Cog,
-    Gauge,
-    CalendarClock,
-    UserRoundCheck,
-    Pencil,
-} from "lucide-react";
+
+import { useState } from "react";
 import { format, parseISO } from "date-fns";
+import { Maximize2, Pencil } from "lucide-react";
 import type { InspectionVehicle } from "../../../../types/inspection";
 import { Button } from "../../../../components/ui/button";
+import {
+    Dialog,
+    DialogContent,
+    DialogTitle,
+} from "../../../../components/ui/dialog";
 
 interface InspectionVehicleSectionProps {
     vehicle: InspectionVehicle;
+    photoUrl?: string | null;
+    photoLoading?: boolean;
+    onEdit?: () => void;
 }
 
 function formatDate(value: string | null) {
@@ -24,14 +24,39 @@ function formatDate(value: string | null) {
 }
 
 function formatNumber(value: number | null) {
-    if (value === null) return "—";
+    if (value == null) return "—";
 
     return new Intl.NumberFormat("id-ID").format(value);
 }
 
+function InfoItem({
+    label,
+    value,
+}: {
+    label: string;
+    value: string;
+}) {
+    return (
+        <div className="min-w-0 space-y-0.5">
+            <p className="text-xs text-muted-foreground">
+                {label}
+            </p>
+
+            <p className="break-words text-sm font-medium">
+                {value}
+            </p>
+        </div>
+    );
+}
+
 export default function InspectionVehicleSection({
     vehicle,
+    photoUrl,
+    photoLoading,
+    onEdit,
 }: InspectionVehicleSectionProps) {
+    const [previewOpen, setPreviewOpen] = useState(false);
+
     const vehicleName = [vehicle.brand, vehicle.model]
         .filter(Boolean)
         .join(" ");
@@ -40,104 +65,217 @@ export default function InspectionVehicleSection({
         .filter(Boolean)
         .join(" · ");
 
-    const items = [
+    const specifications = [
         {
             label: "Year of Manufacture",
             value: vehicle.yearOfManufacture?.toString() ?? "—",
-            icon: CalendarDays,
         },
         {
             label: "Exterior Color",
             value: vehicle.exteriorColor || "—",
-            icon: Palette,
         },
+        {
+            label: "Body Type",
+            value: vehicle.bodyType || "—",
+        },
+        {
+            label: "Interior Color",
+            value: vehicle.interiorColor || "—",
+        },
+        {
+            label: "Interior Material",
+            value: vehicle.interiorMaterial || "—",
+        },
+        {
+            label: "Fuel Type",
+            value: vehicle.fuelType || "—",
+        },
+        {
+            label: "Transmission",
+            value: vehicle.transmission || "—",
+        },
+        {
+            label: "Engine Capacity",
+            value:
+                vehicle.engineCapacity != null
+                    ? `${formatNumber(vehicle.engineCapacity)} cc`
+                    : "—",
+        },
+        {
+            label: "Odometer",
+            value:
+                vehicle.odometer != null
+                    ? `${formatNumber(vehicle.odometer)} km`
+                    : "—",
+        },
+    ];
+
+    const identification = [
         {
             label: "VIN",
             value: vehicle.vin || "—",
-            icon: Fingerprint,
         },
         {
             label: "Engine No.",
             value: vehicle.engineNo || "—",
-            icon: Cog,
-        },
-        {
-            label: "Odometer",
-            value: vehicle.odometer !== null
-                ? `${formatNumber(vehicle.odometer)} km`
-                : "—",
-            icon: Gauge,
         },
         {
             label: "Tax Expiry Date",
             value: formatDate(vehicle.taxExpiryDate),
-            icon: CalendarClock,
+        },
+    ];
+
+    const ownership = [
+        {
+            label: "Ownership Type",
+            value: vehicle.ownershipType || "—",
         },
         {
             label: "First Ownership",
             value:
-                vehicle.firstOwnership === null
+                vehicle.firstOwnership == null
                     ? "—"
                     : vehicle.firstOwnership
                         ? "Yes"
                         : "No",
-            icon: UserRoundCheck,
         },
     ];
 
     return (
-        <section className="rounded-xl border bg-card p-5">
-            {/* Header */}
-            <div className="flex items-center justify-between">
-                <h3 className="font-semibold">Vehicle Information</h3>
+        <>
+            <section className="rounded-xl border bg-card p-4 space-y-4">
+                {/* Header */}
+                <div className="flex items-center justify-between gap-3">
+                    <h3 className="font-semibold">
+                        Vehicle Information
+                    </h3>
 
-                <Button variant="outline" size="sm">
-                    <Pencil className="h-4 w-4" />
-                    Edit
-                </Button>
-            </div>
-
-            {/* Vehicle Identity */}
-            <div className="flex items-center gap-3 pt-4">
-                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-muted">
-                    <CarFront className="h-6 w-6 text-muted-foreground" />
+                    <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={onEdit}
+                    >
+                        <Pencil className="h-3.5 w-3.5" />
+                        Edit
+                    </Button>
                 </div>
 
-                <div className="min-w-0 space-y-1">
-                    <p className="font-semibold">
-                        {vehicle.plateNo || "—"}
-                    </p>
+                {/* Vehicle Identity */}
+                <div className="flex items-center gap-4">
+                    {/* Vehicle Photo */}
+                    <div className="h-24 w-32 shrink-0 overflow-hidden rounded-lg border bg-muted">
+                        {photoLoading ? (
+                            <div className="h-full w-full animate-pulse bg-muted" />
+                        ) : photoUrl ? (
+                            <button
+                                type="button"
+                                onClick={() => setPreviewOpen(true)}
+                                className="group relative block h-full w-full cursor-zoom-in"
+                                aria-label="View vehicle photo"
+                            >
+                                <img
+                                    src={photoUrl}
+                                    alt="Vehicle"
+                                    className="h-full w-full object-cover object-center transition-transform duration-200 group-hover:scale-105"
+                                />
 
-                    <p className="break-words text-sm text-muted-foreground">
-                        {vehicleDescription || "—"}
-                    </p>
-                </div>
-            </div>
-
-            {/* Vehicle Details */}
-            <div className="grid gap-x-8 gap-y-5 border-t mt-5 pt-5 sm:grid-cols-2">
-                {items.map((item) => {
-                    const Icon = item.icon;
-
-                    return (
-                        <div
-                            key={item.label}
-                            className="min-w-0 space-y-1.5"
-                        >
-                            <div className="flex items-center gap-2 text-muted-foreground">
-                                <Icon className="h-4 w-4 shrink-0" />
-                                <span className="text-sm">
-                                    {item.label}
-                                </span>
+                                <div className="absolute inset-0 flex items-center justify-center bg-black/0 transition-colors duration-200 group-hover:bg-black/30">
+                                    <Maximize2 className="h-5 w-5 text-white opacity-0 transition-opacity duration-200 group-hover:opacity-100" />
+                                </div>
+                            </button>
+                        ) : (
+                            <div className="flex h-full items-center justify-center text-xs text-muted-foreground">
+                                No photo
                             </div>
+                        )}
+                    </div>
 
-                            <p className="break-words text-sm font-medium">
-                                {item.value}
-                            </p>
-                        </div>
-                    );
-                })}
-            </div>
-        </section>
+                    {/* Identity */}
+                    <div className="min-w-0 space-y-1">
+                        <p className="text-base font-semibold">
+                            {vehicle.plateNo || "—"}
+                        </p>
+
+                        <p className="break-words text-sm text-muted-foreground">
+                            {vehicleDescription || "—"}
+                        </p>
+                    </div>
+                </div>
+
+                {/* Vehicle Specifications */}
+                <div className="border-t pt-4 space-y-3">
+                    <h4 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                        Vehicle Specifications
+                    </h4>
+
+                    <div className="grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-2 xl:grid-cols-3">
+                        {specifications.map((item) => (
+                            <InfoItem
+                                key={item.label}
+                                label={item.label}
+                                value={item.value}
+                            />
+                        ))}
+                    </div>
+                </div>
+
+                {/* Identification */}
+                <div className="border-t pt-4 space-y-3">
+                    <h4 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                        Identification
+                    </h4>
+
+                    <div className="grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-2 xl:grid-cols-3">
+                        {identification.map((item) => (
+                            <InfoItem
+                                key={item.label}
+                                label={item.label}
+                                value={item.value}
+                            />
+                        ))}
+                    </div>
+                </div>
+
+                {/* Ownership */}
+                <div className="border-t pt-4 space-y-3">
+                    <h4 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                        Ownership
+                    </h4>
+
+                    <div className="grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-2 xl:grid-cols-3">
+                        {ownership.map((item) => (
+                            <InfoItem
+                                key={item.label}
+                                label={item.label}
+                                value={item.value}
+                            />
+                        ))}
+                    </div>
+                </div>
+            </section>
+
+            {/* Vehicle Photo Preview */}
+            <Dialog
+                open={previewOpen}
+                onOpenChange={setPreviewOpen}
+            >
+                <DialogContent
+                    className="w-fit max-w-[95vw] border-none bg-black p-2 sm:max-w-[95vw]"
+                >
+                    <DialogTitle className="sr-only">
+                        Vehicle Photo Preview
+                    </DialogTitle>
+
+                    {photoUrl && (
+                        <img
+                            src={photoUrl}
+                            alt="Vehicle Preview"
+                            className="block max-h-[90vh] max-w-[90vw] h-auto w-auto rounded-md object-contain"
+                        />
+                    )}
+                </DialogContent>
+            </Dialog>
+        </>
     );
 }
