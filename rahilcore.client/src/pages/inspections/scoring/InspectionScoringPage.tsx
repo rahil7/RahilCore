@@ -4,7 +4,11 @@ import { useParams } from "react-router-dom";
 
 import { inspectionService } from "../../../services/inspection-service";
 import { PageDetailHeader } from "../../../components/layout/PageDetailHeader";
-import type { InspectionScoringResponse } from "../../../types/inspection";
+
+import type {
+    InspectionScoringResponse,
+    InspectionScoringResult,
+} from "../../../types/inspection";
 
 import InspectionScoringHeader from "./components/InspectionScoringHeader";
 import InspectionScoringInformation from "./components/InspectionScoringInformation";
@@ -14,13 +18,23 @@ import InspectionOverallAssessment from "./components/InspectionOverallAssessmen
 export default function InspectionScoringPage() {
     const { id } = useParams<{ id: string }>();
 
-    const title: string = "Inspection Scoring";
-    const backTo: string = `/inspections/${id}`;
+    const title = "Inspection Scoring";
+    const backTo = `/inspections/${id}`;
 
-    const [scoring, setScoring] = useState<InspectionScoringResponse | null>(null);
+    const [scoring, setScoring] = 
+        useState<InspectionScoringResponse | null>(null);
+
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
 
+    // Scoring Results / Workspace
+    const [scoringResults, setScoringResults] =
+        useState<InspectionScoringResult | null>(null);
+
+    const [resultsLoading, setResultsLoading] = useState(false);
+    const [resultsError, setResultsError] = useState<string | null>(null);
+
+    // Vehicle Photo
     const [vehiclePhoto, setVehiclePhoto] = useState<{
         vehicleId: number;
         url: string | null;
@@ -39,11 +53,14 @@ export default function InspectionScoringPage() {
                 setLoading(true);
                 setError(null);
 
-                const response = await inspectionService.getScoring(Number(id));
+                const response = await inspectionService.getScoring(
+                    Number(id)
+                );
 
                 if (!response.success || !response.data) {
                     throw new Error(
-                        response.message || "Failed to load inspection scoring."
+                        response.message ||
+                        "Failed to load inspection scoring."
                     );
                 }
 
@@ -74,6 +91,53 @@ export default function InspectionScoringPage() {
         };
     }, [id]);
 
+    // Fetch Scoring Results - Initial Load
+    useEffect(() => {
+        if (!scoring || !id) return;
+
+        let cancelled = false;
+
+        const fetchResults = async () => {
+            try {
+                const response = await inspectionService.getScoringResults(Number(id));
+
+                if (!response.success || !response.data) {
+                    throw new Error(
+                        response.message ||
+                        "Failed to load inspection scoring results."
+                    );
+                }
+
+                console.log(response.data);
+
+                if (!cancelled) {
+                    setScoringResults(response.data);
+                    setResultsError(null);
+                }
+            } catch (err) {
+                if (cancelled) return;
+
+                console.error("Failed to fetch scoring results:", err);
+
+                setResultsError(
+                    err instanceof Error
+                        ? err.message
+                        : "Failed to load inspection scoring results."
+                );
+            } finally {
+                if (!cancelled) {
+                    setResultsLoading(false);
+                }
+            }
+        };
+
+        void fetchResults();
+
+        return () => {
+            cancelled = true;
+        };
+    }, [id, scoring]);
+
     // Fetch Vehicle Photo
     useEffect(() => {
         const vehicleId = scoring?.vehicle?.vehicleId;
@@ -86,7 +150,8 @@ export default function InspectionScoringPage() {
             try {
                 setVehiclePhotoLoading(true);
 
-                const response = await inspectionService.getVehicleImage(vehicleId);
+                const response =
+                    await inspectionService.getVehicleImage(vehicleId);
 
                 if (cancelled) return;
 
@@ -117,10 +182,43 @@ export default function InspectionScoringPage() {
         };
     }, [scoring?.vehicle?.vehicleId]);
 
+    const handleRefreshResults = async () => {
+        if (!id || resultsLoading) return;
+
+        try {
+            setResultsLoading(true);
+            setResultsError(null);
+
+            const response = await inspectionService.getScoringResults(Number(id));
+
+            if (!response.success || !response.data) {
+                throw new Error(
+                    response.message ||
+                    "Failed to refresh inspection scoring results."
+                );
+            }
+
+            console.log(response.data);
+
+            setScoringResults(response.data);
+        } catch (err) {
+            console.error("Failed to refresh scoring results:", err);
+
+            setResultsError(
+                err instanceof Error
+                    ? err.message
+                    : "Failed to refresh inspection scoring results."
+            );
+        } finally {
+            setResultsLoading(false);
+        }
+    };
+
     if (loading) {
         return (
             <div className="space-y-5">
                 <PageDetailHeader title={title} backTo={backTo} />
+
                 <p className="text-sm text-muted-foreground">
                     Loading inspection scoring...
                 </p>
@@ -132,6 +230,7 @@ export default function InspectionScoringPage() {
         return (
             <div className="space-y-5">
                 <PageDetailHeader title={title} backTo={backTo} />
+
                 <p className="text-sm text-destructive">
                     {error ?? "Inspection not found."}
                 </p>
@@ -164,6 +263,7 @@ export default function InspectionScoringPage() {
             {/* Scoring Information */}
             <InspectionScoringInformation scoring={scoring} />
 
+            {/* Overall Assessment */}
             <InspectionOverallAssessment
                 scoring={scoring}
                 onSubmit={async (request) => {
@@ -172,7 +272,13 @@ export default function InspectionScoringPage() {
             />
 
             {/* Scoring Workspace */}
-            <InspectionScoringWorkspace scoring={scoring} />
+            <InspectionScoringWorkspace
+                inspectionId={Number(id)}
+                scoringResults={scoringResults}
+                loading={resultsLoading}
+                error={resultsError}
+                onRefresh={handleRefreshResults}
+            />
         </div>
     );
 }

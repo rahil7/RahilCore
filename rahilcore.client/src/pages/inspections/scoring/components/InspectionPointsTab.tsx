@@ -1,56 +1,98 @@
+
 import { useMemo, useState } from "react";
-import { ChevronDown, ChevronUp, ImageIcon, Pencil } from "lucide-react";
-import type { InspectionScoringItem, InspectionScoringResponse } from "../../../../types/inspection";
+import {
+    ChevronDown,
+    ChevronUp,
+    Pencil,
+} from "lucide-react";
+
+import type {
+    InspectionScoringItem,
+    InspectionScoringGroup,
+} from "../../../../types/inspection";
+
 import { Button } from "../../../../components/ui/button";
+
+import {
+    inspectionItemBadgeConfig,
+    inspectionItemTypeBadgeConfig,
+} from "../../../../config/status-config";
+
 import type { InspectionScoringItemUpdateRequest } from "../dialogs/InspectionScoringItemDialog";
 import InspectionScoringItemDialog from "../dialogs/InspectionScoringItemDialog";
+import InspectionScoringPhotoList from "./InspectionScoringPhotoList";
 
 interface InspectionPointsTabProps {
-    group: InspectionScoringResponse["inspectionGroup"][number];
+    inspectionId: number;
+    group: InspectionScoringGroup;
 }
 
 export default function InspectionPointsTab({
+    inspectionId,
     group,
 }: InspectionPointsTabProps) {
     const [expandedSections, setExpandedSections] = useState<Set<number>>(
         new Set()
     );
 
+    const [editingItem, setEditingItem] =
+        useState<InspectionScoringItem | null>(null);
+
+    const [editedItems, setEditedItems] = useState<
+        Record<number, InspectionScoringItemUpdateRequest>
+    >({});
+
+    // Get current photo count, including locally added photos
+    const getPhotoCount = (item: InspectionScoringItem) => {
+        const saved = editedItems[item.id];
+
+        return (
+            (item.photos?.length ?? 0) +
+            (saved?.photos.length ?? 0)
+        );
+    };
+
+    // Check whether an inspection item is completed
+    const isItemCompleted = (item: InspectionScoringItem) => {
+        if (item.inputType === "PHOTO") {
+            if (!item.isRequiredPhoto) return true;
+
+            return getPhotoCount(item) > 0;
+        }
+
+        const saved = editedItems[item.id];
+        const currentValue = saved
+            ? saved.value
+            : item.value ?? "";
+
+        return currentValue !== "";
+    };
+
     // Calculate group progress
     const progress = useMemo(() => {
         const items = group.sections.flatMap((section) =>
-            section.subsections.flatMap((subsection) => subsection.items)
+            section.subsections.flatMap(
+                (subsection) => subsection.items
+            )
         );
 
-        const completed = items.filter(
-            (item) =>
-                item.value !== null &&
-                item.value !== undefined &&
-                item.value !== ""
-        ).length;
+        const completed = items.filter(isItemCompleted).length;
 
         return {
             total: items.length,
             completed,
-            percentage:
-                items.length > 0
-                    ? Math.round((completed / items.length) * 100)
-                    : 0,
         };
-    }, [group]);
+    }, [group, editedItems]);
 
     // Calculate progress for each section
-    const getSectionProgress = (section: (typeof group.sections)[number]) => {
+    const getSectionProgress = (
+        section: (typeof group.sections)[number]
+    ) => {
         const items = section.subsections.flatMap(
             (subsection) => subsection.items
         );
 
-        const completed = items.filter(
-            (item) =>
-                item.value !== null &&
-                item.value !== undefined &&
-                item.value !== ""
-        ).length;
+        const completed = items.filter(isItemCompleted).length;
 
         return {
             total: items.length,
@@ -86,44 +128,24 @@ export default function InspectionPointsTab({
         }
     };
 
-    const [editingItem, setEditingItem] =
-        useState<InspectionScoringItem | null>(null);
-
-    const [editedItems, setEditedItems] = useState<Record<number, InspectionScoringItemUpdateRequest>>({});
-
-
     return (
         <div className="space-y-4">
             {/* Group Progress & Controls */}
-            <div className="space-y-3">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div className="text-sm font-medium">
-                        Inspection Progress
-                        <span className="ml-2 text-muted-foreground">
-                            {progress.completed} / {progress.total} completed
-                        </span>
-                    </div>
-
-                    <button
-                        type="button"
-                        onClick={toggleAllSections}
-                        className="text-sm font-medium text-primary hover:underline"
-                    >
-                        {allExpanded ? "Collapse All" : "Expand All"}
-                    </button>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="text-sm font-medium">
+                    Inspection Progress
+                    <span className="ml-2 text-muted-foreground">
+                        {progress.completed} / {progress.total}
+                    </span>
                 </div>
 
-                {/* Overall Progress Bar */}
-                <div className="h-2 overflow-hidden rounded-full bg-muted">
-                    <div
-                        className="h-full rounded-full bg-primary transition-all"
-                        style={{ width: `${progress.percentage}%` }}
-                    />
-                </div>
-
-                <div className="text-xs text-muted-foreground">
-                    {progress.percentage}% completed
-                </div>
+                <button
+                    type="button"
+                    onClick={toggleAllSections}
+                    className="text-sm font-medium text-primary hover:underline"
+                >
+                    {allExpanded ? "Collapse All" : "Expand All"}
+                </button>
             </div>
 
             {/* Sections */}
@@ -144,34 +166,17 @@ export default function InspectionPointsTab({
                                 aria-expanded={isExpanded}
                                 className="flex w-full items-center justify-between gap-4 px-4 py-4 text-left transition-colors hover:bg-muted/40"
                             >
-                                <div className="min-w-0 flex-1 space-y-1">
+                                <div className="min-w-0 flex-1">
                                     <p className="font-semibold">
                                         {section.name}
-                                    </p>
-
-                                    <p className="text-xs text-muted-foreground">
-                                        {sectionProgress.completed} /{" "}
-                                        {sectionProgress.total} items completed
                                     </p>
                                 </div>
 
                                 <div className="flex shrink-0 items-center gap-3">
-                                    {/* Section Progress */}
-                                    <div className="hidden w-20 sm:block">
-                                        <div className="h-1.5 overflow-hidden rounded-full bg-muted">
-                                            <div
-                                                className="h-full rounded-full bg-primary transition-all"
-                                                style={{
-                                                    width: `${sectionProgress.total > 0
-                                                        ? (sectionProgress.completed /
-                                                            sectionProgress.total) *
-                                                        100
-                                                        : 0
-                                                        }%`,
-                                                }}
-                                            />
-                                        </div>
-                                    </div>
+                                    <span className="text-xs text-muted-foreground">
+                                        {sectionProgress.completed} /{" "}
+                                        {sectionProgress.total}
+                                    </span>
 
                                     {isExpanded ? (
                                         <ChevronUp className="h-4 w-4 text-muted-foreground" />
@@ -185,11 +190,13 @@ export default function InspectionPointsTab({
                             {isExpanded && (
                                 <div className="space-y-4 border-t bg-muted/10 p-4">
                                     {section.subsections.map((subsection) => {
-                                        const subsectionTotal = subsection.items.length;
+                                        const subsectionTotal =
+                                            subsection.items.length;
 
-                                        const subsectionCompleted = subsection.items.filter(
-                                            (item) => item.value != null && item.value !== ""
-                                        ).length;
+                                        const subsectionCompleted =
+                                            subsection.items.filter(
+                                                isItemCompleted
+                                            ).length;
 
                                         return (
                                             <div
@@ -203,22 +210,43 @@ export default function InspectionPointsTab({
                                                     </p>
 
                                                     <span className="text-xs text-muted-foreground">
-                                                        {subsectionCompleted} / {subsectionTotal} items completed
+                                                        {subsectionCompleted} /{" "}
+                                                        {subsectionTotal}
                                                     </span>
                                                 </div>
 
                                                 {/* Inspection Items */}
                                                 <div className="divide-y">
                                                     {subsection.items.map((item) => {
-                                                        const saved = editedItems[item.id];
+                                                        const saved =
+                                                            editedItems[item.id];
 
-                                                        const currentValue = saved?.value ?? item.value ?? "";
+                                                        const currentValue = saved
+                                                            ? saved.value
+                                                            : item.value ?? "";
+
+                                                        const currentNote = saved
+                                                            ? saved.note ?? ""
+                                                            : item.note ?? "";
+
                                                         const resultLabel =
-                                                            item.options?.find((option) => option.value === currentValue)?.label ??
-                                                            (currentValue || "Not scored");
+                                                            item.options?.find(
+                                                                (option) =>
+                                                                    option.value ===
+                                                                    currentValue
+                                                            )?.label ??
+                                                            (currentValue ||
+                                                                "Not scored");
 
-                                                        const isScored = currentValue !== "";
-                                                        const photoCount = (item.photos?.length ?? 0) + (saved?.photos.length ?? 0);
+                                                        const isPhotoItem =
+                                                            item.inputType === "PHOTO";
+
+                                                        const badgeClass = isPhotoItem
+                                                            ? inspectionItemTypeBadgeConfig.PHOTO
+                                                            : inspectionItemBadgeConfig[
+                                                            currentValue
+                                                            ] ??
+                                                            "border-muted bg-muted text-muted-foreground";
 
                                                         return (
                                                             <div
@@ -226,59 +254,55 @@ export default function InspectionPointsTab({
                                                                 className="flex items-start justify-between gap-4 p-4 transition-colors hover:bg-muted/20"
                                                             >
                                                                 <div className="min-w-0 flex-1 space-y-2">
+                                                                    {/* Item Name & Result */}
                                                                     <div className="flex flex-wrap items-center gap-2">
                                                                         <p className="text-sm font-medium">
                                                                             {item.name}
                                                                         </p>
 
                                                                         <span
-                                                                            className={`inline-flex items-center rounded-full border px-2 py-0.5 text-xs font-medium ${isScored
-                                                                                    ? "border-green-200 bg-green-50 text-green-700"
-                                                                                    : "border-muted bg-muted text-muted-foreground"
-                                                                                }`}
+                                                                            className={`inline-flex items-center rounded-full border px-2 py-0.5 text-xs font-medium ${badgeClass}`}
                                                                         >
-                                                                            {resultLabel}
+                                                                            {isPhotoItem
+                                                                                ? "PHOTO"
+                                                                                : resultLabel}
                                                                         </span>
                                                                     </div>
 
+                                                                    {/* Description */}
                                                                     {item.description && (
                                                                         <p className="break-words text-sm text-muted-foreground">
                                                                             {item.description}
                                                                         </p>
                                                                     )}
 
-                                                                    {item.havePhoto && (
-                                                                        <div
-                                                                            className={`flex items-center gap-1.5 text-xs ${item.isRequiredPhoto && photoCount === 0
-                                                                                    ? "text-amber-600"
-                                                                                    : "text-muted-foreground"
-                                                                                }`}
+                                                                    {/* Note */}
+                                                                    {currentNote && (
+                                                                        <p
+                                                                            className="truncate text-xs text-muted-foreground"
+                                                                            title={currentNote}
                                                                         >
-                                                                            <ImageIcon className="h-3.5 w-3.5" />
+                                                                            {currentNote}
+                                                                        </p>
+                                                                    )}
 
-                                                                            {photoCount > 0 ? (
-                                                                                <span>
-                                                                                    {photoCount}{" "}
-                                                                                    {photoCount === 1 ? "photo" : "photos"}
-                                                                                </span>
-                                                                            ) : item.isRequiredPhoto ? (
-                                                                                <span>
-                                                                                    Photo required · No photos added
-                                                                                </span>
-                                                                            ) : (
-                                                                                <span>
-                                                                                    No photos added (optional)
-                                                                                </span>
-                                                                            )}
-                                                                        </div>
+                                                                    {/* Photo List */}
+                                                                    {isPhotoItem && (
+                                                                        <InspectionScoringPhotoList
+                                                                            inspectionId={inspectionId}
+                                                                            item={item}
+                                                                        />
                                                                     )}
                                                                 </div>
 
+                                                                {/* Edit Button */}
                                                                 <Button
                                                                     type="button"
                                                                     variant="outline"
                                                                     size="sm"
-                                                                    onClick={() => setEditingItem(item)}
+                                                                    onClick={() =>
+                                                                        setEditingItem(item)
+                                                                    }
                                                                 >
                                                                     <Pencil className="h-3.5 w-3.5" />
                                                                     Edit
@@ -297,11 +321,14 @@ export default function InspectionPointsTab({
                 })}
             </div>
 
+            {/* Edit Item Dialog */}
             <InspectionScoringItemDialog
                 key={editingItem?.id ?? "empty"}
                 open={!!editingItem}
                 onOpenChange={(open) => {
-                    if (!open) setEditingItem(null);
+                    if (!open) {
+                        setEditingItem(null);
+                    }
                 }}
                 item={editingItem}
                 onSubmit={async (itemId, request) => {

@@ -21,3 +21,18 @@ export const inspectionStatusConfig: Record<number, string> = {
     11: "bg-rose-50 text-rose-700 border-rose-200",          // REVISION_REQUIRED
     93: "bg-green-50 text-green-700 border-green-200",       // APPROVED
 };
+
+export const inspectionItemBadgeConfig: Record<string, string> = {
+    // STATUS
+    OK: "bg-green-50 text-green-700 border-green-200",
+    PROBLEM: "bg-red-50 text-red-700 border-red-200",
+    NOT_AVAILABLE: "bg-slate-100 text-slate-600 border-slate-200",
+
+    // BOOLEAN
+    YES: "bg-green-50 text-green-700 border-green-200",
+    NO: "bg-slate-100 text-slate-600 border-slate-200",
+};
+
+export const inspectionItemTypeBadgeConfig: Record<string, string> = {
+    PHOTO: "bg-blue-50 text-blue-700 border-blue-200",
+};

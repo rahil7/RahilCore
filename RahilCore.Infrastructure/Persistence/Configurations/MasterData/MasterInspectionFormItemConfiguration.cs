@@ -55,6 +55,11 @@ namespace RahilCore.Infrastructure.Persistence.Configurations.MasterData
             builder.Property(x => x.SectionSortNo).HasColumnName("section_sort_no");
             builder.Property(x => x.SubsectionSortNo).HasColumnName("subsection_sort_no");
             builder.Property(x => x.ItemSortNo).HasColumnName("item_sort_no");
+
+            builder.HasMany(x => x.Results)
+                .WithOne()
+                .HasForeignKey(x => x.FormItemId)
+                .OnDelete(DeleteBehavior.Restrict);
         }
     }
 }

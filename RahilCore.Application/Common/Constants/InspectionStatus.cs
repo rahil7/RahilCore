@@ -10,9 +10,16 @@
         public const long REVISION_REQUIRED = 11;
         public const long APPROVED = 93;
 
-        public static readonly long[] allowedInspectionStatuses =
+        public static readonly long[] AllowedSubmitScoring =
         [
-            PENDING
+            UNDER_SCORING,
+            REVISION_REQUIRED
+        ];
+
+        public static readonly long[] AllowedStartScoring =
+        [
+            SUBMITED,
+            REVISION_REQUIRED
         ];
     }
 }

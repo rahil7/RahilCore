@@ -1,6 +1,6 @@
 import { apiClient, type ApiResponse } from "../lib/api-client";
 import type { FileAccess } from "../types/file";
-import type { GetInspectionsParams, InspectionDetailResponse, InspectionFilterOptions, InspectionListItem, InspectionScoringResponse } from "../types/inspection";
+import type { GetInspectionsParams, InspectionDetailResponse, InspectionFilterOptions, InspectionListItem, InspectionScoringDamage, InspectionScoringResponse, InspectionScoringResult } from "../types/inspection";
 import type { PagedResponse } from "../types/pagination";
 
 function buildQueryString(params: GetInspectionsParams): string {
@@ -81,9 +81,28 @@ export const inspectionService = {
         );
     },
 
+    getScoringResults(id: number) {
+        return apiClient.get<ApiResponse<InspectionScoringResult>>(
+            `/api/inspections/${id}/scoring/results`,
+        );
+    },
+
+    getScoringDamages(id: number) {
+        return apiClient.get<ApiResponse<InspectionScoringDamage[]>>(
+            `/api/inspections/${id}/scoring/damages`,
+        );
+    },
+
     getVehicleImage: async (vehicleId: number) => {
         return await apiClient.get<ApiResponse<FileAccess>>(
             `/api/inspections/${vehicleId}/image`
         );
     },
+
+    getScoringPhotos(id: number, resultId: number) {
+        return apiClient.get<ApiResponse<FileAccess[]>>(
+            `/api/inspections/${id}/scoring/items/${resultId}/photos`
+        );
+    },
+
 }

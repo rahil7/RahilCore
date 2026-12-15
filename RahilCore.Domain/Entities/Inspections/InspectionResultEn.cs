@@ -8,5 +8,7 @@ namespace RahilCore.Domain.Entities.Inspections
         public long FormItemId { get; set; }
         public string? Value { get; set; } = null;
         public string? Note { get; set; }
+
+        public ICollection<InspectionResultFileEn> Files { get; set; } = new List<InspectionResultFileEn>();
     }
 }

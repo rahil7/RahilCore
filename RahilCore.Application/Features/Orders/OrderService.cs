@@ -1034,7 +1034,7 @@ namespace RahilCore.Application.Features.Orders
 
             if (order is null)
             {
-                throw new BusinessException(404, $"Order tidak ditemukan.");
+                throw new BusinessException(404, "Order tidak ditemukan.");
             }
 
             if (order.TotalUnit <= 0)

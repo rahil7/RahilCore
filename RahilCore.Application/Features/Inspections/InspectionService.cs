@@ -1,14 +1,18 @@
-﻿using RahilCore.Application.Abstractions.Storage;
+﻿using RahilCore.Application.Abstractions.Persistence;
+using RahilCore.Application.Abstractions.Storage;
+using RahilCore.Application.Common.Constants;
 using RahilCore.Application.Common.DTOs;
 using RahilCore.Application.Common.Exceptions;
 using RahilCore.Application.Features.Customers;
 using RahilCore.Application.Features.Inspections.DTOs;
 using RahilCore.Application.Features.Inspections.Queries;
+using RahilCore.Application.Features.Inspections.Request;
 using RahilCore.Application.Features.MasterParameters;
 using RahilCore.Application.Features.Orders;
 using RahilCore.Application.Features.Users;
 using RahilCore.Application.Features.Vehicles;
 using RahilCore.Domain.Entities.Inspections;
+using RahilCore.Infrastructure.Persistence.Configurations.Inspections;
 using RahilCore.Infrastructure.Persistence.Configurations.MasterData;
 using System.Text.Json;
 
@@ -21,7 +25,8 @@ namespace RahilCore.Application.Features.Inspections
             IMasterParameterRepository masterParameterRepo,
             IActivityRepository activityRepo,
             IVehicleRepository vehicleRepo,
-            IObjectStorageService objectStorageService
+            IObjectStorageService objectStorageService,
+            IUnitOfWork uow
         ) : IInspectionService
     {
         // options
@@ -250,6 +255,64 @@ namespace RahilCore.Application.Features.Inspections
                 return null;
             }
 
+            var vehicle = inspection.OrderItem.Vehicle;
+
+            var inspectionVehicle = new BaseVehicleDto
+            {
+                VehicleId = vehicle.Id,
+                PlateNo = vehicle.PlateNo,
+                Vin = vehicle.Vin,
+                EngineNo = vehicle.EngineNo,
+                EngineCapacity = vehicle.EngineCapacity,
+                YearOfManufacture = vehicle.YearOfManufacture,
+                TaxExpiryDate = vehicle.TaxExpiryDate,
+                Odometer = vehicle.Odometer,
+                FirstOwnership = vehicle.FirstOwnership,
+                Brand = vehicle.Brand?.Name,
+                Model = vehicle.Model?.Name,
+                Variant = vehicle.Variant?.Name,
+                ExteriorColor = vehicle.ExteriorColor?.Name,
+                BodyType = vehicle.BodyType?.ParamName,
+                InteriorColor = vehicle.InteriorColor?.Name,
+                FuelType = vehicle.FuelType?.ParamName,
+                Transmission = vehicle.Transmission?.ParamName,
+                OwnershipType = vehicle.OwnershipType?.ParamName,
+            };
+
+            return new InspectionScroingDetailDto
+            {
+                InspectionId = inspection.Id,
+                InspectionNo = inspection.InspectionNo,
+                OrderId = inspection.OrderItem.OrderId,
+                OrderNo = inspection.OrderItem.Order.OrderNo,
+                StatusId = inspection.StatusId,
+                StatusName = inspection.Status?.ParamName ?? string.Empty,
+                Vehicle = inspectionVehicle
+            };
+        }
+
+        public async Task<FileAccessDto> GetVehicleImage(long vehicleId, CancellationToken ct = default)
+        {
+            var vehicle = await vehicleRepo.GetByIdAsync(vehicleId, ct);
+
+            if (vehicle is null)
+                throw new BusinessException(404, "Vehicle not found.");
+
+            if (string.IsNullOrWhiteSpace(vehicle.StorageKey))
+                throw new BusinessException(404, "Vehicle proof not found.");
+
+            var url = await objectStorageService.GetPresignedUrlAsync(vehicle.StorageKey, 15);
+
+            return new FileAccessDto(
+                Url: url,
+                FileName: vehicle.FileName!,
+                FileType: vehicle.FileType!,
+                FileSize: vehicle.FileSize!.Value
+            );
+        }
+
+        public async Task<InspectionScoringResultDto?> GetScoringResults(long id, CancellationToken ct = default)
+        {
             IReadOnlyList<MasterInspectionFormItemEn> items = await inspectionRepo.GetItemScoring(id, ct);
 
             if (items.Count <= 0)
@@ -296,8 +359,11 @@ namespace RahilCore.Application.Features.Inspections
                                     Name = subsection.Key.SubsectionName,
                                     SortNo = subsection.Key.SortNo,
 
-                                    Items = subsection
-                                        .Select(x => new InspectionItemDto
+                                    Items = subsection.Select(x =>
+                                    {
+                                        var result = x.Results.FirstOrDefault();
+
+                                        return new InspectionItemDto
                                         {
                                             Id = x.ItemId,
                                             Name = x.Item!.Name,
@@ -311,7 +377,21 @@ namespace RahilCore.Application.Features.Inspections
                                             HaveNote = x.HaveNote,
                                             IsDamaged = x.IsDamaged,
                                             SortNo = x.ItemSortNo,
-                                        })
+                                            Value = result?.Value,
+                                            ResultId = result?.Id,
+                                            Note = result?.Note,
+                                            Photos = result?.Files
+                                                .OrderBy(f => f.SortNo)
+                                                .Select(f => new InspectionScoringPhotoDto
+                                                {
+                                                    Id = f.Id,
+                                                    FileName = f.FileName,
+                                                    ContentType = f.ContentType,
+                                                    FileSize = f.FileSize
+                                                })
+                                                .ToList() ?? []
+                                        };
+                                    })
                                         .ToList()
                                 })
                                 .ToList()
@@ -320,61 +400,325 @@ namespace RahilCore.Application.Features.Inspections
                 })
                 .ToList();
 
-            var vehicle = inspection.OrderItem.Vehicle;
-
-            var inspectionVehicle = new BaseVehicleDto
-            {
-                VehicleId = vehicle.Id,
-                PlateNo = vehicle.PlateNo,
-                Vin = vehicle.Vin,
-                EngineNo = vehicle.EngineNo,
-                EngineCapacity = vehicle.EngineCapacity,
-                YearOfManufacture = vehicle.YearOfManufacture,
-                TaxExpiryDate = vehicle.TaxExpiryDate,
-                Odometer = vehicle.Odometer,
-                FirstOwnership = vehicle.FirstOwnership,
-                Brand = vehicle.Brand?.Name,
-                Model = vehicle.Model?.Name,
-                Variant = vehicle.Variant?.Name,
-                ExteriorColor = vehicle.ExteriorColor?.Name,
-                BodyType = vehicle.BodyType?.ParamName,
-                InteriorColor = vehicle.InteriorColor?.Name,
-                FuelType = vehicle.FuelType?.ParamName,
-                Transmission = vehicle.Transmission?.ParamName,
-                OwnershipType = vehicle.OwnershipType?.ParamName,
-            };
-
-            return new InspectionScroingDetailDto
-            {
-                InspectionId = inspection.Id,
-                InspectionNo = inspection.InspectionNo,
-                OrderId = inspection.OrderItem.OrderId,
-                OrderNo = inspection.OrderItem.Order.OrderNo,
-                StatusId = inspection.StatusId,
-                StatusName = inspection.Status?.ParamName?? string.Empty,
-                Vehicle = inspectionVehicle,
-                InspectionGroup = inspectionGroup
-            };
+            return new InspectionScoringResultDto { InspectionGroup = inspectionGroup };
         }
 
-        public async Task<FileAccessDto> GetVehicleImage(long vehicleId, CancellationToken ct = default)
+        public async Task<IReadOnlyList<FileAccessDto>?> GetScoringPhotos(long id, long resultId, CancellationToken ct)
         {
-            var vehicle = await vehicleRepo.GetByIdAsync(vehicleId, ct);
+            var inspectionFiles = await inspectionRepo.GetResultFiles(id, resultId, ct);
 
-            if (vehicle is null)
-                throw new BusinessException(404, "Vehicle not found.");
+            if (inspectionFiles.Count == 0)
+                return [];
 
-            if (string.IsNullOrWhiteSpace(vehicle.StorageKey))
-                throw new BusinessException(404, "Vehicle proof not found.");
+            var photos = new List<FileAccessDto>();
 
-            var url = await objectStorageService.GetPresignedUrlAsync(vehicle.StorageKey, 15);
+            foreach (var file in inspectionFiles)
+            {
+                if (string.IsNullOrWhiteSpace(file.ObjectKey))
+                    continue;
 
-            return new FileAccessDto(
-                Url: url,
-                FileName: vehicle.FileName!,
-                FileType: vehicle.FileType!,
-                FileSize: vehicle.FileSize!.Value
-            );
+                var url = await objectStorageService.GetPresignedUrlAsync(file.ObjectKey, 15);
+
+                photos.Add(new FileAccessDto(
+                    Url: url,
+                    FileName: file.FileName,
+                    FileType: file.ContentType ?? "image/webp",
+                    FileSize: file.FileSize
+                ));
+            }
+
+            return photos;
+        }
+
+        public async Task<IReadOnlyList<InspectionScoringDamageDto>?> GetScoringDamages(long id, CancellationToken ct)
+        {
+            var damages = await inspectionRepo.GetDamageResults(id, ct);
+
+            var result = new List<InspectionScoringDamageDto>();
+
+            foreach (var damage in damages)
+            {
+                var photos = new List<FileAccessDto>();
+
+                foreach (var file in damage.Files.OrderBy(x => x.SortNo))
+                {
+                    if (string.IsNullOrWhiteSpace(file.ObjectKey))
+                        continue;
+
+                    var url = await objectStorageService.GetPresignedUrlAsync(file.ObjectKey, 15);
+
+                    photos.Add(new FileAccessDto(
+                        Url: url,
+                        FileName: file.FileName,
+                        FileType: file.ContentType ?? "image/webp",
+                        FileSize: file.FileSize
+                    ));
+                }
+
+                result.Add(new InspectionScoringDamageDto
+                {
+                    Id = damage.Id,
+                    InspectionId = damage.InspectionId,
+                    FormItemId = damage.FormItemId,
+                    FormItemName = damage.FormItem?.Item?.Name,
+                    SourceType = damage.SourceType,
+                    DamageAreaId = damage.FormItem?.Item?.DamageAreaId,
+                    DamageAreaName = damage.FormItem?.Item?.DamageArea?.ParamName,
+                    NoteId = damage.NoteId,
+                    NoteName = string.Concat(damage.NoteName?.Name,
+                            damage.NoteName?.SizeCode is { Length: > 0 } code
+                            ? $" ({code[..Math.Min(3, code.Length)]})"
+                            : string.Empty
+                        ),
+                    Note = damage.Note,
+                    Photos = photos
+                });
+            }
+
+            return result;
+        }
+
+        public async Task StartScoring(long id, string username, CancellationToken ct = default)
+        {
+            await uow.BeginTransactionAsync(ct);
+
+            try
+            {
+                // Lock inspection
+                var inspection = await inspectionRepo.GetInspectionForUpdateAsync(id, ct);
+
+                if (inspection is null)
+                {
+                    throw new BusinessException(404, "Inspection tidak ditemukan.");
+                }
+
+                if (!InspectionStatus.AllowedStartScoring.Contains(inspection.StatusId))
+                {
+                    throw new BusinessException(409, "Inspection status sudah tidak bisa start scoring.");
+                }
+
+                var fromStatusId = inspection.StatusId;
+                var now = DateTime.UtcNow;
+
+                // Create new scoring round
+                await inspectionRepo.CreateScoringAsync(inspection.Id, username, ct);
+
+                // Update inspection status
+                inspection.StatusId = InspectionStatus.UNDER_SCORING;
+
+                // Insert status history
+                inspectionRepo.AddHistory(new InspectionStatusHistoryEn
+                {
+                    InspectionId = inspection.Id,
+                    FromStatusId = fromStatusId,
+                    ToStatusId = InspectionStatus.UNDER_SCORING,
+                    CreatedAt = now,
+                    CreatedBy = username,
+                    CreatedNote = "Start scoring"
+                });
+
+                await uow.SaveChangesAsync(ct);
+                await uow.CommitAsync(ct);
+            }
+            catch
+            {
+                await uow.RollbackAsync(CancellationToken.None);
+                throw;
+            }
+        }
+
+        public async Task SubmitScoring(long id, InspectionSubmitScoringRequest request, string username, CancellationToken ct = default)
+        {
+            await uow.BeginTransactionAsync(ct);
+
+            try
+            {
+                // Lock inspection
+                var inspection = await inspectionRepo.GetInspectionForUpdateAsync(id, ct);
+
+                if (inspection is null)
+                {
+                    throw new BusinessException(404, "Inspection tidak ditemukan.");
+                }
+
+                // Validate inspection status
+                if (!InspectionStatus.AllowedSubmitScoring.Contains(inspection.StatusId))
+                {
+                    throw new BusinessException(
+                        409,
+                        "Inspection status sudah tidak bisa submit scoring.");
+                }
+
+                // Get active scoring round
+                var scoring = await inspectionRepo.GetActiveScoringAsync(inspection.Id, ct);
+
+                if (scoring is null)
+                {
+                    throw new BusinessException(404, "Scoring tidak ditemukan.");
+                }
+
+                var fromStatusId = inspection.StatusId;
+                var now = DateTime.UtcNow;
+
+                // Update scoring round
+                scoring.StatusId = InspectionStatus.AWAITING_APPROVAL;
+                scoring.Grade = request.Grade;
+                scoring.ScoredBy = username;
+                scoring.ScoredAt = now;
+                scoring.ScoredNote = request.Note;
+
+                // Update inspection snapshot
+                inspection.StatusId = InspectionStatus.AWAITING_APPROVAL;
+                inspection.CurrentGrade = request.Grade;
+                inspection.ScoredBy = username;
+                inspection.ScoredAt = now;
+                inspection.ScoredNote = request.Note;
+
+                // Insert status history
+                inspectionRepo.AddHistory(new InspectionStatusHistoryEn
+                {
+                    InspectionId = inspection.Id,
+                    FromStatusId = fromStatusId,
+                    ToStatusId = InspectionStatus.AWAITING_APPROVAL,
+                    CreatedAt = now,
+                    CreatedBy = username,
+                    CreatedNote = request.Note
+                });
+
+                await uow.SaveChangesAsync(ct);
+                await uow.CommitAsync(ct);
+            }
+            catch
+            {
+                await uow.RollbackAsync(CancellationToken.None);
+                throw;
+            }
+        }
+
+        public async Task ApprovalScoring(long id, InspectionApprovalScoringRequest request, string username, CancellationToken ct = default)
+        {
+            await uow.BeginTransactionAsync(ct);
+
+            try
+            {
+                // Lock inspection
+                var inspection = await inspectionRepo.GetInspectionForUpdateAsync(id, ct);
+
+                if (inspection is null)
+                {
+                    throw new BusinessException(404, "Inspection tidak ditemukan.");
+                }
+
+                // Validate inspection status
+                if (inspection.StatusId != InspectionStatus.AWAITING_APPROVAL)
+                {
+                    throw new BusinessException(409, "Inspection status sudah tidak bisa di-approve.");
+                }
+
+                // Get scoring waiting for approval
+                var scoring = await inspectionRepo.GetPendingApprovalScoringAsync(inspection.Id, ct);
+
+                if (scoring is null)
+                {
+                    throw new BusinessException(404, "Scoring tidak ditemukan.");
+                }
+
+                var now = DateTime.UtcNow;
+
+                // Update scoring round
+                scoring.StatusId = InspectionStatus.APPROVED;
+                scoring.ApprovedBy = username;
+                scoring.ApprovedAt = now;
+                scoring.ApprovedNote = request.Note;
+
+                // Update inspection snapshot
+                inspection.StatusId = InspectionStatus.APPROVED;
+                inspection.ApprovedBy = username;
+                inspection.ApprovedAt = now;
+                inspection.ApprovedNote = request.Note;
+
+                // Insert status history
+                inspectionRepo.AddHistory(new InspectionStatusHistoryEn
+                {
+                    InspectionId = inspection.Id,
+                    FromStatusId = InspectionStatus.AWAITING_APPROVAL,
+                    ToStatusId = InspectionStatus.APPROVED,
+                    CreatedAt = now,
+                    CreatedBy = username,
+                    CreatedNote = request.Note
+                });
+
+                await uow.SaveChangesAsync(ct);
+                await uow.CommitAsync(ct);
+            }
+            catch
+            {
+                await uow.RollbackAsync(CancellationToken.None);
+                throw;
+            }
+        }
+
+        public async Task RevisionScoring(long id, InspectionApprovalScoringRequest request, string username, CancellationToken ct = default)
+        {
+            await uow.BeginTransactionAsync(ct);
+
+            try
+            {
+                // Lock inspection
+                var inspection = await inspectionRepo.GetInspectionForUpdateAsync(id, ct);
+
+                if (inspection is null)
+                {
+                    throw new BusinessException(404, "Inspection tidak ditemukan.");
+                }
+
+                // Validate inspection status
+                if (inspection.StatusId != InspectionStatus.AWAITING_APPROVAL)
+                {
+                    throw new BusinessException(409,"Inspection status sudah tidak bisa meminta revisi.");
+                }
+
+                // Get scoring waiting for approval
+                var scoring = await inspectionRepo.GetPendingApprovalScoringAsync(inspection.Id, ct);
+
+                if (scoring is null)
+                {
+                    throw new BusinessException(404, "Scoring tidak ditemukan.");
+                }
+
+                var now = DateTime.UtcNow;
+
+                // Update scoring round
+                scoring.StatusId = InspectionStatus.REVISION_REQUIRED;
+                scoring.ApprovedBy = username;
+                scoring.ApprovedAt = now;
+                scoring.ApprovedNote = request.Note;
+
+                // Update inspection snapshot
+                inspection.StatusId = InspectionStatus.REVISION_REQUIRED;
+                inspection.ApprovedBy = username;
+                inspection.ApprovedAt = now;
+                inspection.ApprovedNote = request.Note;
+
+                // Insert status history
+                inspectionRepo.AddHistory(new InspectionStatusHistoryEn
+                {
+                    InspectionId = inspection.Id,
+                    FromStatusId = InspectionStatus.AWAITING_APPROVAL,
+                    ToStatusId = InspectionStatus.REVISION_REQUIRED,
+                    CreatedAt = now,
+                    CreatedBy = username,
+                    CreatedNote = request.Note
+                });
+
+                await uow.SaveChangesAsync(ct);
+                await uow.CommitAsync(ct);
+            }
+            catch
+            {
+                await uow.RollbackAsync(CancellationToken.None);
+                throw;
+            }
         }
     }
 }

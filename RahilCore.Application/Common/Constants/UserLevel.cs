@@ -48,5 +48,11 @@
             LEADER_INSPECTOR,
             KADIV_INSPECTOR
         ];
+
+        public static readonly string[] ALLOWED_SCORING =
+        [
+            LEADER_INSPECTOR,
+            KADIV_INSPECTOR
+        ];
     }
 }

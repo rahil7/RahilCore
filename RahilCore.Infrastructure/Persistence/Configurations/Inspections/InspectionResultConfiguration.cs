@@ -17,6 +17,11 @@ namespace RahilCore.Infrastructure.Persistence.Configurations.Inspections
             builder.Property(x => x.FormItemId).HasColumnName("form_item_id");
             builder.Property(x => x.Value).HasColumnName("value");
             builder.Property(x => x.Note).HasColumnName("note");
+
+            builder.HasMany(x => x.Files)
+                .WithOne(x => x.Result)
+                .HasForeignKey(x => x.ResultId)
+                .OnDelete(DeleteBehavior.Cascade);
         }
     }
 }

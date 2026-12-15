@@ -1,5 +1,6 @@
 ﻿using RahilCore.Domain.Entities;
 using RahilCore.Domain.Entities.Common;
+using RahilCore.Domain.Entities.Inspections;
 using RahilCore.Domain.Entities.MasterData;
 
 namespace RahilCore.Infrastructure.Persistence.Configurations.MasterData
@@ -34,5 +35,6 @@ namespace RahilCore.Infrastructure.Persistence.Configurations.MasterData
         public int SectionSortNo { get; set; }
         public int SubsectionSortNo { get; set; }
         public int ItemSortNo { get; set; }
+        public ICollection<InspectionResultEn> Results { get; set; } = new List<InspectionResultEn>();
     }
 }

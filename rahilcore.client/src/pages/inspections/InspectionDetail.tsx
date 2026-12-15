@@ -56,7 +56,6 @@ export default function InspectionDetail() {
         const vehicleId = inspection?.vehicle?.vehicleId;
 
         if (!vehicleId) {
-            console.log("Vehicle ID not found. Skip fetching image.");
             return;
         }
 

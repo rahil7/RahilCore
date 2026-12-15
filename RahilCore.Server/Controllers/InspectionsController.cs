@@ -1,11 +1,13 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using RahilCore.Application.Common.Constants;
 using RahilCore.Application.Common.DTOs;
 using RahilCore.Application.Features.Inspections;
 using RahilCore.Application.Features.Inspections.DTOs;
 using RahilCore.Application.Features.Inspections.Queries;
-using RahilCore.Application.Features.Orders;
+using RahilCore.Application.Features.Inspections.Request;
 using RahilCore.Server.Contracts.Common;
+using System.Security.Claims;
 
 namespace RahilCore.Server.Controllers
 {
@@ -108,6 +110,153 @@ namespace RahilCore.Server.Controllers
                     Success: true,
                     Message: "Inspection scoring successfully.",
                     Data: data));
+        }
+
+        [HttpGet("{id:long}/scoring/results")]
+        public async Task<ActionResult<ApiResponse<InspectionScoringResultDto>>> GetScoringResults(long id, CancellationToken ct)
+        {
+            var data = await inspectionService.GetScoringResults(id, ct);
+
+            if (data is null)
+            {
+                return NotFound(
+                    new ApiResponse<InspectionScoringResultDto>(
+                        Success: false,
+                        Message: "Inspection scroing not found.",
+                        Data: null));
+            }
+
+            return Ok(
+                new ApiResponse<InspectionScoringResultDto>(
+                    Success: true,
+                    Message: "Inspection scoring successfully.",
+                    Data: data));
+        }
+
+        [HttpGet("{id:long}/scoring/items/{resultId:long}/photos")]
+        public async Task<ActionResult<ApiResponse<IReadOnlyList<FileAccessDto>>>> GetScoringPhotos([FromRoute] long id,[FromRoute] long resultId, CancellationToken ct)
+        {
+            var data = await inspectionService.GetScoringPhotos(id, resultId, ct);
+
+            return Ok(
+                new ApiResponse<IReadOnlyList<FileAccessDto>>(
+                    Success: true,
+                    Message: "Inspection photos retrieved successfully.",
+                    Data: data));
+        }
+
+        [HttpGet("{id:long}/scoring/damages")]
+        public async Task<ActionResult<ApiResponse<IReadOnlyList<InspectionScoringDamageDto>>>> GetScoringDamages([FromRoute] long id, CancellationToken ct)
+        {
+            var data = await inspectionService.GetScoringDamages(id, ct);
+
+            if (data is null)
+            {
+                return NotFound(
+                    new ApiResponse<IReadOnlyList<InspectionScoringDamageDto>>(
+                        Success: false,
+                        Message: "Inspection damage not found.",
+                        Data: null));
+            }
+
+            return Ok(
+                new ApiResponse<IReadOnlyList<InspectionScoringDamageDto>>(
+                    Success: true,
+                    Message: "Inspection damage successfully.",
+                    Data: data));
+        }
+
+        [HttpPut("{id:long}/scoring/start")]
+        public async Task<ActionResult<ApiResponse>> StartScoring([FromRoute] long id,CancellationToken ct)
+        {
+            var username = User.FindFirstValue("username");
+
+            if (string.IsNullOrWhiteSpace(username))
+            {
+                return Unauthorized(
+                    new ApiResponse(
+                        Success: false,
+                        Message: "User identity not found."));
+            }
+
+            await inspectionService.StartScoring(id, username, ct);
+
+            return Ok(ApiResponse.SuccessResponse("Scoring started successfully."));
+        }
+
+        [HttpPut("{id:long}/scoring/submit")]
+        public async Task<ActionResult<ApiResponse>> SubmitScoring([FromRoute] long id, [FromBody] InspectionSubmitScoringRequest request, CancellationToken ct)
+        {
+            var username = User.FindFirstValue("username");
+            
+            if (string.IsNullOrWhiteSpace(username))
+            {
+                return Unauthorized(
+                    new ApiResponse(
+                        Success: false,
+                        Message: "User identity not found."));
+            }
+
+            var userLevel = User.FindFirstValue("userlevel");
+
+            if (!UserLevelCode.ALLOWED_SCORING.Contains(userLevel))
+            {
+                return Forbid();
+            }
+
+            await inspectionService.SubmitScoring(id, request, username, ct);
+
+            return Ok(ApiResponse.SuccessResponse("Scoring submitted successfully."));
+        }
+
+        [HttpPut("{id:long}/scoring/approval")]
+        public async Task<ActionResult<ApiResponse>> ApprovalScoring([FromRoute] long id, [FromBody] InspectionApprovalScoringRequest request, CancellationToken ct)
+        {
+            var username = User.FindFirstValue("username");
+
+            if (string.IsNullOrWhiteSpace(username))
+            {
+                return Unauthorized(
+                    new ApiResponse(
+                        Success: false,
+                        Message: "User identity not found."));
+            }
+
+            var userLevel = User.FindFirstValue("userlevel");
+
+            if (userLevel != UserLevelCode.KADIV_INSPECTOR)
+            {
+                return Forbid();
+            }
+
+            await inspectionService.ApprovalScoring(id, request, username, ct);
+
+            return Ok(ApiResponse.SuccessResponse("Scoring approval successfully."));
+        }
+
+        [HttpPut("{id:long}/scoring/revision")]
+        public async Task<ActionResult<ApiResponse>> RevisionScoring([FromRoute] long id, [FromBody] InspectionApprovalScoringRequest request, CancellationToken ct)
+        {
+            var username = User.FindFirstValue("username");
+
+            if (string.IsNullOrWhiteSpace(username))
+            {
+                return Unauthorized(
+                    new ApiResponse(
+                        Success: false,
+                        Message: "User identity not found."));
+            }
+
+            var userLevel = User.FindFirstValue("userlevel");
+
+            if (userLevel != UserLevelCode.KADIV_INSPECTOR)
+            {
+                return Forbid();
+            }
+
+            await inspectionService.RevisionScoring(id, request, username, ct);
+
+            return Ok(ApiResponse.SuccessResponse("Scoring approval successfully."));
         }
     }
 }

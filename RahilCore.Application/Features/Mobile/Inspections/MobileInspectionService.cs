@@ -3,12 +3,12 @@ using RahilCore.Application.Abstractions.Persistence;
 using RahilCore.Application.Abstractions.Storage;
 using RahilCore.Application.Common.Constants;
 using RahilCore.Application.Common.Exceptions;
-using RahilCore.Application.Common.Helpers;
 using RahilCore.Application.Features.Inspections;
 using RahilCore.Application.Features.Mobile.Inspections.DTOs;
 using RahilCore.Application.Features.Mobile.Inspections.Request;
 using RahilCore.Application.Features.Mobile.Inspections.Response;
 using RahilCore.Domain.Entities.Inspections;
+using RahilCore.Infrastructure.Persistence.Configurations.Inspections;
 
 namespace RahilCore.Application.Features.Mobile.Inspections
 {
@@ -21,13 +21,7 @@ namespace RahilCore.Application.Features.Mobile.Inspections
     {
         public async Task<IReadOnlyList<MobileInspectionListDto>> GetInspections(string username, CancellationToken ct)
         {
-            logger.LogWarning("[FAST BUILD CHECK] GetInspections V3 is running. Build: 20261212-01");
-
             var result = await inspectionRepo.GetMobileInspections(username, ct);
-
-            logger.LogInformation(
-                "[FAST BUILD CHECK] GetInspections completed. Total: {Total}",
-                result.Count);
 
             return result;
         }
@@ -382,9 +376,7 @@ namespace RahilCore.Application.Features.Mobile.Inspections
 
                 if (inspectionResultFilesToInsert.Count > 0)
                 {
-                    inspectionRepo.AddResultFileRange(
-                        inspectionResultFilesToInsert,
-                        ct);
+                    inspectionRepo.AddResultFileRange(inspectionResultFilesToInsert,ct);
                 }
 
                 // -----------------------------------------------------
@@ -499,6 +491,16 @@ namespace RahilCore.Application.Features.Mobile.Inspections
                 // -----------------------------------------------------
                 // 12.8 Save and Commit
                 // -----------------------------------------------------
+
+                var inspectionStatusHistories = new InspectionStatusHistoryEn
+                {
+                    InspectionId = inspection.Id,
+                    FromStatusId = InspectionStatus.PENDING,
+                    ToStatusId = InspectionStatus.AWAITING_PHOTO,
+                    CreatedAt = now,
+                    CreatedBy = username,
+                    CreatedNote = note
+                };
 
                 await uow.SaveChangesAsync(ct);
                 await uow.CommitAsync(ct);
@@ -716,6 +718,8 @@ namespace RahilCore.Application.Features.Mobile.Inspections
                 };
             }
 
+            var now = DateTime.UtcNow;
+
             // =========================================================
             // 8. Prepare Response
             // =========================================================
@@ -843,8 +847,6 @@ namespace RahilCore.Application.Features.Mobile.Inspections
                 // -----------------------------------------------------
                 // 9.3 Prepare Object Storage
                 // -----------------------------------------------------
-
-                var now = DateTime.UtcNow;
 
                 var objectKey = $"inspections/{id}/{now:yyyy/MM}/{submissionFile.Id}_{Guid.NewGuid():N}.webp";
 
@@ -1137,6 +1139,18 @@ namespace RahilCore.Application.Features.Mobile.Inspections
             if (allUploaded)
             {
                 inspection.StatusId = InspectionStatus.SUBMITED;
+
+                var inspectionStatusHistories = new InspectionStatusHistoryEn
+                {
+                    InspectionId = inspection.Id,
+                    FromStatusId = InspectionStatus.AWAITING_PHOTO,
+                    ToStatusId = InspectionStatus.SUBMITED,
+                    CreatedAt = now,
+                    CreatedBy = username,
+                    CreatedNote = "submited"
+                };
+
+                inspectionRepo.AddHistory(inspectionStatusHistories);
             }
             else
             {

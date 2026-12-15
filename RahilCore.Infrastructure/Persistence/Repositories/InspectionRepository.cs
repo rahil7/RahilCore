@@ -32,6 +32,11 @@ namespace RahilCore.Infrastructure.Persistence.Repositories
             context.InspectionStatusHistories.AddRange(inspectionStatusHistories);
         }
 
+        public void AddHistory(InspectionStatusHistoryEn inspectionStatusHistories)
+        {
+            context.InspectionStatusHistories.Add(inspectionStatusHistories);
+        }
+
         public void Delete(InspectionEn inspection)
         {
             context.Inspections.Remove(inspection);
@@ -308,15 +313,17 @@ namespace RahilCore.Infrastructure.Persistence.Repositories
 
             return await context.MasterInspectionFormItems
                 .AsNoTracking()
-                .Where(x => x.FormId == formId)
+                .Where(x => x.FormId == formId && x.IsActive)
                 .Include(x => x.Group)
                 .Include(x => x.Section)
                 .Include(x => x.Subsection)
                 .Include(x => x.Item)
-                    .OrderBy(x => x.GroupSortNo)
-                    .ThenBy(x => x.SectionSortNo)
-                    .ThenBy(x => x.SubsectionSortNo)
-                    .ThenBy(x => x.ItemSortNo)
+                .Include(x => x.Results.Where(r => r.InspectionId == id))
+                    .ThenInclude(r => r.Files.OrderBy(f => f.SortNo))
+                .OrderBy(x => x.GroupSortNo)
+                .ThenBy(x => x.SectionSortNo)
+                .ThenBy(x => x.SubsectionSortNo)
+                .ThenBy(x => x.ItemSortNo)
                 .ToListAsync(ct);
         }
 
@@ -348,7 +355,7 @@ namespace RahilCore.Infrastructure.Persistence.Repositories
             return await context.Inspections
                 .AsNoTracking()
                 .Where(i =>
-                    InspectionStatus.allowedInspectionStatuses.Contains(i.StatusId) &&
+                    i.StatusId == InspectionStatus.PENDING &&
                     assignedOrders.Any(a => a.OrderId == i.OrderItem!.OrderId))
                 .Select(i => new MobileInspectionListDto
                 {
@@ -511,6 +518,95 @@ namespace RahilCore.Infrastructure.Persistence.Repositories
                 .Where(x => x.InspectionId == inspectionId)
                 .OrderBy(x => x.Id)
                 .ToListAsync(ct);
+        }
+
+        public async Task<IReadOnlyList<InspectionResultFileEn>> GetResultFiles(long id, long resultId, CancellationToken ct = default)
+        {
+            return await context.InspectionResultFiles
+                .AsNoTracking()
+                .Where(x =>
+                    x.Result != null &&
+                    x.Result.InspectionId == id &&
+                    x.Result.Id == resultId)
+                .OrderBy(x => x.SortNo)
+                .ToListAsync(ct);
+        }
+
+        public async Task<IReadOnlyList<InspectionDamageResultEn>> GetDamageResults(long id, CancellationToken ct = default)
+        {
+            return await context.InspectionDamageResults
+                .AsNoTracking()
+                .Where(x => x.InspectionId == id)
+                .Include(x => x.FormItem)
+                    .ThenInclude(x => x!.Item)
+                        .ThenInclude(x => x!.DamageArea)
+                .Include(x => x.NoteName)
+                .Include(x => x.Files)
+                .ToListAsync(ct);
+        }
+
+        public async Task<InspectionEn?> GetInspectionById(long id, CancellationToken ct = default)
+        {
+            return await context.Inspections.FirstOrDefaultAsync(x => x.Id == id, ct);
+        }
+
+        public async Task<InspectionScoringEn> CreateScoringAsync(long inspectionId, string username, CancellationToken ct = default)
+        {
+            var now = DateTime.UtcNow;
+
+            var scoring = await context.InspectionScorings
+                .FromSqlInterpolated($"""
+                    INSERT INTO inspection_scorings
+                    (
+                        inspection_id,
+                        scoring_no,
+                        status_id,
+                        created_at,
+                        created_by
+                    )
+                    SELECT
+                        {inspectionId},
+                        COALESCE(MAX(scoring_no), 0) + 1,
+                        {InspectionStatus.UNDER_SCORING},
+                        {now},
+                        {username}
+                    FROM inspection_scorings
+                    WHERE inspection_id = {inspectionId}
+                    RETURNING *
+                """)
+                .SingleAsync(ct);
+
+            return scoring;
+        }
+
+        public async Task<InspectionScoringEn?> GetActiveScoringAsync(long inspectionId, CancellationToken ct = default)
+        {
+            return await context.InspectionScorings
+                .Where(x =>
+                    x.InspectionId == inspectionId &&
+                    x.StatusId == InspectionStatus.UNDER_SCORING)
+                .FirstOrDefaultAsync(ct);
+        }
+
+        public async Task<InspectionScoringEn?> GetPendingApprovalScoringAsync(long inspectionId, CancellationToken ct = default)
+        {
+            return await context.InspectionScorings
+                .Where(x =>
+                    x.InspectionId == inspectionId &&
+                    x.StatusId == InspectionStatus.AWAITING_APPROVAL)
+                .FirstOrDefaultAsync(ct);
+        }
+
+        public async Task<InspectionEn?> GetInspectionForUpdateAsync(long id, CancellationToken ct = default)
+        {
+            return await context.Inspections
+                .FromSqlInterpolated($"""
+                    SELECT *
+                    FROM inspections
+                    WHERE id = {id}
+                    FOR UPDATE
+                """)
+                .FirstOrDefaultAsync(ct);
         }
     }
 }

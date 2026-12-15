@@ -21,6 +21,8 @@ namespace RahilCore.Application.Features.Inspections
         Task<(IReadOnlyList<InspectionListDto> items, int totalItems)> GetPagedAsync(InspectionListQuery query, CancellationToken ct = default);
         Task<InspectionEn?> GetDetail(long id, CancellationToken ct = default);
         Task<InspectionEn?> GetScoring(long id, CancellationToken ct = default);
+        Task<InspectionEn?> GetInspectionById(long id, CancellationToken ct = default);
+        void AddHistory(InspectionStatusHistoryEn inspectionStatusHistories);
         void AddHistoryRange(List<InspectionStatusHistoryEn> inspectionStatusHistories);
         Task<IReadOnlyList<MasterInspectionFormItemEn>> GetItemScoring(long id, CancellationToken ct = default);
         Task<IReadOnlyList<MasterInspectionFormItemEn>> GetMobileInspectionForm(CancellationToken ct = default);
@@ -36,6 +38,12 @@ namespace RahilCore.Application.Features.Inspections
         Task<List<InspectionSubmissionFileEn>> GetSubmissionFilesAsync(long id, List<long> serverFileIds, CancellationToken ct = default);
         Task<List<InspectionResultFileEn>> GetResultFilesByLocalFileIdsAsync(List<Guid> localFileIds, CancellationToken ct);
         Task<List<InspectionDamageResultFileEn>> GetDamageResultFilesByLocalFileIdsAsync(List<Guid> localFileIds, CancellationToken ct);
-        Task<List<InspectionSubmissionFileEn>>      GetSubmissionFilesByInspectionIdAsync(long inspectionId, CancellationToken ct = default);
+        Task<List<InspectionSubmissionFileEn>> GetSubmissionFilesByInspectionIdAsync(long inspectionId, CancellationToken ct = default);
+        Task<IReadOnlyList<InspectionResultFileEn>> GetResultFiles(long id, long itemId, CancellationToken ct = default);
+        Task<IReadOnlyList<InspectionDamageResultEn>> GetDamageResults(long id, CancellationToken ct = default);
+        Task<InspectionScoringEn> CreateScoringAsync(long inspectionId,string username,CancellationToken ct = default);
+        Task<InspectionScoringEn?> GetActiveScoringAsync(long inspectionId, CancellationToken ct = default);
+        Task<InspectionScoringEn?> GetPendingApprovalScoringAsync(long inspectionId, CancellationToken ct = default);
+        Task<InspectionEn?> GetInspectionForUpdateAsync(long id, CancellationToken ct = default);
     }
 }

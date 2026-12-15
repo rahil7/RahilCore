@@ -1,9 +1,24 @@
+
 import { useState } from "react";
-import type { InspectionScoringResponse } from "../../../../types/inspection";
+import { RefreshCw } from "lucide-react";
+
+import type {
+    InspectionScoringDamage,
+    InspectionScoringResult,
+} from "../../../../types/inspection";
+
+import { Button } from "../../../../components/ui/button";
+
+import { inspectionService } from "../../../../services/inspection-service";
 import InspectionPointsTab from "./InspectionPointsTab";
+import InspectionScoringDamageList from "./InspectionScoringDamageList";
 
 interface InspectionScoringWorkspaceProps {
-    scoring: InspectionScoringResponse;
+    inspectionId: number;
+    scoringResults: InspectionScoringResult | null;
+    loading: boolean;
+    error: string | null;
+    onRefresh: () => Promise<void>;
 }
 
 type WorkspaceTab = {
@@ -24,9 +39,13 @@ const groupTabLabels: Record<string, string> = {
 };
 
 export default function InspectionScoringWorkspace({
-    scoring,
+    inspectionId,
+    scoringResults,
+    loading,
+    error,
+    onRefresh,
 }: InspectionScoringWorkspaceProps) {
-    const groups = scoring.inspectionGroup ?? [];
+    const groups = scoringResults?.inspectionGroup ?? [];
 
     const workspaceTabs: WorkspaceTab[] = [
         ...groups.map((group) => ({
@@ -41,46 +60,236 @@ export default function InspectionScoringWorkspace({
         },
     ];
 
-    const [activeTab, setActiveTab] = useState<WorkspaceTab["id"]>(
-        workspaceTabs[0]?.id ?? "damage-list"
+    const [activeTab, setActiveTab] = useState<
+        WorkspaceTab["id"] | null
+    >(null);
+
+    const selectedTab =
+        activeTab &&
+            workspaceTabs.some((tab) => tab.id === activeTab)
+            ? activeTab
+            : workspaceTabs[0]?.id ?? "damage-list";
+
+    const activeGroup = groups.find(
+        (group) => group.id === selectedTab
     );
 
-    const activeGroup = groups.find((group) => group.id === activeTab);
+    // Damage List State
+    const [damages, setDamages] = useState<InspectionScoringDamage[]>([]);
+    const [damageLoading, setDamageLoading] = useState(false);
+    const [damageError, setDamageError] = useState<string | null>(null);
+    const [damageLoaded, setDamageLoaded] = useState(false);
+
+    // Fetch Damage List
+    const fetchScoringDamages = async () => {
+        try {
+            setDamageLoading(true);
+            setDamageError(null);
+
+            const response =
+                await inspectionService.getScoringDamages(inspectionId);
+
+            if (!response.success || !response.data) {
+                throw new Error(
+                    response.message || "Failed to load damage list."
+                );
+            }
+
+            setDamages(response.data);
+            setDamageLoaded(true);
+        } catch (err) {
+            console.error("Failed to fetch scoring damages:", err);
+
+            setDamageError(
+                err instanceof Error
+                    ? err.message
+                    : "Failed to load damage list."
+            );
+        } finally {
+            setDamageLoading(false);
+        }
+    };
+
+    // Tab Change
+    const handleTabChange = (tabId: WorkspaceTab["id"]) => {
+        setActiveTab(tabId);
+
+        if (tabId === "damage-list" && !damageLoaded) {
+            void fetchScoringDamages();
+        }
+    };
 
     return (
-        <div className="rounded-xl border bg-card p-5 mt-4 space-y-5">
-            {/* Tabs */}
-            <div className="flex flex-wrap items-center gap-1 border-b pb-3">
-                {workspaceTabs.map((tab) => (
-                    <button
-                        key={tab.id}
-                        type="button"
-                        onClick={() => setActiveTab(tab.id)}
-                        className={`rounded-md px-3 py-2 text-sm font-medium transition-colors ${activeTab === tab.id
+        <div className="mt-4 space-y-5 rounded-xl border bg-card p-5">
+            {/* Header / Tabs */}
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b pb-3">
+                <div className="flex flex-wrap items-center gap-1">
+                    {workspaceTabs.map((tab) => (
+                        <button
+                            key={tab.id}
+                            type="button"
+                            onClick={() => handleTabChange(tab.id)}
+                            className={`rounded-md px-3 py-2 text-sm font-medium transition-colors ${selectedTab === tab.id
                                 ? "bg-primary text-primary-foreground"
                                 : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                                }`}
+                        >
+                            {tab.label}
+                        </button>
+                    ))}
+                </div>
+
+                {/* Refresh Scoring Results */}
+                <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => void onRefresh()}
+                    disabled={loading}
+                >
+                    <RefreshCw
+                        className={`mr-2 h-3.5 w-3.5 ${loading ? "animate-spin" : ""
                             }`}
-                    >
-                        {tab.label}
-                    </button>
-                ))}
+                    />
+                    Refresh
+                </Button>
             </div>
+
+            {/* Loading */}
+            {loading && !scoringResults && (
+                <div className="py-10 text-center text-sm text-muted-foreground">
+                    Loading inspection scoring results...
+                </div>
+            )}
+
+            {/* Error */}
+            {error && (
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-red-200 bg-red-50 p-3">
+                    <p className="text-sm text-red-700">
+                        {error}
+                    </p>
+
+                    <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => void onRefresh()}
+                        disabled={loading}
+                    >
+                        Try Again
+                    </Button>
+                </div>
+            )}
 
             {/* Tab Content */}
-            <div>
-                {activeGroup && (
-                    <InspectionPointsTab
-                        key={activeGroup.id}
-                        group={activeGroup}
-                    />
-                )}
+            {scoringResults && (
+                <div>
+                    {/* Inspection Points */}
+                    {selectedTab !== "damage-list" && activeGroup && (
+                        <InspectionPointsTab
+                            key={activeGroup.id}
+                            inspectionId={inspectionId}
+                            group={activeGroup}
+                        />
+                    )}
 
-                {activeTab === "damage-list" && (
-                    <div>
-                        {/* Damage List content */}
-                    </div>
-                )}
-            </div>
+                    {/* Damage List */}
+                    {selectedTab === "damage-list" && (
+                        <div className="space-y-3">
+                            {/* Damage List Header */}
+                            <div className="flex items-center justify-between gap-3">
+                                <div>
+                                    <p className="text-sm font-medium">
+                                        Damage List
+                                    </p>
+
+                                    <p className="text-xs text-muted-foreground">
+                                        {damageLoaded
+                                            ? `${damages.length} recorded damages`
+                                            : "Recorded damages"}
+                                    </p>
+                                </div>
+
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() =>
+                                        void fetchScoringDamages()
+                                    }
+                                    disabled={damageLoading}
+                                >
+                                    <RefreshCw
+                                        className={`mr-2 h-3.5 w-3.5 ${damageLoading
+                                            ? "animate-spin"
+                                            : ""
+                                            }`}
+                                    />
+                                    Refresh Damages
+                                </Button>
+                            </div>
+
+                            {/* Loading */}
+                            {damageLoading && (
+                                <div className="py-10 text-center text-sm text-muted-foreground">
+                                    Loading damage list...
+                                </div>
+                            )}
+
+                            {/* Error */}
+                            {damageError && (
+                                <div className="rounded-lg border border-red-200 bg-red-50 p-4">
+                                    <p className="text-sm text-red-700">
+                                        {damageError}
+                                    </p>
+
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        size="sm"
+                                        className="mt-3"
+                                        onClick={() =>
+                                            void fetchScoringDamages()
+                                        }
+                                        disabled={damageLoading}
+                                    >
+                                        Try Again
+                                    </Button>
+                                </div>
+                            )}
+
+                            {/* Data */}
+                            {!damageLoading &&
+                                !damageError &&
+                                damageLoaded && (
+                                    <InspectionScoringDamageList
+                                        damages={damages}
+                                        onEdit={(damage) => {
+                                            // Open edit dialog
+                                            console.log("Edit damage:", damage);
+                                        }}
+                                    />
+                                )}
+
+                            {/* Initial State */}
+                            {!damageLoading &&
+                                !damageLoaded &&
+                                !damageError && (
+                                    <div className="py-10 text-center text-sm text-muted-foreground">
+                                        Select Damage List to load data.
+                                    </div>
+                                )}
+                        </div>
+                    )}
+                </div>
+            )}
+
+            {/* Initial Empty State */}
+            {!loading && !error && !scoringResults && (
+                <div className="py-10 text-center text-sm text-muted-foreground">
+                    No scoring results available.
+                </div>
+            )}
         </div>
     );
 }

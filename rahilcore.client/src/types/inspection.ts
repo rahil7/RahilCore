@@ -6,6 +6,7 @@ import type {
 import type { UserLookupDto } from "./user";
 import type { Assignment, Customer, Vehicle } from "./base";
 import type { Activity } from "./activity";
+import type { FileAccess } from "./file";
 
 export interface InspectionListItem {
     id: number;
@@ -103,7 +104,6 @@ export interface InspectionScoringOption {
     sortNo: number;
 }
 
-
 export interface InspectionScoringItem {
     id: number;
     name: string;
@@ -118,9 +118,16 @@ export interface InspectionScoringItem {
     isRequiredPhoto: boolean;
     value: string | null;
     note: string | null;
-    photos: unknown[] | null;
+    photos: InspectionScoringPhoto[] | null;
+    resultId: number | null;
 }
 
+export interface InspectionScoringPhoto {
+    id: number;
+    fileName: string;
+    contentType: string | null;
+    fileSize: number;
+}
 
 export interface InspectionScoringSubsection {
     id: number;
@@ -139,7 +146,6 @@ export interface InspectionScoringSection {
     subsections: InspectionScoringSubsection[];
 }
 
-
 export interface InspectionScoringGroup {
     id: number;
     name: string;
@@ -147,7 +153,6 @@ export interface InspectionScoringGroup {
     sortNo: number;
     sections: InspectionScoringSection[];
 }
-
 
 export interface InspectionScoringVehicle {
     vehicleId: number;
@@ -171,7 +176,6 @@ export interface InspectionScoringVehicle {
     firstOwnership: boolean | null;
 }
 
-
 export interface InspectionScoringResponse {
     inspectionId: number;
     inspectionNo: string;
@@ -192,5 +196,22 @@ export interface InspectionScoringResponse {
     approvedBy: string | null;
     approvedNote: string | null;
     vehicle: InspectionScoringVehicle;
+}
+
+export interface InspectionScoringResult {
     inspectionGroup: InspectionScoringGroup[];
+}
+
+export interface InspectionScoringDamage {
+    id: number;
+    inspectionId: number;
+    formItemId: number;
+    formItemName: string | null;
+    sourceType: string;
+    damageAreaId: number | null;
+    damageAreaName: number | null;
+    noteId: number;
+    noteName: string | null;
+    note: string | null;
+    photos: FileAccess[] | null;
 }
