@@ -19,6 +19,7 @@ interface InspectionScoringWorkspaceProps {
     loading: boolean;
     error: string | null;
     onRefresh: () => Promise<void>;
+    readOnly: boolean;
 }
 
 type WorkspaceTab = {
@@ -44,6 +45,7 @@ export default function InspectionScoringWorkspace({
     loading,
     error,
     onRefresh,
+    readOnly
 }: InspectionScoringWorkspaceProps) {
     const groups = scoringResults?.inspectionGroup ?? [];
 
@@ -190,6 +192,7 @@ export default function InspectionScoringWorkspace({
                             key={activeGroup.id}
                             inspectionId={inspectionId}
                             group={activeGroup}
+                            readOnly={readOnly}
                         />
                     )}
 
@@ -264,8 +267,8 @@ export default function InspectionScoringWorkspace({
                                 damageLoaded && (
                                     <InspectionScoringDamageList
                                         damages={damages}
+                                        readOnly={readOnly}
                                         onEdit={(damage) => {
-                                            // Open edit dialog
                                             console.log("Edit damage:", damage);
                                         }}
                                     />

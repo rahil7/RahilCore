@@ -149,8 +149,9 @@ namespace RahilCore.Application.Features.Inspections
                 return null;
             }
 
-            BaseAssignmentDto? assignment = await orderRepo.GetOrderAssignment(inspection.OrderItem.OrderId, ct);
-            IReadOnlyList<BaseActivityDto> activities = await activityRepo.GetByOrderIdAsync(inspection.OrderItem.OrderId, ct);
+            var assignment = await orderRepo.GetOrderAssignment(inspection.OrderItem.OrderId, ct);
+
+            var histories = await inspectionRepo.GetHistories(inspection.Id, ct);
 
             var customer = inspection.OrderItem.Order.Customer;
             var inspectionCustomer = new BaseCustomerDto
@@ -222,16 +223,27 @@ namespace RahilCore.Application.Features.Inspections
                 InspectionFormId = inspection.OrderItem.InspectionFormId,
                 InspectionFormName = inspection.OrderItem.InspectionForm.Name,
                 ScheduleAt = inspection.OrderItem.Order.ScheduleAt,
-                CreatedAt = inspection.OrderItem.Order.CreatedAt,
-                CreatedBy = inspection.OrderItem.Order.CreatedBy,
-                CreatedNote = inspection.OrderItem.Order.CreatedNote,
-                LastActivityAt = inspection.OrderItem.Order.UpdatedAt ?? inspection.OrderItem.Order.CreatedAt,
-                LastActivityBy = inspection.OrderItem.Order.UpdatedBy ?? inspection.OrderItem.Order.CreatedBy ?? string.Empty,
-                LastActivityNote = inspection.OrderItem.Order.UpdatedNote ?? inspection.OrderItem.Order.CreatedNote,
+                SubmittedAt = inspection.SubmittedAt,
+                CreatedAt = inspection.CreatedAt,
+                CreatedBy = inspection.CreatedBy,
+                CreatedNote = inspection.CreatedNote,
+                LastActivityAt = inspection.UpdatedAt ?? inspection.CreatedAt,
+                LastActivityBy = inspection.UpdatedBy ?? inspection.CreatedBy ?? string.Empty,
+                LastActivityNote = inspection.UpdatedNote ?? inspection.CreatedNote,
                 Assignment = assignment,
-                Activities = activities,
+                Histories = histories,
                 Customer = inspectionCustomer,
-                Vehicle = inspectionVehicle
+                Vehicle = inspectionVehicle,
+                Score = new InspectionScoreDto
+                {
+                     CurrentGrade = inspection.CurrentGrade,
+                     ScoredAt = inspection.ScoredAt,
+                     ScoredBy = inspection.ScoredBy,
+                     ScoredNote = inspection.ScoredNote,
+                     ApprovedBy = inspection.ApprovedBy,
+                     ApprovedAt = inspection.ApprovedAt,
+                     ApprovalNote = inspection.ApprovalNote
+                }
             };
         }
 
@@ -287,6 +299,14 @@ namespace RahilCore.Application.Features.Inspections
                 OrderNo = inspection.OrderItem.Order.OrderNo,
                 StatusId = inspection.StatusId,
                 StatusName = inspection.Status?.ParamName ?? string.Empty,
+                ScoredAt = inspection.ScoredAt,
+                ScoredBy = inspection.ScoredBy,
+                ScoredNote = inspection.ScoredNote,
+                CurrentScore = inspection.CurrentScore,
+                CurrentGrade = inspection.CurrentGrade,
+                ApprovedAt = inspection.ApprovedAt,
+                ApprovedBy = inspection.ApprovedBy,
+                ApprovalNote = inspection.ApprovalNote,
                 Vehicle = inspectionVehicle
             };
         }
@@ -505,6 +525,9 @@ namespace RahilCore.Application.Features.Inspections
 
                 // Update inspection status
                 inspection.StatusId = InspectionStatus.UNDER_SCORING;
+                inspection.UpdatedAt = now;
+                inspection.UpdatedBy = username;
+                inspection.UpdatedNote = "start scoring";
 
                 // Insert status history
                 inspectionRepo.AddHistory(new InspectionStatusHistoryEn
@@ -544,9 +567,7 @@ namespace RahilCore.Application.Features.Inspections
                 // Validate inspection status
                 if (!InspectionStatus.AllowedSubmitScoring.Contains(inspection.StatusId))
                 {
-                    throw new BusinessException(
-                        409,
-                        "Inspection status sudah tidak bisa submit scoring.");
+                    throw new BusinessException(409, "Inspection status sudah tidak bisa submit scoring.");
                 }
 
                 // Get active scoring round
@@ -559,20 +580,24 @@ namespace RahilCore.Application.Features.Inspections
 
                 var fromStatusId = inspection.StatusId;
                 var now = DateTime.UtcNow;
+                var note = request.Note.Trim();
 
                 // Update scoring round
                 scoring.StatusId = InspectionStatus.AWAITING_APPROVAL;
                 scoring.Grade = request.Grade;
                 scoring.ScoredBy = username;
                 scoring.ScoredAt = now;
-                scoring.ScoredNote = request.Note;
+                scoring.ScoredNote = note;
 
                 // Update inspection snapshot
                 inspection.StatusId = InspectionStatus.AWAITING_APPROVAL;
                 inspection.CurrentGrade = request.Grade;
                 inspection.ScoredBy = username;
                 inspection.ScoredAt = now;
-                inspection.ScoredNote = request.Note;
+                inspection.ScoredNote = note;
+                inspection.UpdatedAt = now;
+                inspection.UpdatedBy = username;
+                inspection.UpdatedNote = note;
 
                 // Insert status history
                 inspectionRepo.AddHistory(new InspectionStatusHistoryEn
@@ -582,7 +607,7 @@ namespace RahilCore.Application.Features.Inspections
                     ToStatusId = InspectionStatus.AWAITING_APPROVAL,
                     CreatedAt = now,
                     CreatedBy = username,
-                    CreatedNote = request.Note
+                    CreatedNote = note
                 });
 
                 await uow.SaveChangesAsync(ct);
@@ -623,29 +648,34 @@ namespace RahilCore.Application.Features.Inspections
                     throw new BusinessException(404, "Scoring tidak ditemukan.");
                 }
 
+                var fromStatusId = inspection.StatusId;
                 var now = DateTime.UtcNow;
+                var note = request.Note.Trim();
 
                 // Update scoring round
                 scoring.StatusId = InspectionStatus.APPROVED;
                 scoring.ApprovedBy = username;
                 scoring.ApprovedAt = now;
-                scoring.ApprovedNote = request.Note;
+                scoring.ApprovalNote = note;
 
                 // Update inspection snapshot
                 inspection.StatusId = InspectionStatus.APPROVED;
                 inspection.ApprovedBy = username;
                 inspection.ApprovedAt = now;
-                inspection.ApprovedNote = request.Note;
+                inspection.ApprovalNote = note;
+                inspection.UpdatedAt = now;
+                inspection.UpdatedBy = username;
+                inspection.UpdatedNote = note;
 
                 // Insert status history
                 inspectionRepo.AddHistory(new InspectionStatusHistoryEn
                 {
                     InspectionId = inspection.Id,
-                    FromStatusId = InspectionStatus.AWAITING_APPROVAL,
+                    FromStatusId = fromStatusId,
                     ToStatusId = InspectionStatus.APPROVED,
                     CreatedAt = now,
                     CreatedBy = username,
-                    CreatedNote = request.Note
+                    CreatedNote = note
                 });
 
                 await uow.SaveChangesAsync(ct);
@@ -658,7 +688,7 @@ namespace RahilCore.Application.Features.Inspections
             }
         }
 
-        public async Task RevisionScoring(long id, InspectionApprovalScoringRequest request, string username, CancellationToken ct = default)
+        public async Task RejectScoring(long id, InspectionApprovalScoringRequest request, string username, CancellationToken ct = default)
         {
             await uow.BeginTransactionAsync(ct);
 
@@ -675,7 +705,7 @@ namespace RahilCore.Application.Features.Inspections
                 // Validate inspection status
                 if (inspection.StatusId != InspectionStatus.AWAITING_APPROVAL)
                 {
-                    throw new BusinessException(409,"Inspection status sudah tidak bisa meminta revisi.");
+                    throw new BusinessException(409,"Inspection status sudah tidak bisa di reject.");
                 }
 
                 // Get scoring waiting for approval
@@ -686,29 +716,34 @@ namespace RahilCore.Application.Features.Inspections
                     throw new BusinessException(404, "Scoring tidak ditemukan.");
                 }
 
+                var fromStatusId = inspection.StatusId;
                 var now = DateTime.UtcNow;
+                var note = request.Note.Trim();
 
                 // Update scoring round
-                scoring.StatusId = InspectionStatus.REVISION_REQUIRED;
+                scoring.StatusId = InspectionStatus.REJECTED;
                 scoring.ApprovedBy = username;
                 scoring.ApprovedAt = now;
-                scoring.ApprovedNote = request.Note;
+                scoring.ApprovalNote = note;
 
                 // Update inspection snapshot
-                inspection.StatusId = InspectionStatus.REVISION_REQUIRED;
+                inspection.StatusId = InspectionStatus.REJECTED;
                 inspection.ApprovedBy = username;
                 inspection.ApprovedAt = now;
-                inspection.ApprovedNote = request.Note;
+                inspection.ApprovalNote = note;
+                inspection.UpdatedAt = now;
+                inspection.UpdatedBy = username;
+                inspection.UpdatedNote = note;
 
                 // Insert status history
                 inspectionRepo.AddHistory(new InspectionStatusHistoryEn
                 {
                     InspectionId = inspection.Id,
-                    FromStatusId = InspectionStatus.AWAITING_APPROVAL,
-                    ToStatusId = InspectionStatus.REVISION_REQUIRED,
+                    FromStatusId = fromStatusId,
+                    ToStatusId = InspectionStatus.REJECTED,
                     CreatedAt = now,
                     CreatedBy = username,
-                    CreatedNote = request.Note
+                    CreatedNote = note
                 });
 
                 await uow.SaveChangesAsync(ct);

@@ -19,9 +19,7 @@ namespace RahilCore.Infrastructure.Persistence.Repositories
         {
             return await context.MasterParameters
                 .AsNoTracking()
-                .FirstOrDefaultAsync(
-                    x => x.Id == id && x.ParamType == paramType,
-                    ct);
+                .FirstOrDefaultAsync(x => x.Id == id && x.ParamType == paramType,ct);
         }
 
         public async Task<IReadOnlyList<FilterOptionDto>> GetFilterOptionsAsync(string paramType, CancellationToken ct = default)

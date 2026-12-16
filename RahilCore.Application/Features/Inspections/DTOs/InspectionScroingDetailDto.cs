@@ -27,7 +27,7 @@ namespace RahilCore.Application.Features.Inspections.DTOs
 
         public DateTime? ApprovedAt { get; set; }
         public string? ApprovedBy { get; set; }
-        public string? ApprovedNote { get; set; }
+        public string? ApprovalNote { get; set; }
 
         public BaseVehicleDto? Vehicle { get; set; }
     }

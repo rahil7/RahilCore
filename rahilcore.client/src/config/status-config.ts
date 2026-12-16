@@ -1,3 +1,23 @@
+export const InspectionStatus = {
+    PENDING: 7,
+    SUBMITTED: 8,
+    UNDER_SCORING: 9,
+    AWAITING_APPROVAL: 10,
+    REJECTED: 11,
+    APPROVED: 93,
+    AWAITING_PHOTO: 100,
+} as const;
+
+export const inspectionStatusLabel: Record<number, string> = {
+    [InspectionStatus.PENDING]: "Pending",
+    [InspectionStatus.SUBMITTED]: "Submitted",
+    [InspectionStatus.UNDER_SCORING]: "Under Scoring",
+    [InspectionStatus.AWAITING_APPROVAL]: "Awaiting Approval",
+    [InspectionStatus.REJECTED]: "Rejected",
+    [InspectionStatus.APPROVED]: "Approved",
+    [InspectionStatus.AWAITING_PHOTO]: "Awaiting Photo",
+};
+
 export const orderStatusConfig: Record<number, string> = {
     4: "bg-blue-50 text-blue-700 border-blue-200",       // ORDER_CREATED
     5: "bg-amber-50 text-amber-700 border-amber-200",    // AWAITING_ASSIGNMENT
@@ -18,7 +38,7 @@ export const inspectionStatusConfig: Record<number, string> = {
     8: "bg-blue-50 text-blue-700 border-blue-200",           // SUBMITTED
     9: "bg-violet-50 text-violet-700 border-violet-200",     // UNDER_SCORING
     10: "bg-amber-50 text-amber-700 border-amber-200",       // AWAITING_APPROVAL
-    11: "bg-rose-50 text-rose-700 border-rose-200",          // REVISION_REQUIRED
+    11: "bg-rose-50 text-rose-700 border-rose-200",          // REJECTED
     93: "bg-green-50 text-green-700 border-green-200",       // APPROVED
 };
 

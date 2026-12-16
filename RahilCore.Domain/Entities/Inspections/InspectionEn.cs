@@ -3,7 +3,7 @@ using RahilCore.Domain.Entities.Orders;
 
 namespace RahilCore.Domain.Entities.Inspections
 {
-    public sealed class InspectionEn : BaseAuditCreatedEntity
+    public sealed class InspectionEn : BaseMasterEntity
     {
         public long OrderItemId { get; set; }
         public InspectionOrderItemEn? OrderItem { get; set; }
@@ -26,7 +26,7 @@ namespace RahilCore.Domain.Entities.Inspections
 
         public DateTime? ApprovedAt { get; set; }
         public string? ApprovedBy { get; set; }
-        public string? ApprovedNote { get; set; }
+        public string? ApprovalNote { get; set; }
 
         public bool? IsOptimal { get; set; }
         public bool? IsTestDrive { get; set; }
@@ -38,5 +38,8 @@ namespace RahilCore.Domain.Entities.Inspections
         public string? StorageKey { set; get; }
         public string? FileType { set; get; }
         public long? FileSize { set; get; }
+
+        public bool IsMajorAccidentFree { set; get; }
+        public bool IsFloodFree { set; get; }
     }
 }

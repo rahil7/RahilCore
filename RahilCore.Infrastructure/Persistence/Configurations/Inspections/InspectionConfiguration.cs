@@ -4,12 +4,12 @@ using RahilCore.Domain.Entities.Inspections;
 using RahilCore.Infrastructure.Persistence.Configurations.Common;
 namespace RahilCore.Infrastructure.Persistence.Configurations.Inspections
 {
-    public sealed class InspectionConfiguration : BaseAuditCreatedEntityConfiguration<InspectionEn>
+    public sealed class InspectionConfiguration : BaseMasterEntityConfiguration<InspectionEn>
     {
         public override void Configure(EntityTypeBuilder<InspectionEn> builder)
         {
             base.Configure(builder);
-            builder.ToTable("inspections");
+            builder.ToTable("inspections", "public");
 
             builder.Property(x => x.OrderItemId).HasColumnName("order_item_id");
             builder.HasOne(x => x.OrderItem)
@@ -42,7 +42,7 @@ namespace RahilCore.Infrastructure.Persistence.Configurations.Inspections
 
             builder.Property(x => x.ApprovedAt).HasColumnName("approved_at");
             builder.Property(x => x.ApprovedBy).HasColumnName("approved_by");
-            builder.Property(x => x.ApprovedNote).HasColumnName("approval_note");
+            builder.Property(x => x.ApprovalNote).HasColumnName("approval_note");
 
             builder.Property(x => x.IsOptimal).HasColumnName("is_optimal");
             builder.Property(x => x.IsTestDrive).HasColumnName("is_test_drive");
@@ -54,6 +54,14 @@ namespace RahilCore.Infrastructure.Persistence.Configurations.Inspections
             builder.Property(x => x.StorageKey).HasColumnName("storage_key");
             builder.Property(x => x.FileType).HasColumnName("file_type");
             builder.Property(x => x.FileSize).HasColumnName("file_size");
+
+            builder.Property(x => x.IsMajorAccidentFree).HasColumnName("is_major_accident_free").HasDefaultValue(true);
+            builder.Property(x => x.IsFloodFree).HasColumnName("is_flood_free").HasDefaultValue(true);
+
+            builder.Property(x => x.FileName).HasColumnName("rpt_file_name");
+            builder.Property(x => x.FileName).HasColumnName("rpt_file_size");
+            builder.Property(x => x.FileName).HasColumnName("rpt_storage_key_int");
+            builder.Property(x => x.FileName).HasColumnName("rpt_storage_key_pub");
         }
     }
 }

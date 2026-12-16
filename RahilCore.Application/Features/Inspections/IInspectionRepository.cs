@@ -45,5 +45,6 @@ namespace RahilCore.Application.Features.Inspections
         Task<InspectionScoringEn?> GetActiveScoringAsync(long inspectionId, CancellationToken ct = default);
         Task<InspectionScoringEn?> GetPendingApprovalScoringAsync(long inspectionId, CancellationToken ct = default);
         Task<InspectionEn?> GetInspectionForUpdateAsync(long id, CancellationToken ct = default);
+        Task<IReadOnlyList<InspectionHistoryDto>> GetHistories(long inspectionId, CancellationToken ct=default);
     }
 }

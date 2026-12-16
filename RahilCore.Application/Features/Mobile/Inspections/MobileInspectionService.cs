@@ -301,6 +301,9 @@ namespace RahilCore.Application.Features.Mobile.Inspections
                 inspection.IsTestDrive = request.IsTestDrive;
                 inspection.IsRepaint = request.IsRepaint;
                 inspection.InspectionNote = note;
+                inspection.UpdatedAt = now;
+                inspection.UpdatedBy = username;
+                inspection.UpdatedNote = note;
 
                 // -----------------------------------------------------
                 // 12.3 Insert Inspection Results
@@ -1139,6 +1142,9 @@ namespace RahilCore.Application.Features.Mobile.Inspections
             if (allUploaded)
             {
                 inspection.StatusId = InspectionStatus.SUBMITED;
+                inspection.UpdatedAt = now;
+                inspection.UpdatedBy = username;
+                inspection.UpdatedNote = "submited";
 
                 var inspectionStatusHistories = new InspectionStatusHistoryEn
                 {
@@ -1155,6 +1161,9 @@ namespace RahilCore.Application.Features.Mobile.Inspections
             else
             {
                 inspection.StatusId = InspectionStatus.AWAITING_PHOTO;
+                inspection.UpdatedAt = now;
+                inspection.UpdatedBy = username;
+                inspection.UpdatedNote = "photo not completed";
             }
 
             await uow.SaveChangesAsync(ct);

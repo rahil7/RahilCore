@@ -187,7 +187,7 @@ export default function Header() {
                             {user?.displayName ?? "User"}
                         </p>
                         <p className="max-w-40 truncate text-xs text-muted-foreground">
-                            @{user?.username ?? "user"}
+                            {user?.username ?? "user"}
                         </p>
                     </div>
 

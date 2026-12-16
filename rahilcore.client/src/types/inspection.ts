@@ -5,7 +5,6 @@ import type {
 } from "./common";
 import type { UserLookupDto } from "./user";
 import type { Assignment, Customer, Vehicle } from "./base";
-import type { Activity } from "./activity";
 import type { FileAccess } from "./file";
 
 export interface InspectionListItem {
@@ -68,6 +67,7 @@ export interface InspectionDetailResponse {
     inspectionFormId: number;
     inspectionFormName: string;
     scheduleAt: string;
+    submittedAt: string;
 
     createdAt: string;
     createdBy: string;
@@ -83,7 +83,18 @@ export interface InspectionDetailResponse {
 
     assignment: Assignment | null;
 
-    activities: Activity[];
+    score: InspectionScore | null;
+
+    histories: InspectionHistory[];
+}
+
+export interface InspectionHistory {
+    id: number;
+    fromStatus: string | null;
+    toStatus: string | null;
+    actionBy: string | null;
+    actionAt: string | null;
+    actionNote: string | null;
 }
 
 export interface InspectionVehicle extends Vehicle {
@@ -194,8 +205,18 @@ export interface InspectionScoringResponse {
     scoredNote: string | null;
     approvedAt: string | null;
     approvedBy: string | null;
-    approvedNote: string | null;
+    approvalNote: string | null;
     vehicle: InspectionScoringVehicle;
+}
+
+export interface InspectionScore {
+    currentGrade: string | null;
+    scoredAt: string | null;
+    scoredBy: string | null;
+    scoredNote: string | null;
+    approvedAt: string | null;
+    approvedBy: string | null;
+    approvalNote: string | null;
 }
 
 export interface InspectionScoringResult {
@@ -214,4 +235,13 @@ export interface InspectionScoringDamage {
     noteName: string | null;
     note: string | null;
     photos: FileAccess[] | null;
+}
+
+export interface InspectionSubmitScoringRequest {
+    grade: string;
+    note: string;
+}
+
+export interface InspectionApprovalScoringRequest {
+    note: string;
 }

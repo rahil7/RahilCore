@@ -9,11 +9,11 @@ namespace RahilCore.Domain.Entities.Inspections
         public long StatusId { get; set; }
         public decimal? Score { get; set; }
         public string? Grade { get; set; }
-        public DateTime ScoredAt { get; set; }
+        public DateTime? ScoredAt { get; set; }
         public string? ScoredBy { get; set; }
         public string? ScoredNote  { get; set; }
-        public DateTime ApprovedAt { get; set; }
+        public DateTime? ApprovedAt { get; set; }
         public string? ApprovedBy { get; set; }
-        public string? ApprovedNote { get; set; }
+        public string? ApprovalNote { get; set; }
     }
 }

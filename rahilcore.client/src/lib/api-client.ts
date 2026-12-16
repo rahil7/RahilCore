@@ -79,17 +79,23 @@ export const apiClient = {
         });
     },
 
-    patch<T>(url: string, data: unknown): Promise<T> {
+    patch<T>(url: string, data?: unknown): Promise<T> {
         return request<T>(url, {
             method: "PATCH",
-            body: data instanceof FormData ? data : JSON.stringify(data),
+            ...(data !== undefined && {
+                body: data instanceof FormData
+                    ? data
+                    : JSON.stringify(data),
+            }),
         });
     },
 
-    put<T>(url: string, data: unknown): Promise<T> {
+    put<T>(url: string, data?: unknown): Promise<T> {
         return request<T>(url, {
             method: "PUT",
-            body: JSON.stringify(data),
+            ...(data !== undefined && {
+                body: JSON.stringify(data),
+            }),
         });
     },
 

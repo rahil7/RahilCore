@@ -7,19 +7,19 @@
         public const long SUBMITED = 8;
         public const long UNDER_SCORING = 9;
         public const long AWAITING_APPROVAL = 10;
-        public const long REVISION_REQUIRED = 11;
+        public const long REJECTED = 11;
         public const long APPROVED = 93;
 
         public static readonly long[] AllowedSubmitScoring =
         [
             UNDER_SCORING,
-            REVISION_REQUIRED
+            REJECTED
         ];
 
         public static readonly long[] AllowedStartScoring =
         [
             SUBMITED,
-            REVISION_REQUIRED
+            REJECTED
         ];
     }
 }

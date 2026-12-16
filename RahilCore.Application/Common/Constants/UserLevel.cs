@@ -51,7 +51,14 @@
 
         public static readonly string[] ALLOWED_SCORING =
         [
+            SA,
             LEADER_INSPECTOR,
+            KADIV_INSPECTOR
+        ];
+
+        public static readonly string[] ALLOWED_APPROVAL_SCORING =
+        [
+            SA,
             KADIV_INSPECTOR
         ];
     }

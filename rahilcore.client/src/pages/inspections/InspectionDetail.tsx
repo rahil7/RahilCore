@@ -1,4 +1,6 @@
-import { useEffect, useState } from "react";
+
+import { toast } from "sonner";
+import { useEffect, useRef, useState } from "react";
 import { PageDetailHeader } from "../../components/layout/PageDetailHeader";
 import type { InspectionDetailResponse } from "../../types/inspection";
 import InspectionDetailHeader from "./details/components/InspectionDetailHeader";
@@ -8,18 +10,22 @@ import InspectionCustomerSection from "./details/components/InspectionCustomerSe
 import InspectionInformationSection from "./details/components/InspectionInformationSection";
 import ActivityHistorySection from "../../components/shared/ActivityHistorySection";
 import InspectionVehicleSection from "./details/components/InspectionVehicleSection";
-import InspectionResultSection from "./details/components/InspectionResultSection";
 import InspectionScoringSection from "./details/components/InspectionScoringSection";
+import { useAuth } from "../../contexts/useAuth";
+import { InspectionStatus } from "../../config/status-config";
 
 export default function InspectionDetail() {
-    const title: string = "Inspection Detail";
-    const backTo: string = "/inspections";
+    const title = "Inspection Detail";
+    const backTo = "/inspections";
 
     const { id } = useParams<{ id: string }>();
     const navigate = useNavigate();
-    //const { setShouldRefresh } = useInspectionContext();
 
-    const [inspection, setInspection] = useState<InspectionDetailResponse | null>(null);
+    const { user } = useAuth();
+
+    const [inspection, setInspection] =
+        useState<InspectionDetailResponse | null>(null);
+
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
 
@@ -28,6 +34,11 @@ export default function InspectionDetail() {
         url: string | null;
     } | null>(null);
 
+    // Prevent duplicate scoring requests
+    const scoringRequestRef = useRef(false);
+    const [scoringLoading, setScoringLoading] = useState(false);
+
+    // Fetch inspection detail
     useEffect(() => {
         if (!id) return;
 
@@ -42,8 +53,8 @@ export default function InspectionDetail() {
 
                 setInspection(response.data);
             } catch (err) {
-                console.error("Failed to fetch order detail:", err);
-                setError("Failed to load order detail.");
+                console.error("Failed to fetch inspection detail:", err);
+                setError("Failed to load inspection detail.");
             } finally {
                 setLoading(false);
             }
@@ -52,18 +63,18 @@ export default function InspectionDetail() {
         fetchDetail();
     }, [id]);
 
+    // Fetch vehicle image
     useEffect(() => {
         const vehicleId = inspection?.vehicle?.vehicleId;
 
-        if (!vehicleId) {
-            return;
-        }
+        if (!vehicleId) return;
 
         let cancelled = false;
 
         const fetchVehicleImage = async () => {
             try {
-                const response = await inspectionService.getVehicleImage(vehicleId);
+                const response =
+                    await inspectionService.getVehicleImage(vehicleId);
 
                 if (cancelled) return;
 
@@ -90,25 +101,70 @@ export default function InspectionDetail() {
         };
     }, [inspection?.vehicle?.vehicleId]);
 
+    // Loading state
     if (loading) {
         return (
             <div className="space-y-5">
                 <PageDetailHeader title={title} backTo={backTo} />
-                <p className="text-sm text-muted-foreground">Loading order detail...</p>
+
+                <p className="text-sm text-muted-foreground">
+                    Loading inspection detail...
+                </p>
             </div>
         );
     }
 
+    // Error state
     if (error || !inspection) {
         return (
             <div className="space-y-5">
                 <PageDetailHeader title={title} backTo={backTo} />
+
                 <p className="text-sm text-destructive">
                     {error ?? "Inspection not found."}
                 </p>
             </div>
         );
     }
+
+    // Start / Continue / View Scoring
+    const handleScoringClick = async () => {
+        if (!id || scoringRequestRef.current) return;
+
+        scoringRequestRef.current = true;
+        setScoringLoading(true);
+
+        try {
+            const shouldStartScoring =
+                inspection.statusId === InspectionStatus.SUBMITTED ||
+                inspection.statusId === InspectionStatus.REJECTED;
+
+            if (shouldStartScoring) {
+                const response =
+                    await inspectionService.startScoring(Number(id));
+
+                if (!response.success) {
+                    throw new Error(
+                        response.message || "Failed to start scoring."
+                    );
+                }
+            }
+
+            navigate(`/inspections/${id}/scoring`);
+        } catch (err) {
+            console.error("Failed to open scoring:", err);
+
+            toast.error(
+                err instanceof Error
+                    ? err.message
+                    : "Failed to start scoring."
+            );
+        } finally {
+            scoringRequestRef.current = false;
+            setScoringLoading(false);
+        }
+    };
+
 
     const vehicleId = inspection.vehicle.vehicleId;
 
@@ -150,9 +206,9 @@ export default function InspectionDetail() {
                     scheduleAt={inspection.scheduleAt}
                     inspectorName={inspection.assignment?.inspectorName ?? null}
                     assignedAt={inspection.assignment?.assignedAt ?? null}
-                    contactPerson={inspection.picName }
-                    contactPhone={inspection.picPhone }
-                    submittedAt={null}
+                    contactPerson={inspection.picName}
+                    contactPhone={inspection.picPhone}
+                    submittedAt={inspection.submittedAt}
                 />
             </div>
 
@@ -163,18 +219,19 @@ export default function InspectionDetail() {
                 photoLoading={vehiclePhotoLoading}
             />
 
-            {/* Result & Scoring */}
-            <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-                <InspectionResultSection />
-
-                <InspectionScoringSection
-                    canStartScoring={true}
-                    onStartScoring={() => { navigate(`/inspections/${id}/scoring`) } }
-                />
-            </div>
+            {/* Scoring Summary */}
+            <InspectionScoringSection
+                statusId={inspection.statusId}
+                userLevel={user?.userLevel}
+                score={inspection.score}
+                isLoading={scoringLoading}
+                onScoringClick={handleScoringClick}
+            />
 
             {/* Activity */}
-            <ActivityHistorySection activities={ inspection.activities } />
+            <ActivityHistorySection
+                activities={inspection.histories ?? []}
+            />
         </div>
     );
 }

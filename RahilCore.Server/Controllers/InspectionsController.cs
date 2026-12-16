@@ -224,7 +224,7 @@ namespace RahilCore.Server.Controllers
 
             var userLevel = User.FindFirstValue("userlevel");
 
-            if (userLevel != UserLevelCode.KADIV_INSPECTOR)
+            if (!UserLevelCode.ALLOWED_APPROVAL_SCORING.Contains(userLevel))
             {
                 return Forbid();
             }
@@ -234,8 +234,8 @@ namespace RahilCore.Server.Controllers
             return Ok(ApiResponse.SuccessResponse("Scoring approval successfully."));
         }
 
-        [HttpPut("{id:long}/scoring/revision")]
-        public async Task<ActionResult<ApiResponse>> RevisionScoring([FromRoute] long id, [FromBody] InspectionApprovalScoringRequest request, CancellationToken ct)
+        [HttpPut("{id:long}/scoring/reject")]
+        public async Task<ActionResult<ApiResponse>> RejectScoring([FromRoute] long id, [FromBody] InspectionApprovalScoringRequest request, CancellationToken ct)
         {
             var username = User.FindFirstValue("username");
 
@@ -249,14 +249,14 @@ namespace RahilCore.Server.Controllers
 
             var userLevel = User.FindFirstValue("userlevel");
 
-            if (userLevel != UserLevelCode.KADIV_INSPECTOR)
+            if (!UserLevelCode.ALLOWED_APPROVAL_SCORING.Contains(userLevel))
             {
                 return Forbid();
             }
 
-            await inspectionService.RevisionScoring(id, request, username, ct);
+            await inspectionService.RejectScoring(id, request, username, ct);
 
-            return Ok(ApiResponse.SuccessResponse("Scoring approval successfully."));
+            return Ok(ApiResponse.SuccessResponse("Scoring rejection requested successfully."));
         }
     }
 }

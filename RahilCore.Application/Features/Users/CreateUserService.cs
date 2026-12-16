@@ -10,17 +10,9 @@ namespace RahilCore.Application.Features.Users
         IPasswordHasherService passwordHasher,
         IMasterParameterRepository masterParameterRepo)
     {
-        public async Task<CreateUserResult> ExecuteAsync(
-            string username,
-            string password,
-            long userLevelId,
-            string displayName,
-            CancellationToken ct = default)
+        public async Task<CreateUserResult> ExecuteAsync(string username, string password, long userLevelId, string displayName, CancellationToken ct = default)
         {
-            var userLevel = await masterParameterRepo.GetByIdAsync(
-                userLevelId,
-                MasterParameterTypes.USER_LEVEL,
-                ct);
+            var userLevel = await masterParameterRepo.GetByIdAsync(userLevelId,MasterParameterTypes.USER_LEVEL,ct);
 
             if (userLevel is null)
             {

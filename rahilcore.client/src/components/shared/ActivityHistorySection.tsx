@@ -1,27 +1,30 @@
-import {
-    ClipboardList,
-    CreditCard,
-    UserRound,
-    ClipboardCheck,
-    CircleDot,
-} from "lucide-react";
+
+import { ClipboardCheck, CircleDot } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
-import type { Activity } from "../../types/activity";
 import { formatDateTime } from "../../utils/date-utils";
 
-interface ActivityHistorySectionProps {
-    activities: Activity[];
+export interface InspectionHistory {
+    id: number;
+    fromStatus: string | null;
+    toStatus: string | null;
+    actionBy: string | null;
+    actionAt: string | null;
+    actionNote: string | null;
 }
 
-const activityIcons: Record<string, LucideIcon> = {
-    ORDER: ClipboardList,
-    PAYMENT: CreditCard,
-    ASSIGNMENT: UserRound,
-    INSPECTION: ClipboardCheck,
+interface ActivityHistorySectionProps {
+    activities?: InspectionHistory[];
+}
+
+const statusIcons: Record<string, LucideIcon> = {
+    APPROVED: ClipboardCheck,
+    REJECTED: ClipboardCheck,
+    UNDER_SCORING: ClipboardCheck,
+    AWAITING_APPROVAL: ClipboardCheck,
 };
 
 export default function ActivityHistorySection({
-    activities,
+    activities = [],
 }: ActivityHistorySectionProps) {
     return (
         <section className="rounded-xl border bg-card p-5">
@@ -38,12 +41,13 @@ export default function ActivityHistorySection({
             <div className="max-h-[300px] overflow-y-auto pr-2">
                 {activities.length > 0 ? (
                     <div>
+
                         {activities.map((activity, index) => {
                             const Icon =
-                                activityIcons[activity.type.toUpperCase()] ??
-                                CircleDot;
+                                statusIcons[activity.toStatus ?? ""] ?? CircleDot;
 
                             const isLast = index === activities.length - 1;
+                            const isInitialActivity = !activity.fromStatus;
 
                             return (
                                 <div
@@ -67,17 +71,23 @@ export default function ActivityHistorySection({
                                             }`}
                                     >
                                         <p className="text-sm font-medium">
-                                            {activity.action}
+                                            {isInitialActivity
+                                                ? activity.toStatus ?? "—"
+                                                : `${activity.fromStatus} → ${activity.toStatus ?? "—"}`}
                                         </p>
 
-                                        <p className="mt-1 text-sm text-muted-foreground">
-                                            {activity.description}
-                                        </p>
+                                        {activity.actionNote && (
+                                            <p className="mt-1 text-sm text-muted-foreground">
+                                                {activity.actionNote}
+                                            </p>
+                                        )}
 
                                         <p className="mt-2 text-xs text-muted-foreground">
-                                            {formatDateTime(activity.createdAt)}
+                                            {activity.actionAt
+                                                ? formatDateTime(activity.actionAt)
+                                                : "—"}
                                             {" · "}
-                                            {activity.createdBy}
+                                            {activity.actionBy ?? "Unknown"}
                                         </p>
                                     </div>
                                 </div>

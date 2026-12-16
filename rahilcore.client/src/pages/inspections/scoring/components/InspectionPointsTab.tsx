@@ -25,11 +25,13 @@ import InspectionScoringPhotoList from "./InspectionScoringPhotoList";
 interface InspectionPointsTabProps {
     inspectionId: number;
     group: InspectionScoringGroup;
+    readOnly: boolean;
 }
 
 export default function InspectionPointsTab({
     inspectionId,
     group,
+    readOnly
 }: InspectionPointsTabProps) {
     const [expandedSections, setExpandedSections] = useState<Set<number>>(
         new Set()
@@ -296,17 +298,17 @@ export default function InspectionPointsTab({
                                                                 </div>
 
                                                                 {/* Edit Button */}
-                                                                <Button
-                                                                    type="button"
-                                                                    variant="outline"
-                                                                    size="sm"
-                                                                    onClick={() =>
-                                                                        setEditingItem(item)
-                                                                    }
-                                                                >
-                                                                    <Pencil className="h-3.5 w-3.5" />
-                                                                    Edit
-                                                                </Button>
+                                                                {!readOnly && (
+                                                                    <Button
+                                                                        type="button"
+                                                                        variant="outline"
+                                                                        size="sm"
+                                                                        onClick={() => setEditingItem(item)}
+                                                                    >
+                                                                        <Pencil className="h-3.5 w-3.5" />
+                                                                        Edit
+                                                                    </Button>
+                                                                )}
                                                             </div>
                                                         );
                                                     })}

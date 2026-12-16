@@ -12,6 +12,7 @@ import type { ApiResponse } from "../types/api";
 type AuthResponse = {
     id: string;
     username: string;
+    userLevel: string;
     displayName: string;
 };
 

@@ -1,6 +1,6 @@
 import { apiClient, type ApiResponse } from "../lib/api-client";
 import type { FileAccess } from "../types/file";
-import type { GetInspectionsParams, InspectionDetailResponse, InspectionFilterOptions, InspectionListItem, InspectionScoringDamage, InspectionScoringResponse, InspectionScoringResult } from "../types/inspection";
+import type { GetInspectionsParams, InspectionApprovalScoringRequest, InspectionDetailResponse, InspectionFilterOptions, InspectionListItem, InspectionScoringDamage, InspectionScoringResponse, InspectionScoringResult, InspectionSubmitScoringRequest } from "../types/inspection";
 import type { PagedResponse } from "../types/pagination";
 
 function buildQueryString(params: GetInspectionsParams): string {
@@ -102,6 +102,43 @@ export const inspectionService = {
     getScoringPhotos(id: number, resultId: number) {
         return apiClient.get<ApiResponse<FileAccess[]>>(
             `/api/inspections/${id}/scoring/items/${resultId}/photos`
+        );
+    },
+
+    startScoring(id: number) {
+        return apiClient.put<ApiResponse<void>>(
+            `/api/inspections/${id}/scoring/start`,
+            null,
+        );
+    },
+
+    submitScoring(
+        id: number,
+        data: InspectionSubmitScoringRequest
+    ) {
+        return apiClient.put<ApiResponse<void>>(
+            `/api/inspections/${id}/scoring/submit`,
+            data,
+        );
+    },
+
+    approvalScoring(
+        id: number,
+        data: InspectionApprovalScoringRequest
+    ) {
+        return apiClient.put<ApiResponse<void>>(
+            `/api/inspections/${id}/scoring/approval`,
+            data,
+        );
+    },
+
+    rejectScoring(
+        id: number,
+        data: InspectionApprovalScoringRequest
+    ) {
+        return apiClient.put<ApiResponse<void>>(
+            `/api/inspections/${id}/scoring/reject`,
+            data,
         );
     },
 

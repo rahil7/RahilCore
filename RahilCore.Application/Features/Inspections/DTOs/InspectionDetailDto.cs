@@ -19,6 +19,7 @@ namespace RahilCore.Application.Features.Inspections.DTOs
         public long InspectionFormId { get; set; }
         public string InspectionFormName { get; set; } = string.Empty;
         public DateTime ScheduleAt { get; set; }
+        public DateTimeOffset? SubmittedAt { get; set; }
 
         public DateTime CreatedAt { get; set; }
         public string? CreatedBy { get; set; }
@@ -34,7 +35,32 @@ namespace RahilCore.Application.Features.Inspections.DTOs
 
         public InspectionVehicleDto? Vehicle { get; set; }
 
-        public IReadOnlyList<BaseActivityDto> Activities { get; set; } = [];
+        public InspectionScoreDto? Score { get; set; }
+
+        public IReadOnlyList<InspectionHistoryDto> Histories { get; set; } = [];
+    }
+
+    public sealed class InspectionHistoryDto
+    {
+        public long Id { get; set; }
+        public string? FromStatus { get; set; }
+        public string? ToStatus { get; set; }
+        public string? ActionBy { get; set; }
+        public DateTime? ActionAt { get; set; }
+        public string? ActionNote { get; set; }
+    }
+
+    public sealed class InspectionScoreDto
+    {
+        public string? CurrentGrade { get; set; }
+
+        public DateTime? ScoredAt { get; set; }
+        public string? ScoredBy { get; set; }
+        public string? ScoredNote { get; set; }
+
+        public DateTime? ApprovedAt { get; set; }
+        public string? ApprovedBy { get; set; }
+        public string? ApprovalNote { get; set; }
     }
 
     public sealed class InspectionVehicleDto : BaseVehicleDto

@@ -1,4 +1,5 @@
 ﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 using RahilCore.Application.Common.Constants;
 using RahilCore.Application.Common.DTOs;
 using RahilCore.Application.Common.Helpers;
@@ -554,29 +555,64 @@ namespace RahilCore.Infrastructure.Persistence.Repositories
         {
             var now = DateTime.UtcNow;
 
-            var scoring = await context.InspectionScorings
-                .FromSqlInterpolated($"""
-                    INSERT INTO inspection_scorings
-                    (
-                        inspection_id,
-                        scoring_no,
-                        status_id,
-                        created_at,
-                        created_by
-                    )
-                    SELECT
-                        {inspectionId},
-                        COALESCE(MAX(scoring_no), 0) + 1,
-                        {InspectionStatus.UNDER_SCORING},
-                        {now},
-                        {username}
-                    FROM inspection_scorings
-                    WHERE inspection_id = {inspectionId}
-                    RETURNING *
-                """)
-                .SingleAsync(ct);
+            var connection = context.Database.GetDbConnection();
 
-            return scoring;
+            await using var command = connection.CreateCommand();
+
+            command.Transaction = context.Database
+                .CurrentTransaction!
+                .GetDbTransaction();
+
+            command.CommandText = """
+                INSERT INTO inspection_scoring
+                (
+                    inspection_id,
+                    scoring_no,
+                    status_id,
+                    created_at,
+                    created_by
+                )
+                SELECT
+                    @inspectionId,
+                    COALESCE(MAX(scoring_no), 0) + 1,
+                    @statusId,
+                    @now,
+                    @username
+                FROM inspection_scoring
+                WHERE inspection_id = @inspectionId
+                RETURNING *;
+                """;
+
+            var parameters = new Dictionary<string, object>
+            {
+                ["inspectionId"] = inspectionId,
+                ["statusId"] = InspectionStatus.UNDER_SCORING,
+                ["now"] = now,
+                ["username"] = username
+            };
+
+            foreach (var item in parameters)
+            {
+                var parameter = command.CreateParameter();
+                parameter.ParameterName = item.Key;
+                parameter.Value = item.Value;
+                command.Parameters.Add(parameter);
+            }
+
+            await using var reader = await command.ExecuteReaderAsync(ct);
+
+            if (!await reader.ReadAsync(ct))
+                throw new InvalidOperationException("Failed to create scoring.");
+
+            return new InspectionScoringEn
+            {
+                Id = reader.GetInt64(reader.GetOrdinal("id")),
+                InspectionId = reader.GetInt64(reader.GetOrdinal("inspection_id")),
+                ScoringNo = reader.GetInt32(reader.GetOrdinal("scoring_no")),
+                StatusId = reader.GetInt64(reader.GetOrdinal("status_id")),
+                CreatedAt = reader.GetFieldValue<DateTime>(reader.GetOrdinal("created_at")),
+                CreatedBy = reader.GetString(reader.GetOrdinal("created_by"))
+            };
         }
 
         public async Task<InspectionScoringEn?> GetActiveScoringAsync(long inspectionId, CancellationToken ct = default)
@@ -599,14 +635,47 @@ namespace RahilCore.Infrastructure.Persistence.Repositories
 
         public async Task<InspectionEn?> GetInspectionForUpdateAsync(long id, CancellationToken ct = default)
         {
+            var connection = context.Database.GetDbConnection();
+
+            await using var command = connection.CreateCommand();
+
+            command.Transaction = context.Database
+                .CurrentTransaction!
+                .GetDbTransaction();
+
+            command.CommandText = """ SELECT id FROM inspections WHERE id = @id FOR UPDATE """;
+
+            var parameter = command.CreateParameter();
+            parameter.ParameterName = "id";
+            parameter.Value = id;
+
+            command.Parameters.Add(parameter);
+
+            var result = await command.ExecuteScalarAsync(ct);
+
+            if (result is null)
+                return null;
+
             return await context.Inspections
-                .FromSqlInterpolated($"""
-                    SELECT *
-                    FROM inspections
-                    WHERE id = {id}
-                    FOR UPDATE
-                """)
-                .FirstOrDefaultAsync(ct);
+                .FirstOrDefaultAsync(x => x.Id == id, ct);
+        }
+
+        public async Task<IReadOnlyList<InspectionHistoryDto>> GetHistories(long inspectionId, CancellationToken ct = default)
+        {
+            return await context.InspectionStatusHistories
+                .AsNoTracking()
+                .Where(x => x.InspectionId == inspectionId)
+                .Select(x => new InspectionHistoryDto
+                {
+                    Id = x.Id,
+                    FromStatus = x.FromStatus == null ? null : x.FromStatus.ParamName,
+                    ToStatus = x.ToStatus == null ? null : x.ToStatus.ParamName,
+                    ActionAt = x.CreatedAt,
+                    ActionBy = x.CreatedBy,
+                    ActionNote = x.CreatedNote
+                })
+                .OrderByDescending(x => x.Id)
+                .ToListAsync(ct);
         }
     }
 }

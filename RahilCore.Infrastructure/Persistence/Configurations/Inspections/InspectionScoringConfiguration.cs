@@ -25,7 +25,7 @@ namespace RahilCore.Infrastructure.Persistence.Configurations.Inspections
 
             builder.Property(x => x.ApprovedAt).HasColumnName("approved_at");
             builder.Property(x => x.ApprovedBy).HasColumnName("approved_by");
-            builder.Property(x => x.ApprovedNote).HasColumnName("approved_note");
+            builder.Property(x => x.ApprovalNote).HasColumnName("approval_note");
         }
     }
 }

@@ -10,6 +10,7 @@ import { Button } from "../../../../components/ui/button";
 
 interface InspectionScoringDamageListProps {
     damages: InspectionScoringDamage[];
+    readOnly?: boolean;
     onEdit?: (damage: InspectionScoringDamage) => void;
 }
 
@@ -31,7 +32,8 @@ const sourceTypeConfig: Record<
 
 export default function InspectionScoringDamageList({
     damages,
-    onEdit
+    readOnly = false,
+    onEdit,
 }: InspectionScoringDamageListProps) {
     const [selectedPhoto, setSelectedPhoto] =
         useState<FileAccess | null>(null);
@@ -64,6 +66,7 @@ export default function InspectionScoringDamageList({
                         };
 
                     const photos = damage.photos ?? [];
+
                     const visiblePhotos = photos.slice(
                         0,
                         MAX_VISIBLE_PHOTOS
@@ -97,15 +100,17 @@ export default function InspectionScoringDamageList({
                                 </div>
 
                                 {/* Edit Button */}
-                                <Button
-                                    type="button"
-                                    variant="outline"
-                                    size="sm"
-                                    onClick={() => onEdit?.(damage)}
-                                >
-                                    <Pencil className="h-3.5 w-3.5" />
-                                    Edit
-                                </Button>
+                                {!readOnly && (
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        size="sm"
+                                        onClick={() => onEdit?.(damage)}
+                                    >
+                                        <Pencil className="h-3.5 w-3.5" />
+                                        Edit
+                                    </Button>
+                                )}
                             </div>
 
                             {/* Area */}
