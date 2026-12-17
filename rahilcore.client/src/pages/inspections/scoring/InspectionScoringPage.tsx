@@ -24,6 +24,7 @@ import InspectionScoringWorkspace from "./components/InspectionScoringWorkspace"
 import InspectionOverallAssessment, {
     type ScoringMode,
 } from "./components/InspectionOverallAssessment";
+import InspectionResultInformation from "./components/InspectionResultInformation";
 
 export default function InspectionScoringPage() {
     const navigate = useNavigate();
@@ -324,28 +325,84 @@ export default function InspectionScoringPage() {
             {/* Scoring Information */}
             <InspectionScoringInformation scoring={scoring} />
 
-            {/* Overall Assessment */}
-            <InspectionOverallAssessment
+            {/* Inspection Result Information */}
+            <InspectionResultInformation
                 scoring={scoring}
-                mode={mode}
-                onSubmit={async (request) => {
-                    try {
-                        const response = await inspectionService.submitScoring(
-                            Number(id),
-                            {
-                                grade: request.grade,
-                                note: request.note ?? "",
+                editable={mode === "SCORING"}
+                onSave={async (request) => {
+                    // TODO: Connect update inspection result API
+                    console.log("Inspection Result Information:", request);
+                }}
+            />
+
+            {/* Overall Assessment */}
+            {scoring.statusId !== InspectionStatus.APPROVED && (
+                <InspectionOverallAssessment
+                    scoring={scoring}
+                    mode={mode}
+                    onSubmit={async (request) => {
+                        try {
+                            const response = await inspectionService.submitScoring(
+                                Number(id),
+                                {
+                                    grade: request.grade,
+                                    engineGrade: request.engineGrade,
+                                    interiorGrade: request.interiorGrade,
+                                    exteriorGrade: request.exteriorGrade,
+                                    note: request.note,
+                                    reportNote: request.reportNote,
+                                    isMajorAccidentFree: request.isMajorAccidentFree,
+                                    isFloodFree: request.isFloodFree,
+                                }
+                            );
+
+                            if (!response.success) {
+                                throw new Error(
+                                    response.message || "Failed to submit scoring."
+                                );
                             }
+
+                            toast.success(
+                                response.message || "Scoring submitted successfully."
+                            );
+
+                            const scoringResponse = await inspectionService.getScoring(
+                                Number(id)
+                            );
+
+                            if (!scoringResponse.success || !scoringResponse.data) {
+                                throw new Error(
+                                    scoringResponse.message ||
+                                    "Failed to refresh scoring information."
+                                );
+                            }
+
+                            setScoring(scoringResponse.data);
+                        } catch (err) {
+                            console.error("Failed to submit scoring:", err);
+
+                            toast.error(
+                                err instanceof Error
+                                    ? err.message
+                                    : "Failed to submit scoring."
+                            );
+                        }
+                    }}
+
+                    onApprove={async (note) => {
+                        const response = await inspectionService.approvalScoring(
+                            Number(id),
+                            { note }
                         );
 
                         if (!response.success) {
                             throw new Error(
-                                response.message || "Failed to submit scoring."
+                                response.message || "Failed to approve scoring."
                             );
                         }
 
                         toast.success(
-                            response.message || "Scoring submitted successfully."
+                            response.message || "Scoring approved successfully."
                         );
 
                         const scoringResponse = await inspectionService.getScoring(
@@ -360,67 +417,29 @@ export default function InspectionScoringPage() {
                         }
 
                         setScoring(scoringResponse.data);
-                    } catch (err) {
-                        console.error("Failed to submit scoring:", err);
+                    }}
 
-                        toast.error(
-                            err instanceof Error
-                                ? err.message
-                                : "Failed to submit scoring."
+                    onReject={async (note) => {
+                        const response = await inspectionService.rejectScoring(
+                            Number(id),
+                            { note }
                         );
-                    }
-                }}
 
-                onApprove={async (note) => {
-                    const response = await inspectionService.approvalScoring(
-                        Number(id),
-                        { note }
-                    );
+                        if (!response.success) {
+                            throw new Error(
+                                response.message || "Failed to request rejection."
+                            );
+                        }
 
-                    if (!response.success) {
-                        throw new Error(
-                            response.message || "Failed to approve scoring."
+                        toast.success(
+                            response.message || "Scoring rejection requested successfully."
                         );
-                    }
 
-                    toast.success(
-                        response.message || "Scoring approved successfully."
-                    );
+                        navigate(backTo);
+                    }}
 
-                    const scoringResponse = await inspectionService.getScoring(
-                        Number(id)
-                    );
-
-                    if (!scoringResponse.success || !scoringResponse.data) {
-                        throw new Error(
-                            scoringResponse.message ||
-                            "Failed to refresh scoring information."
-                        );
-                    }
-
-                    setScoring(scoringResponse.data);
-                }}
-
-                onReject={async (note) => {
-                    const response = await inspectionService.rejectScoring(
-                        Number(id),
-                        { note }
-                    );
-
-                    if (!response.success) {
-                        throw new Error(
-                            response.message || "Failed to request rejection."
-                        );
-                    }
-
-                    toast.success(
-                        response.message || "Scoring rejection requested successfully."
-                    );
-
-                    navigate(backTo);
-                }}
-
-            />
+                />
+            )}
 
             {/* Scoring Workspace */}
             <InspectionScoringWorkspace

@@ -5,9 +5,9 @@ using RahilCore.Infrastructure.Persistence.Configurations.Common;
 
 namespace RahilCore.Infrastructure.Persistence.Configurations.MasterData
 {
-    public sealed class MasterTierConfiguration : BaseMasterEntityConfiguration<MasterTierEn>
+    public sealed class MasterTireConfiguration : BaseMasterEntityConfiguration<MasterTireEn>
     {
-        public override void Configure(EntityTypeBuilder<MasterTierEn> builder)
+        public override void Configure(EntityTypeBuilder<MasterTireEn> builder)
         {
             base.Configure(builder);
 

@@ -2,7 +2,7 @@
 
 namespace RahilCore.Domain.Entities.MasterData
 {
-    public sealed class MasterTierEn : BaseMasterEntity
+    public sealed class MasterTireEn : BaseMasterEntity
     {
         public string Name { get; set; } = null!;
     }

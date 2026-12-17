@@ -23,7 +23,6 @@ namespace RahilCore.Application.Features.Inspections
             IOrderRepository orderRepo,
             IUserRepository userRepo,
             IMasterParameterRepository masterParameterRepo,
-            IActivityRepository activityRepo,
             IVehicleRepository vehicleRepo,
             IObjectStorageService objectStorageService,
             IUnitOfWork uow
@@ -299,11 +298,17 @@ namespace RahilCore.Application.Features.Inspections
                 OrderNo = inspection.OrderItem.Order.OrderNo,
                 StatusId = inspection.StatusId,
                 StatusName = inspection.Status?.ParamName ?? string.Empty,
+                IsOptimal = inspection.IsOptimal ?? false,
+                IsRepaint = inspection.IsRepaint ?? false,
+                InspectionNote = inspection.InspectionNote,
                 ScoredAt = inspection.ScoredAt,
                 ScoredBy = inspection.ScoredBy,
                 ScoredNote = inspection.ScoredNote,
                 CurrentScore = inspection.CurrentScore,
                 CurrentGrade = inspection.CurrentGrade,
+                InteriorGrade = inspection.InteriorGrade,
+                ExteriorGrade = inspection.ExteriorGrade,
+                EngineGrade = inspection.EngineGrade,
                 ApprovedAt = inspection.ApprovedAt,
                 ApprovedBy = inspection.ApprovedBy,
                 ApprovalNote = inspection.ApprovalNote,
@@ -585,6 +590,9 @@ namespace RahilCore.Application.Features.Inspections
                 // Update scoring round
                 scoring.StatusId = InspectionStatus.AWAITING_APPROVAL;
                 scoring.Grade = request.Grade;
+                scoring.InteriorGrade = request.InteriorGrade;
+                scoring.ExteriorGrade = request.ExteriorGrade;
+                scoring.EngineGrade = request.EngineGrade;
                 scoring.ScoredBy = username;
                 scoring.ScoredAt = now;
                 scoring.ScoredNote = note;
@@ -592,6 +600,12 @@ namespace RahilCore.Application.Features.Inspections
                 // Update inspection snapshot
                 inspection.StatusId = InspectionStatus.AWAITING_APPROVAL;
                 inspection.CurrentGrade = request.Grade;
+                inspection.InteriorGrade = request.InteriorGrade;
+                inspection.ExteriorGrade = request.ExteriorGrade;
+                inspection.EngineGrade = request.EngineGrade;
+                inspection.RptNote = request.ReportNote;
+                inspection.IsFloodFree = request.IsFloodFree;
+                inspection.IsMajorAccidentFree = request.IsMajorAccidentFree;
                 inspection.ScoredBy = username;
                 inspection.ScoredAt = now;
                 inspection.ScoredNote = note;

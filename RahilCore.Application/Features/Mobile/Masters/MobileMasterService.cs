@@ -146,9 +146,9 @@ namespace RahilCore.Application.Features.Mobile.Inspections
                 .ToList();
         }
 
-        public async Task<IReadOnlyList<MobileMasterTierDto>> GetMasterTiers(CancellationToken ct = default)
+        public async Task<IReadOnlyList<MobileMasterTireDto>> GetMasterTires(CancellationToken ct = default)
         {
-            return await masterParameterRepo.GetMobileMasterTiers(ct);
+            return await masterParameterRepo.GetMobileMasterTires(ct);
         }
     }
 }

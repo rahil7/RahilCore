@@ -35,6 +35,9 @@ namespace RahilCore.Infrastructure.Persistence.Configurations.Inspections
 
             builder.Property(x => x.CurrentScore).HasColumnName("current_score");
             builder.Property(x => x.CurrentGrade).HasColumnName("current_grade");
+            builder.Property(x => x.InteriorGrade).HasColumnName("interior_grade");
+            builder.Property(x => x.ExteriorGrade).HasColumnName("exterior_grade");
+            builder.Property(x => x.EngineGrade).HasColumnName("engine_grade");
 
             builder.Property(x => x.ScoredAt).HasColumnName("scored_at");
             builder.Property(x => x.ScoredBy).HasColumnName("scored_by");
@@ -58,10 +61,11 @@ namespace RahilCore.Infrastructure.Persistence.Configurations.Inspections
             builder.Property(x => x.IsMajorAccidentFree).HasColumnName("is_major_accident_free").HasDefaultValue(true);
             builder.Property(x => x.IsFloodFree).HasColumnName("is_flood_free").HasDefaultValue(true);
 
-            builder.Property(x => x.FileName).HasColumnName("rpt_file_name");
-            builder.Property(x => x.FileName).HasColumnName("rpt_file_size");
-            builder.Property(x => x.FileName).HasColumnName("rpt_storage_key_int");
-            builder.Property(x => x.FileName).HasColumnName("rpt_storage_key_pub");
+            builder.Property(x => x.RptFileName).HasColumnName("rpt_file_name");
+            builder.Property(x => x.RptFileSize).HasColumnName("rpt_file_size");
+            builder.Property(x => x.RptStorageKeyInt).HasColumnName("rpt_storage_key_int");
+            builder.Property(x => x.RptStorageKeyPub).HasColumnName("rpt_storage_key_pub");
+            builder.Property(x => x.RptNote).HasColumnName("rpt_note");
         }
     }
 }

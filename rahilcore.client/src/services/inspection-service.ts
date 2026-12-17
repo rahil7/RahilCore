@@ -1,6 +1,16 @@
 import { apiClient, type ApiResponse } from "../lib/api-client";
 import type { FileAccess } from "../types/file";
-import type { GetInspectionsParams, InspectionApprovalScoringRequest, InspectionDetailResponse, InspectionFilterOptions, InspectionListItem, InspectionScoringDamage, InspectionScoringResponse, InspectionScoringResult, InspectionSubmitScoringRequest } from "../types/inspection";
+import type {
+    GetInspectionsParams,
+    InspectionApprovalScoringRequest,
+    InspectionDetailResponse,
+    InspectionFilterOptions,
+    InspectionListItem,
+    InspectionScoringDamage,
+    InspectionScoringResponse,
+    InspectionScoringResult,
+    InspectionSubmitScoringRequest
+} from "../types/inspection";
 import type { PagedResponse } from "../types/pagination";
 
 function buildQueryString(params: GetInspectionsParams): string {

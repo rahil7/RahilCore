@@ -1,6 +1,7 @@
 ﻿using RahilCore.Application.Common.DTOs;
 using RahilCore.Application.Features.Inspections.DTOs;
 using RahilCore.Application.Features.Inspections.Queries;
+using RahilCore.Application.Features.Inspections.Reports;
 using RahilCore.Application.Features.Mobile.Inspections.DTOs;
 using RahilCore.Application.Features.Mobile.Masters.DTOs;
 using RahilCore.Domain.Entities.Inspections;
@@ -46,5 +47,9 @@ namespace RahilCore.Application.Features.Inspections
         Task<InspectionScoringEn?> GetPendingApprovalScoringAsync(long inspectionId, CancellationToken ct = default);
         Task<InspectionEn?> GetInspectionForUpdateAsync(long id, CancellationToken ct = default);
         Task<IReadOnlyList<InspectionHistoryDto>> GetHistories(long inspectionId, CancellationToken ct=default);
+        Task<InspectionEn?> GetInspectionReport(long inspectionId, CancellationToken ct = default);
+        Task<InspectionReportDocument> GetReportDocuments(long inspectionId, long formId, CancellationToken ct = default);
+        Task<InspectionReportTires> GetReportTires(long inspectionId, long formId, CancellationToken ct = default);
+        Task<InspectionReportPoints> GetReportPoints(long inspectionId, long formId, CancellationToken ct = default);
     }
 }

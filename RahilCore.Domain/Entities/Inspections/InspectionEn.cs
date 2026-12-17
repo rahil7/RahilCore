@@ -19,7 +19,10 @@ namespace RahilCore.Domain.Entities.Inspections
         
         public decimal? CurrentScore { get; set; }
         public string? CurrentGrade { get; set; }
-        
+        public string? InteriorGrade { get; set; }
+        public string? ExteriorGrade { get; set; }
+        public string? EngineGrade { get; set; }
+
         public DateTime? ScoredAt { get; set; }
         public string? ScoredBy { get; set; }
         public string? ScoredNote { get; set; }
@@ -41,5 +44,11 @@ namespace RahilCore.Domain.Entities.Inspections
 
         public bool IsMajorAccidentFree { set; get; }
         public bool IsFloodFree { set; get; }
+        public string? RptNote { set; get; }
+
+        public string? RptFileName { set; get; }
+        public long? RptFileSize { set; get; }
+        public string? RptStorageKeyInt { set; get; }
+        public string? RptStorageKeyPub { set; get; }
     }
 }

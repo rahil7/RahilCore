@@ -53,12 +53,12 @@ namespace RahilCore.Infrastructure.Persistence.Repositories
                 .ToListAsync(ct);
         }
 
-        public async Task<IReadOnlyList<MobileMasterTierDto>> GetMobileMasterTiers(CancellationToken ct = default)
+        public async Task<IReadOnlyList<MobileMasterTireDto>> GetMobileMasterTires(CancellationToken ct = default)
         {
-            return await context.MasterTiers
+            return await context.MasterTires
                 .AsNoTracking()
                 .Where(x => x.IsActive)
-                .Select(x => new MobileMasterTierDto
+                .Select(x => new MobileMasterTireDto
                 {
                     Id = x.Id,
                     Name = x.Name

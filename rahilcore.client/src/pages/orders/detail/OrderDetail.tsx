@@ -22,7 +22,6 @@ import OrderAssignmentDialog from "./dialogs/OrderAssignmentDialog";
 import { useOrderContext } from "../../../contexts/orders/useOrderContext";
 import OrderEditDialog from "./dialogs/OrderEditDialog";
 import OrderCancelDialog from "./dialogs/OrderCancelDialog";
-import ActivityHistorySection from "../../../components/shared/ActivityHistorySection";
 
 export default function OrderDetail() {
     const { id } = useParams<{ id: string }>();
@@ -319,7 +318,7 @@ export default function OrderDetail() {
                 }
             />
 
-            <ActivityHistorySection activities={order.activities} />
+            {/* <ActivityHistorySection activities={order.activities} /> */}
 
         </div>
     );

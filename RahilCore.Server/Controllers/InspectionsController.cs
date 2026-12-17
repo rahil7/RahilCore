@@ -14,7 +14,7 @@ namespace RahilCore.Server.Controllers
     [ApiController]
     [Route("api/[controller]")]
     [Authorize]
-    public class InspectionsController(IInspectionService inspectionService) : ControllerBase
+    public class InspectionsController(IInspectionService inspectionService, IInspectionReportService inspectionReportService) : ControllerBase
     {
         [HttpGet]
         public async Task<ActionResult<PagedResponse<InspectionListDto>>> GetPaged([FromQuery] InspectionListQuery query, CancellationToken ct)
@@ -258,5 +258,17 @@ namespace RahilCore.Server.Controllers
 
             return Ok(ApiResponse.SuccessResponse("Scoring rejection requested successfully."));
         }
+
+        [HttpGet("{id:long}/report/generate")]
+        public async Task<IActionResult> GenerateReport([FromRoute] long id,CancellationToken ct)
+        {
+            var pdf = await inspectionReportService.GenerateAsync(id, ct);
+
+            return File(
+                pdf,
+                "application/pdf",
+                $"inspection-report-{id}.pdf");
+        }
+
     }
 }

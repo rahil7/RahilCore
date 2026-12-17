@@ -18,6 +18,9 @@ namespace RahilCore.Infrastructure.Persistence.Configurations.Inspections
             builder.Property(x => x.StatusId).HasColumnName("status_id");
             builder.Property(x => x.Score).HasColumnName("score");
             builder.Property(x => x.Grade).HasColumnName("grade");
+            builder.Property(x => x.InteriorGrade).HasColumnName("interior_grade");
+            builder.Property(x => x.ExteriorGrade).HasColumnName("exterior_grade");
+            builder.Property(x => x.EngineGrade).HasColumnName("engine_grade");
 
             builder.Property(x => x.ScoredAt).HasColumnName("scored_at");
             builder.Property(x => x.ScoredBy).HasColumnName("scored_by");

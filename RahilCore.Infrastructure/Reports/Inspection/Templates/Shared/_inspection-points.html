@@ -1,0 +1,136 @@
+﻿<section class="report-section">
+
+    <div class="report-header-info">
+        TITIK INSPEKSI
+    </div>
+
+    <div class="section-legend">
+        <strong>Keterangan:</strong>
+        <span>
+            <i class="status-icon status-ok">●</i> OK
+        </span>
+        <span>
+            <i class="status-icon status-attention">▲</i> Perlu Diperhatikan
+        </span>
+        <span>
+            <i class="status-icon status-unavailable">⊘</i> Tidak Tersedia
+        </span>
+    </div>
+
+    <div class="inspection-group">
+
+        <h3>Interior - Fitur</h3>
+
+        <div class="inspection-point-grid">
+            <!--Col 1-->
+            <div class="inspection-point" data-item-id="1">
+                <span class="inspection-point-name">
+                    <span class="document-bullet">•</span>
+                    {{ inspection_points.items[1].name }}
+                </span>
+                <i class="status-icon {{ inspection_points.items[1].status_class }}">
+                    {{ inspection_points.items[1].status_symbol }}
+                </i>
+            </div>
+
+            <div class="inspection-point" data-item-id="2">
+                <span class="inspection-point-name">
+                    <span class="document-bullet">•</span>
+                    {{ inspection_points.items[2].name }}
+                </span>
+                <i class="status-icon {{ inspection_points.items[2].status_class }}">
+                    {{ inspection_points.items[2].status_symbol }}
+                </i>
+            </div>
+
+            <div class="inspection-point" data-item-id="3">
+                <span class="inspection-point-name">
+                    <span class="document-bullet">•</span>
+                    {{ inspection_points.items[3].name }}
+                </span>
+                <i class="status-icon {{ inspection_points.items[3].status_class }}">
+                    {{ inspection_points.items[3].status_symbol }}
+                </i>
+            </div>
+
+            <div class="inspection-point" data-item-id="4">
+                <span class="inspection-point-name">
+                    <span class="document-bullet">•</span>
+                    {{ inspection_points.items[4].name }}
+                </span>
+                <i class="status-icon {{ inspection_points.items[4].status_class }}">
+                    {{ inspection_points.items[4].status_symbol }}
+                </i>
+            </div>
+
+            <div class="inspection-point" data-item-id="5">
+                <span class="inspection-point-name">
+                    <span class="document-bullet">•</span>
+                    {{ inspection_points.items[5].name }}
+                </span>
+                <i class="status-icon {{ inspection_points.items[5].status_class }}">
+                    {{ inspection_points.items[5].status_symbol }}
+                </i>
+            </div>
+
+            <!--Col 2-->
+            <div class="inspection-point" data-item-id="6">
+                <span class="inspection-point-name">
+                    <span class="document-bullet">•</span>
+                    {{ inspection_points.items[6].name }}
+                </span>
+                <i class="status-icon {{ inspection_points.items[6].status_class }}">
+                    {{ inspection_points.items[6].status_symbol }}
+                </i>
+            </div>
+
+            <div class="inspection-point" data-item-id="7">
+                <span class="inspection-point-name">
+                    <span class="document-bullet">•</span>
+                    {{ inspection_points.items[7].name }}
+                </span>
+                <i class="status-icon {{ inspection_points.items[7].status_class }}">
+                    {{ inspection_points.items[7].status_symbol }}
+                </i>
+            </div>
+
+            <div class="inspection-point" data-item-id="8">
+                <span class="inspection-point-name">
+                    <span class="document-bullet">•</span>
+                    {{ inspection_points.items[8].name }}
+                </span>
+                <i class="status-icon {{ inspection_points.items[8].status_class }}">
+                    {{ inspection_points.items[8].status_symbol }}
+                </i>
+            </div>
+
+            <div class="inspection-point" data-item-id="9">
+                <span class="inspection-point-name">
+                    <span class="document-bullet">•</span>
+                    {{ inspection_points.items[9].name }}
+                </span>
+                <i class="status-icon {{ inspection_points.items[9].status_class }}">
+                    {{ inspection_points.items[9].status_symbol }}
+                </i>
+            </div>
+
+            <div class="inspection-point" data-item-id="10">
+                <span class="inspection-point-name">
+                    <span class="document-bullet">•</span>
+                    {{ inspection_points.items[10].name }}
+                </span>
+                <i class="status-icon {{ inspection_points.items[10].status_class }}">
+                    {{ inspection_points.items[10].status_symbol }}
+                </i>
+            </div>
+
+        </div>
+
+        <div class="card-note inspection-note">
+            <strong>Catatan:</strong>
+            <p>{{ inspection_points.notes[1] }}</p>
+        </div>
+
+    </div>
+
+</section>

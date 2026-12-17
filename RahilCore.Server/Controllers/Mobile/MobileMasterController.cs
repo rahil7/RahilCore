@@ -47,7 +47,7 @@ namespace RahilCore.Server.Controllers.Mobile
         }
 
         [HttpGet("tiers")]
-        public async Task<ActionResult<ApiResponse<IReadOnlyList<MobileMasterTierDto>>>> Tiers(CancellationToken ct)
+        public async Task<ActionResult<ApiResponse<IReadOnlyList<MobileMasterTireDto>>>> Tires(CancellationToken ct)
         {
             var userLevel = User.FindFirstValue("userlevel");
 
@@ -56,19 +56,19 @@ namespace RahilCore.Server.Controllers.Mobile
                 return Forbid();
             }
 
-            var data = await masterService.GetMasterTiers(ct);
+            var data = await masterService.GetMasterTires(ct);
 
             if (data.Count <= 0)
             {
                 return NotFound(
-                    new ApiResponse<IReadOnlyList<MobileMasterTierDto>>(
+                    new ApiResponse<IReadOnlyList<MobileMasterTireDto>>(
                         Success: false,
-                        Message: "Master tiers not found.",
+                        Message: "Master tires not found.",
                         Data: null));
             }
 
             return Ok(
-                new ApiResponse<IReadOnlyList<MobileMasterTierDto>>(
+                new ApiResponse<IReadOnlyList<MobileMasterTireDto>>(
                     Success: true,
                     Message: "Success",
                     Data: data));

@@ -1,5 +1,9 @@
-
+import { toast } from "sonner";
 import { useState } from "react";
+import {
+    ChartNoAxesColumnIncreasing,
+    ClipboardCheck,
+} from "lucide-react";
 
 import { Button } from "../../../../components/ui/button";
 import {
@@ -26,7 +30,13 @@ interface InspectionOverallAssessmentProps {
 
 export interface OverallAssessmentRequest {
     grade: string;
-    note: string | null;
+    interiorGrade: string;
+    exteriorGrade: string;
+    engineGrade: string;
+    reportNote: string;
+    isMajorAccidentFree: boolean;
+    isFloodFree: boolean;
+    note: string;
 }
 
 type ApprovalAction = "APPROVE" | "REJECT";
@@ -40,15 +50,36 @@ export default function InspectionOverallAssessment({
     onApprove,
     onReject,
 }: InspectionOverallAssessmentProps) {
+    // Vehicle Scoring
     const [grade, setGrade] = useState(scoring.currentGrade ?? "");
+    const [interiorGrade, setInteriorGrade] = useState(
+        scoring.interiorGrade ?? ""
+    );
+    const [exteriorGrade, setExteriorGrade] = useState(
+        scoring.exteriorGrade ?? ""
+    );
+    const [engineGrade, setEngineGrade] = useState(
+        scoring.engineGrade ?? ""
+    );
+
+    // Additional Assessment
+    const [reportNote, setReportNote] = useState(
+        scoring.reportNote ?? ""
+    );
+    const [isMajorAccidentFree, setIsMajorAccidentFree] = useState(
+        scoring.isMajorAccidentFree ?? true
+    );
+
+    const [isFloodFree, setIsFloodFree] = useState(
+        scoring.isFloodFree ?? true
+    );
     const [note, setNote] = useState(scoring.scoredNote ?? "");
 
     const [submitting, setSubmitting] = useState(false);
-    const [error, setError] = useState<string | null>(null);
 
+    // Approval Dialog
     const [approvalDialogOpen, setApprovalDialogOpen] = useState(false);
-    const [approvalAction, setApprovalAction] =
-        useState<ApprovalAction>("APPROVE");
+    const [approvalAction, setApprovalAction] = useState<ApprovalAction>("APPROVE");
     const [approvalNote, setApprovalNote] = useState("");
 
     const isReadOnly = mode !== "SCORING";
@@ -56,10 +87,10 @@ export default function InspectionOverallAssessment({
     const openApprovalDialog = (action: ApprovalAction) => {
         setApprovalAction(action);
         setApprovalNote("");
-        setError(null);
         setApprovalDialogOpen(true);
     };
 
+    // Submit Scoring
     const handleSubmit = async (
         event: Parameters<
             NonNullable<React.ComponentProps<"form">["onSubmit"]>
@@ -70,22 +101,44 @@ export default function InspectionOverallAssessment({
         if (mode !== "SCORING" || submitting) return;
 
         if (!grade) {
-            setError("Please select an overall grade.");
+            toast.error("Please select an overall grade.");
+            return;
+        }
+
+        if (!interiorGrade || !exteriorGrade || !engineGrade) {
+            toast.error("Please complete all inspection grades.");
+            return;
+        }
+
+        if (!reportNote.trim()) {
+            toast.error("Catatan Inspector wajib diisi.");
+            return;
+        }
+
+        if (!note.trim()) {
+            toast.error("Scoring Note wajib diisi.");
             return;
         }
 
         try {
             setSubmitting(true);
-            setError(null);
 
             await onSubmit({
                 grade,
-                note: note.trim() || null,
+                interiorGrade,
+                exteriorGrade,
+                engineGrade,
+                reportNote: reportNote.trim(),
+                isMajorAccidentFree,
+                isFloodFree,
+                note: note.trim(),
             });
+
+            toast.success("Scoring submitted successfully.");
         } catch (err) {
             console.error("Failed to submit overall assessment:", err);
 
-            setError(
+            toast.error(
                 err instanceof Error
                     ? err.message
                     : "Failed to submit overall assessment."
@@ -95,13 +148,14 @@ export default function InspectionOverallAssessment({
         }
     };
 
+    // Approval / Reject
     const handleApprovalAction = async () => {
         if (submitting) return;
 
         const trimmedNote = approvalNote.trim();
 
         if (!trimmedNote) {
-            setError(
+            toast.error(
                 approvalAction === "APPROVE"
                     ? "Approval note is required."
                     : "Reject note is required."
@@ -118,16 +172,21 @@ export default function InspectionOverallAssessment({
 
         try {
             setSubmitting(true);
-            setError(null);
 
             await action(trimmedNote);
+
+            toast.success(
+                isApprove
+                    ? "Scoring approved successfully."
+                    : "Scoring rejected successfully."
+            );
 
             setApprovalDialogOpen(false);
             setApprovalNote("");
         } catch (err) {
             console.error("Failed to process scoring approval:", err);
 
-            setError(
+            toast.error(
                 err instanceof Error
                     ? err.message
                     : "Failed to process scoring action."
@@ -164,17 +223,18 @@ export default function InspectionOverallAssessment({
                 </div>
 
                 <form onSubmit={handleSubmit} className="space-y-4">
-                    {/* Overall Grade */}
-                    <div className="space-y-2">
-                        <label className="text-xs font-medium text-muted-foreground">
-                            Overall Grade
-                            {mode === "SCORING" && (
-                                <span className="ml-1 text-destructive">
-                                    *
-                                </span>
-                            )}
-                        </label>
 
+                    {/* Vehicle Scoring */}
+                    <div className="space-y-3 rounded-lg border p-3">
+                        <div className="flex items-center gap-2">
+                            <ChartNoAxesColumnIncreasing className="h-4 w-4 text-muted-foreground" />
+
+                            <h4 className="text-sm font-semibold">
+                                Vehicle Scoring
+                            </h4>
+                        </div>
+
+                        {/* Overall Grade */}
                         <div className="grid grid-cols-5 gap-2">
                             {GRADE_OPTIONS.map((option) => {
                                 const selected = grade === option;
@@ -186,11 +246,10 @@ export default function InspectionOverallAssessment({
                                         disabled={isReadOnly || submitting}
                                         onClick={() => {
                                             setGrade(option);
-                                            setError(null);
                                         }}
                                         className={`
-                                            flex h-12 items-center justify-center
-                                            rounded-lg border text-base font-semibold
+                                            flex h-10 items-center justify-center
+                                            rounded-md border text-sm font-semibold
                                             transition-colors
                                             ${selected
                                                 ? "border-primary bg-primary text-primary-foreground"
@@ -205,31 +264,99 @@ export default function InspectionOverallAssessment({
                                 );
                             })}
                         </div>
+
+                        {/* Component Grades */}
+                        <div className="grid gap-3 sm:grid-cols-3">
+                            <GradeField
+                                label="Interior"
+                                value={interiorGrade}
+                                onChange={(value) => {
+                                    setInteriorGrade(value);
+                                }}
+                                disabled={isReadOnly || submitting}
+                            />
+
+                            <GradeField
+                                label="Eksterior"
+                                value={exteriorGrade}
+                                onChange={(value) => {
+                                    setExteriorGrade(value);
+                                }}
+                                disabled={isReadOnly || submitting}
+                            />
+
+                            <GradeField
+                                label="Mesin & Transmisi"
+                                value={engineGrade}
+                                onChange={(value) => {
+                                    setEngineGrade(value);
+                                }}
+                                disabled={isReadOnly || submitting}
+                            />
+                        </div>
+                    </div>
+
+                    {/* Additional Assessment */}
+                    <div className="space-y-4 rounded-lg border p-3">
+                        <div className="flex items-center gap-2">
+                            <ClipboardCheck className="h-4 w-4 text-muted-foreground" />
+
+                            <h4 className="text-sm font-semibold">
+                                Additional Assessment
+                            </h4>
+                        </div>
+
+                        {/* Accident & Flood Assessment */}
+                        <div className="grid gap-4 sm:grid-cols-2">
+                            <BooleanField
+                                label="Bebas Tabrakan Besar"
+                                value={isMajorAccidentFree}
+                                onChange={setIsMajorAccidentFree}
+                                disabled={isReadOnly || submitting}
+                            />
+
+                            <BooleanField
+                                label="Bebas Terendam Banjir"
+                                value={isFloodFree}
+                                onChange={setIsFloodFree}
+                                disabled={isReadOnly || submitting}
+                            />
+                        </div>
+
+                        {/* Inspector Note */}
+                        <FormTextarea
+                            label="Catatan Inspector"
+                            placeholder="Enter report note..."
+                            value={reportNote}
+                            onChange={(e) => setReportNote(e.target.value)}
+                            rows={3}
+                            disabled={isReadOnly || submitting}
+                        />
                     </div>
 
                     {/* Scoring Note */}
                     <FormTextarea
                         label="Scoring Note"
-                        placeholder="Enter overall assessment note..."
+                        placeholder="Enter scoring note..."
                         value={note}
                         onChange={(e) => setNote(e.target.value)}
                         rows={3}
                         disabled={isReadOnly || submitting}
                     />
 
-                    {/* Validation Error */}
-                    {error && mode === "SCORING" && (
-                        <p className="text-sm text-destructive">
-                            {error}
-                        </p>
-                    )}
 
                     {/* Scoring Action */}
                     {mode === "SCORING" && (
                         <div className="flex justify-end border-t pt-4">
                             <Button
                                 type="submit"
-                                disabled={submitting || !grade}
+                                disabled={
+                                    submitting ||
+                                    !grade ||
+                                    !interiorGrade ||
+                                    !exteriorGrade ||
+                                    !engineGrade
+                                }
                             >
                                 {submitting ? "Submitting..." : "Submit Score"}
                             </Button>
@@ -243,9 +370,7 @@ export default function InspectionOverallAssessment({
                                 type="button"
                                 variant="outline"
                                 disabled={submitting}
-                                onClick={() =>
-                                    openApprovalDialog("REJECT")
-                                }
+                                onClick={() => openApprovalDialog("REJECT")}
                             >
                                 Reject
                             </Button>
@@ -253,9 +378,7 @@ export default function InspectionOverallAssessment({
                             <Button
                                 type="button"
                                 disabled={submitting}
-                                onClick={() =>
-                                    openApprovalDialog("APPROVE")
-                                }
+                                onClick={() => openApprovalDialog("APPROVE")}
                             >
                                 Approve
                             </Button>
@@ -270,7 +393,6 @@ export default function InspectionOverallAssessment({
                 onOpenChange={(open) => {
                     if (!submitting) {
                         setApprovalDialogOpen(open);
-                        if (!open) setError(null);
                     }
                 }}
             >
@@ -300,17 +422,10 @@ export default function InspectionOverallAssessment({
                             value={approvalNote}
                             onChange={(e) => {
                                 setApprovalNote(e.target.value);
-                                setError(null);
                             }}
                             rows={4}
                             disabled={submitting}
                         />
-
-                        {error && mode === "APPROVAL" && (
-                            <p className="text-sm text-destructive">
-                                {error}
-                            </p>
-                        )}
                     </div>
 
                     <DialogFooter>
@@ -339,5 +454,99 @@ export default function InspectionOverallAssessment({
                 </DialogContent>
             </Dialog>
         </>
+    );
+}
+
+// Boolean Field
+function BooleanField({
+    label,
+    value,
+    onChange,
+    disabled,
+}: {
+    label: string;
+    value: boolean;
+    onChange: (value: boolean) => void;
+    disabled: boolean;
+}) {
+    return (
+        <div className="flex flex-col gap-2">
+            <label className="block text-sm font-medium">
+                {label}
+            </label>
+
+            <div className="grid grid-cols-2 gap-2">
+                {[true, false].map((option) => (
+                    <button
+                        key={String(option)}
+                        type="button"
+                        disabled={disabled}
+                        onClick={() => onChange(option)}
+                        className={`
+                            h-10 rounded-md border text-sm font-medium
+                            transition-colors
+                            ${value === option
+                                ? "border-primary bg-primary text-primary-foreground"
+                                : "border-input bg-background hover:bg-muted"
+                            }
+                            disabled:cursor-not-allowed
+                            disabled:opacity-60
+                        `}
+                    >
+                        {option ? "Yes" : "No"}
+                    </button>
+                ))}
+            </div>
+        </div>
+    );
+}
+
+// Grade Field
+function GradeField({
+    label,
+    value,
+    onChange,
+    disabled,
+}: {
+    label: string;
+    value: string;
+    onChange: (value: string) => void;
+    disabled: boolean;
+}) {
+    return (
+        <div className="flex flex-col gap-2">
+            <label className="block text-sm font-medium">
+                {label}
+                <span className="ml-1 text-destructive">*</span>
+            </label>
+
+            <div className="grid grid-cols-5 gap-1.5">
+                {GRADE_OPTIONS.map((option) => {
+                    const selected = value === option;
+
+                    return (
+                        <button
+                            key={option}
+                            type="button"
+                            disabled={disabled}
+                            onClick={() => onChange(option)}
+                            className={`
+                                flex h-8 items-center justify-center
+                                rounded-md border text-xs font-medium
+                                transition-colors
+                                ${selected
+                                    ? "border-primary bg-primary text-primary-foreground"
+                                    : "border-input bg-background hover:bg-muted"
+                                }
+                                disabled:cursor-not-allowed
+                                disabled:opacity-60
+                            `}
+                        >
+                            {option}
+                        </button>
+                    );
+                })}
+            </div>
+        </div>
     );
 }

@@ -11,6 +11,6 @@ namespace RahilCore.Application.Features.Mobile.Inspections
         Task<IReadOnlyList<MobileDamageNoteDto>?> GetDamageNotes(CancellationToken ct = default);
         Task<MobileVehicleMasterResponse?> GetVehicles(CancellationToken ct = default);
         Task<IReadOnlyList<MobileFormDto>> InspectionForm(CancellationToken ct = default);
-        Task<IReadOnlyList<MobileMasterTierDto>> GetMasterTiers(CancellationToken ct = default);
+        Task<IReadOnlyList<MobileMasterTireDto>> GetMasterTires(CancellationToken ct = default);
     }
 }

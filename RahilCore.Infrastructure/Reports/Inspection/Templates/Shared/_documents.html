@@ -1,0 +1,81 @@
+﻿<section class="report-section">
+
+    <div class="report-header-info">
+        DOKUMEN
+    </div>
+
+    <div class="section-legend">
+        <strong>Keterangan:</strong>
+        <span>
+            <i class="status-icon status-ok">●</i> OK
+        </span>
+        <span>
+            <i class="status-icon status-attention">▲</i> Perlu Diperhatikan
+        </span>
+        <span>
+            <i class="status-icon status-hidden">⊘</i> Tidak Diperlihatkan
+        </span>
+    </div>
+
+    <div class="document-grid">
+
+        <div class="inspection-item" data-item-id="172">
+            <span class="document-name">
+                <span class="document-bullet">•</span>
+                {{ documents.items[172].name }}
+            </span>
+
+            <span class="document-status">
+                <i class="status-icon {{ documents.items[172].status_class }}">
+                    {{ documents.items[172].status_symbol }}
+                </i>
+            </span>
+        </div>
+
+        <div class="inspection-item" data-item-id="173">
+            <span class="document-name">
+                <span class="document-bullet">•</span>
+                {{ documents.items[173].name }}
+            </span>
+
+            <span class="document-status">
+                <i class="status-icon {{ documents.items[173].status_class }}">
+                    {{ documents.items[173].status_symbol }}
+                </i>
+            </span>
+        </div>
+
+        <div class="inspection-item" data-item-id="174">
+            <span class="document-name">
+                <span class="document-bullet">•</span>
+                {{ documents.items[174].name }}
+            </span>
+
+            <span class="document-status">
+                <i class="status-icon {{ documents.items[174].status_class }}">
+                    {{ documents.items[174].status_symbol }}
+                </i>
+            </span>
+        </div>
+
+        <div class="inspection-item" data-item-id="175">
+            <span class="document-name">
+                <span class="document-bullet">•</span>
+                {{ documents.items[175].name }}
+            </span>
+
+            <span class="document-status">
+                <i class="status-icon {{ documents.items[175].status_class }}">
+                    {{ documents.items[175].status_symbol }}
+                </i>
+            </span>
+        </div>
+
+    </div>
+
+    <div class="card-note">
+        <strong>Catatan:</strong>
+        {{ documents.note }}
+    </div>
+
+</section>

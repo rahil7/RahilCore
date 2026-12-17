@@ -13,13 +13,16 @@ namespace RahilCore.Application.Features.Inspections.DTOs
         public long StatusId { get; set; }
         public string StatusName { get; set; } = string.Empty;
 
-        public DateTime? StartedAt { get; set; }   // Waktu inspector mulai inspeksi (klik Start)
-        public DateTime? SubmittedAt { get; set; } // Waktu inspector submit inspeksi (klik Submit)
-        public DateTime? ReceivedAt { get; set; }   // Waktu server menerima data
-        public string? SubmittedBy { get; set; }
+        public bool IsOptimal { get; set; }
+        public bool IsTestDrive { get; set; }
+        public bool IsRepaint { get; set; }
+        public string? InspectionNote { get; set; }
 
         public decimal? CurrentScore { get; set; }
         public string? CurrentGrade { get; set; }
+        public string? InteriorGrade { get; set; }
+        public string? ExteriorGrade { get; set; }
+        public string? EngineGrade { get; set; }
 
         public DateTime? ScoredAt { get; set; }
         public string? ScoredBy { get; set; }

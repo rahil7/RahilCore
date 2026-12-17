@@ -6,13 +6,16 @@ using RahilCore.Application.Common.Helpers;
 using RahilCore.Application.Features.Inspections;
 using RahilCore.Application.Features.Inspections.DTOs;
 using RahilCore.Application.Features.Inspections.Queries;
+using RahilCore.Application.Features.Inspections.Reports;
 using RahilCore.Application.Features.Mobile.Inspections.DTOs;
 using RahilCore.Application.Features.Mobile.Masters.DTOs;
 using RahilCore.Domain.Entities.Inspections;
+using RahilCore.Domain.Entities.MasterData;
 using RahilCore.Domain.Entities.Orders;
 using RahilCore.Infrastructure.Persistence.Configurations.Inspections;
 using RahilCore.Infrastructure.Persistence.Configurations.MasterData;
 using RahilCore.Infrastructure.Persistence.DbContext;
+using System.Reflection.Metadata;
 
 namespace RahilCore.Infrastructure.Persistence.Repositories
 {
@@ -69,6 +72,23 @@ namespace RahilCore.Infrastructure.Persistence.Repositories
                 .Include(x => x.OrderItem!).ThenInclude(x => x.Vehicle!).ThenInclude(x => x.Transmission)
                 .Include(x => x.OrderItem!).ThenInclude(x => x.Vehicle!).ThenInclude(x => x.OwnershipType)
                 .FirstOrDefaultAsync(x => x.Id == id, ct);
+        }
+
+        public async Task<InspectionEn?> GetInspectionReport(long inspectionId, CancellationToken ct)
+        {
+            return await context.Inspections
+                .AsNoTracking()
+                .Include(x => x.OrderItem!).ThenInclude(x => x.Vehicle!).ThenInclude(x => x.Brand)
+                .Include(x => x.OrderItem!).ThenInclude(x => x.Vehicle!).ThenInclude(x => x.Model)
+                .Include(x => x.OrderItem!).ThenInclude(x => x.Vehicle!).ThenInclude(x => x.Variant)
+                .Include(x => x.OrderItem!).ThenInclude(x => x.Vehicle!).ThenInclude(x => x.BodyType)
+                .Include(x => x.OrderItem!).ThenInclude(x => x.Vehicle!).ThenInclude(x => x.ExteriorColor)
+                .Include(x => x.OrderItem!).ThenInclude(x => x.Vehicle!).ThenInclude(x => x.InteriorColor)
+                .Include(x => x.OrderItem!).ThenInclude(x => x.Vehicle!).ThenInclude(x => x.InteriorMaterial)
+                .Include(x => x.OrderItem!).ThenInclude(x => x.Vehicle!).ThenInclude(x => x.FuelType)
+                .Include(x => x.OrderItem!).ThenInclude(x => x.Vehicle!).ThenInclude(x => x.Transmission)
+                .Include(x => x.OrderItem!).ThenInclude(x => x.Vehicle!).ThenInclude(x => x.OwnershipType)
+                .FirstOrDefaultAsync(x => x.Id == inspectionId, ct);
         }
 
         public async Task<InspectionEn?> GetByOrderItemId(long orderItemId, CancellationToken ct = default)
@@ -512,7 +532,7 @@ namespace RahilCore.Infrastructure.Persistence.Repositories
                 .ToListAsync(ct);
         }
 
-        public async Task<List<InspectionSubmissionFileEn>> GetSubmissionFilesByInspectionIdAsync(long inspectionId,CancellationToken ct = default)
+        public async Task<List<InspectionSubmissionFileEn>> GetSubmissionFilesByInspectionIdAsync(long inspectionId, CancellationToken ct = default)
         {
             return await context.inspectionSubmissionFiles
                 .AsNoTracking()
@@ -676,6 +696,179 @@ namespace RahilCore.Infrastructure.Persistence.Repositories
                 })
                 .OrderByDescending(x => x.Id)
                 .ToListAsync(ct);
+        }
+
+        private static (string Symbol, string Class) MapReportDocumentStatus(string? value)
+        {
+            return value switch
+            {
+                "AVAILABLE" => ("●", "status-ok"),
+                "NOT_AVAILABLE" => ("▲", "status-attention"),
+                "NOT_APPLICABLE" => ("⊘", "status-unavailable"),
+                _ => ("—", "")
+            };
+        }
+
+        private static (string Symbol, string Class) MapReportStatus(string? value)
+        {
+            return value switch
+            {
+                "OK" => ("●", "status-ok"),
+                "PROBLEM" => ("▲", "status-attention"),
+                "NOT_AVAILABLE" => ("⊘", "status-unavailable"),
+                _ => ("—", "")
+            };
+        }
+
+        public async Task<InspectionReportDocument> GetReportDocuments(long inspectionId, long formId, CancellationToken ct = default)
+        {
+            var items = await context.MasterInspectionFormItems
+                .AsNoTracking()
+                .Where(x => x.FormId == formId && x.GroupId == 3)
+                .Select(x => new
+                {
+                    x.Item!.Id,
+                    x.Item!.Name,
+                    Result = x.Results
+                    .Where(r => r.InspectionId == inspectionId)
+                    .Select(r => new
+                    {
+                        r.Value,
+                        r.Note
+                    })
+                    .FirstOrDefault()
+                })
+                .ToListAsync(ct);
+
+            return new InspectionReportDocument
+            {
+                Items = items.ToDictionary(
+                    x => x.Id,
+                    x =>
+                    {
+                        var status = MapReportDocumentStatus(x.Result?.Value);
+
+                        return new InspectionReportItem
+                        {
+                            Id = x.Id,
+                            Name = x.Name,
+                            StatusSymbol = status.Symbol,
+                            StatusClass = status.Class
+                        };
+                    }),
+
+                Note = string.Join(" · ",
+                    items
+                        .Select(x => x.Result?.Note)
+                        .Where(note => !string.IsNullOrWhiteSpace(note))
+                        .Select(note => note!.Trim()))
+            };
+        }
+
+        public async Task<InspectionReportTires> GetReportTires(long inspectionId, long formId, CancellationToken ct = default)
+        {
+            var items = await context.MasterInspectionFormItems
+                .AsNoTracking()
+                .Where(x => 
+                    x.FormId == formId && 
+                    x.GroupId == 1 && 
+                    x.SectionId == 4 &&
+                    x.ItemId == 101)
+                .Select(x => new
+                {
+                    x.Item!.Id,
+                    x.Item!.Name,
+                    x.SubsectionId,
+                    Result = x.Results
+                    .Where(r => r.InspectionId == inspectionId)
+                    .Select(r => new
+                    {
+                        ParamName = context.MasterParameters
+                            .Where(p => p.Id.ToString() == r.Value)
+                            .Select(p => p.ParamName)
+                            .FirstOrDefault(),
+                    })
+                    .FirstOrDefault()
+                })
+                .ToListAsync(ct);
+
+            InspectionReportTireItem MapTireItem(int subsectionId)
+            {
+                var item = items.FirstOrDefault(x => x.SubsectionId == subsectionId);
+
+                return new InspectionReportTireItem
+                {
+                    VelgType = item?.Result?.ParamName ?? "-",
+                    StatusSymbol = "●",
+                    StatusClass = "status-ok"
+                };
+            }
+
+            return new InspectionReportTires
+            {
+                FrontLeft = MapTireItem(28),
+                RearLeft = MapTireItem(12),
+                FrontRight = MapTireItem(10),
+                RearRight = MapTireItem(11),
+                Note = ""
+            };
+        }
+
+        public async Task<InspectionReportPoints> GetReportPoints(long inspectionId, long formId, CancellationToken ct)
+        {
+            var sectionIds = new long[] { 1, 2, 3, 5, 6 };
+
+            var items = await context.MasterInspectionFormItems
+                .AsNoTracking()
+                .Where(x => 
+                    x.FormId == formId && 
+                    x.GroupId == 1 &&
+                    sectionIds.Contains(x.SectionId))
+                .Select(x => new
+                {
+                    x.Item!.Id,
+                    x.Item!.Name,
+                    x.SectionId,
+                    x.SubsectionId,
+                    Result = x.Results
+                    .Where(r => r.InspectionId == inspectionId)
+                    .Select(r => new
+                    {
+                        r.Value,
+                        r.Note
+                    })
+                    .FirstOrDefault()
+                })
+                .ToListAsync(ct);
+
+            return new InspectionReportPoints
+            {
+                Items = items.ToDictionary(
+                    x => x.Id,
+                    x =>
+                    {
+                        var status = MapReportStatus(x.Result?.Value);
+
+                        return new InspectionReportPointItem
+                        {
+                            Id = x.Id,
+                            Name = x.Name,
+                            StatusSymbol = status.Symbol,
+                            StatusClass = status.Class
+                        };
+                    }),
+
+                ShowTestDrive = formId == 1,
+
+                Notes = items
+                    .Where(x => !string.IsNullOrWhiteSpace(x.Result?.Note))
+                    .GroupBy(x => x.SectionId)
+                    .ToDictionary(
+                        g => g.Key,
+                        g => (string?)string.Join(" · ",
+                            g.Select(x => x.Result!.Note!.Trim()).Distinct())
+                    )
+            };
         }
     }
 }

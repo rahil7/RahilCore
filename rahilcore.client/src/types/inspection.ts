@@ -194,12 +194,15 @@ export interface InspectionScoringResponse {
     orderNo: string;
     statusId: number;
     statusName: string;
-    startedAt: string | null; // mulai inspeksi
-    submittedAt: string | null; // inspeksi submit
-    receivedAt: string | null; // data di terima server
-    submittedBy: string | null; // inspector
+    isOptimal: boolean;
+    isTestDrive: boolean;
+    isRepaint: boolean;
+    inspectionNote: string | null;
     currentScore: number | null;
     currentGrade: string | null;
+    interiorGrade: string | null;
+    exteriorGrade: string | null;
+    engineGrade: string | null;
     scoredAt: string | null;
     scoredBy: string | null;
     scoredNote: string | null;
@@ -207,6 +210,9 @@ export interface InspectionScoringResponse {
     approvedBy: string | null;
     approvalNote: string | null;
     vehicle: InspectionScoringVehicle;
+    reportNote: string;
+    isMajorAccidentFree: boolean;
+    isFloodFree: boolean;
 }
 
 export interface InspectionScore {
@@ -239,9 +245,22 @@ export interface InspectionScoringDamage {
 
 export interface InspectionSubmitScoringRequest {
     grade: string;
+    interiorGrade: string;
+    exteriorGrade: string;
+    engineGrade: string;
+    reportNote: string;
+    isMajorAccidentFree: boolean;
+    isFloodFree: boolean;
     note: string;
 }
 
 export interface InspectionApprovalScoringRequest {
     note: string;
+}
+
+export interface InspectionResultInformationRequest {
+    isOptimal: boolean;
+    isTestDrive: boolean;
+    isRepaint: boolean;
+    inspectionNote: string;
 }

@@ -16,6 +16,7 @@ using RahilCore.Application.Features.Vehicles;
 using RahilCore.Infrastructure.Persistence;
 using RahilCore.Infrastructure.Persistence.DbContext;
 using RahilCore.Infrastructure.Persistence.Repositories;
+using RahilCore.Infrastructure.Reports.Inspection;
 using RahilCore.Infrastructure.Security;
 using RahilCore.Infrastructure.Storage;
 using RahilCore.Infrastructure.Storage.Configurations;
@@ -67,9 +68,12 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddScoped<IOrderRepository, OrderRepository>();
         services.AddScoped<IVehicleRepository, VehicleRepository>();
         services.AddScoped<IInspectionRepository, InspectionRepository>();
+        services.AddScoped<IInspectionReportService, InspectionReportService>();
 
         services.AddScoped<IActivityRepository, ActivityRepository>();
         services.AddScoped<IUnitOfWork, UnitOfWork>();
+
+        services.AddSingleton<IHtmlPdfRenderer, PlaywrightPdfRenderer>();
 
         return services;
     }

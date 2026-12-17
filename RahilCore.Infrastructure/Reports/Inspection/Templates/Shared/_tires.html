@@ -1,0 +1,76 @@
+﻿<section class="report-section">
+
+    <div class="report-header-info">
+        BAN
+    </div>
+
+    <div class="section-legend">
+        <strong>Keterangan:</strong>
+        <span>
+            <i class="status-icon status-ok">●</i> OK
+        </span>
+        <span>
+            <i class="status-icon status-attention">▲</i> Perlu Diperhatikan
+        </span>
+        <span>
+            <i class="status-icon status-unavailable">⊘</i> Tidak Tersedia
+        </span>
+    </div>
+
+    <table class="tire-table">
+        <thead>
+            <tr>
+                <th>Posisi Ban</th>
+                <th>Tipe Velg</th>
+                <th>Ketebalan Ban</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr data-item-id="TIRE_FRONT_LEFT">
+                <td>Depan Kiri</td>
+                <td>{{ tires.front_left.velg_type }}</td>
+                <td>
+                    <i class="status-icon {{ tires.front_left.status_class }}">
+                        {{ tires.front_left.status_symbol }}
+                    </i>
+                </td>
+            </tr>
+
+            <tr data-item-id="TIRE_REAR_LEFT">
+                <td>Kiri Belakang</td>
+                <td>{{ tires.rear_left.velg_type }}</td>
+                <td>
+                    <i class="status-icon {{ tires.rear_left.status_class }}">
+                        {{ tires.rear_left.status_symbol }}
+                    </i>
+                </td>
+            </tr>
+
+            <tr data-item-id="TIRE_FRONT_RIGHT">
+                <td>Belakang Kiri</td>
+                <td>{{ tires.front_right.velg_type }}</td>
+                <td>
+                    <i class="status-icon {{ tires.front_right.status_class }}">
+                        {{ tires.front_right.status_symbol }}
+                    </i>
+                </td>
+            </tr>
+
+            <tr data-item-id="TIRE_REAR_RIGHT">
+                <td>Belakang Kanan</td>
+                <td>{{ tires.rear_right.velg_type }}</td>
+                <td>
+                    <i class="status-icon {{ tires.rear_right.status_class }}">
+                        {{ tires.rear_right.status_symbol }}
+                    </i>
+                </td>
+            </tr>
+        </tbody>
+    </table>
+
+    <div class="card-note tire-note">
+        <strong>Catatan:</strong>
+        <p>{{ tires.note }}</p>
+    </div>
+
+</section>

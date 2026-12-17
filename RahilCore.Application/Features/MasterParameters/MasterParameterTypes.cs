@@ -9,5 +9,7 @@
         public const string PAYMENT_TRN_STATUS = "PAYMENT_TRN_STATUS";
         public const string PAYMENT_METHOD = "PAYMENT_METHOD";
         public const string USER_LEVEL = "USER_LEVEL";
+        public const string INSPECTION_DISCLAIMER = "INSPECTION_DISCLAIMER";
+        public const string INSPECTION_INFO_SCORE = "INSPECTION_INFO_SCORE";
     }
 }

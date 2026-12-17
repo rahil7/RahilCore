@@ -38,6 +38,52 @@ export default function InspectionScoringInformation({
                     </p>
                 </div>
 
+                <div className="grid grid-cols-3 gap-4">
+                    <InfoItem
+                        label="Interior Grade"
+                        value={scoring.interiorGrade || "—"}
+                    />
+
+                    <InfoItem
+                        label="Exterior Grade"
+                        value={scoring.exteriorGrade || "—"}
+                    />
+
+                    <InfoItem
+                        label="Engine Grade"
+                        value={scoring.engineGrade || "—"}
+                    />
+                </div>
+
+                {/* Inspection Assessment */}
+                <div className="border-t pt-4 space-y-4">
+                    <h4 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                        Inspection Assessment
+                    </h4>
+
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                        <InfoItem
+                            label="Bebas Tabrakan Besar"
+                            value={scoring.isMajorAccidentFree ? "Yes" : "No"}
+                        />
+
+                        <InfoItem
+                            label="Bebas Terendam Banjir"
+                            value={scoring.isFloodFree ? "Yes" : "No"}
+                        />
+                    </div>
+
+                    <div className="space-y-1">
+                        <p className="text-xs text-muted-foreground">
+                            Catatan Inspector
+                        </p>
+
+                        <p className="break-words whitespace-pre-wrap text-sm leading-relaxed">
+                            {scoring.reportNote || "—"}
+                        </p>
+                    </div>
+                </div>
+
                 {/* Scoring Activity */}
                 <div className="min-w-0 space-y-4">
                     <h4 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">

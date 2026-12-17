@@ -1,0 +1,149 @@
+﻿
+<section class="page page-1">
+    <section class="vehicle-section">
+        <div class="vehicle-grid">
+            <div class="vehicle-column">
+                <div class="vehicle-item">
+                    <span class="vehicle-label">No. Polisi</span>
+                    <span class="vehicle-separator">:</span>
+                    <strong>{{ vehicle.plate_no ?? "-" }}</strong>
+                </div>
+                <div class="vehicle-item">
+                    <span class="vehicle-label">Merk</span>
+                    <span class="vehicle-separator">:</span>
+                    <strong>{{ vehicle.brand ?? "-" }}</strong>
+                </div>
+                <div class="vehicle-item">
+                    <span class="vehicle-label">Model/Tipe</span>
+                    <span class="vehicle-separator">:</span>
+                    <strong>{{ vehicle.model ?? "-" }} {{ vehicle.variant }}</strong>
+                </div>
+                <div class="vehicle-item">
+                    <span class="vehicle-label">Tahun</span>
+                    <span class="vehicle-separator">:</span>
+                    <strong>{{ vehicle.year_of_manufactur ?? "-" }}</strong>
+                </div>
+                <div class="vehicle-item">
+                    <span class="vehicle-label">Transmisi</span>
+                    <span class="vehicle-separator">:</span>
+                    <strong>{{ vehicle.transmission ?? "-" }}</strong>
+                </div>
+                <div class="vehicle-item">
+                    <span class="vehicle-label">Tipe bodi</span>
+                    <span class="vehicle-separator">:</span>
+                    <strong>{{ vehicle.body_type ?? "-" }}</strong>
+                </div>
+                <div class="vehicle-item">
+                    <span class="vehicle-label">Isi Silinder</span>
+                    <span class="vehicle-separator">:</span>
+                    <strong>{{ vehicle.engine_capacity ?? "-" }} cc</strong>
+                </div>
+                <div class="vehicle-item">
+                    <span class="vehicle-label">No. Rangka</span>
+                    <span class="vehicle-separator">:</span>
+                    <strong>{{ vehicle.vin ?? "-" }}</strong>
+                </div>
+            </div>
+
+            <div class="vehicle-column">
+                <div class="vehicle-item">
+                    <span class="vehicle-label">No. Mesin</span>
+                    <span class="vehicle-separator">:</span>
+                    <strong>{{ vehicle.engine_no ?? "-" }}</strong>
+                </div>
+                <div class="vehicle-item">
+                    <span class="vehicle-label">Warna Eksterior/Interior</span>
+                    <span class="vehicle-separator">:</span>
+                    <strong>{{ vehicle.exterior_color ?? "-" }}/{{ vehicle.interior_color ?? "-" }}</strong>
+                </div>
+                <div class="vehicle-item">
+                    <span class="vehicle-label">Bahan Interior</span>
+                    <span class="vehicle-separator">:</span>
+                    <strong>{{ vehicle.interior_material ?? "-" }}</strong>
+                </div>
+                <div class="vehicle-item">
+                    <span class="vehicle-label">Bahan Bakar</span>
+                    <span class="vehicle-separator">:</span>
+                    <strong>{{ vehicle.fuel_type ?? "-" }}</strong>
+                </div>
+                <div class="vehicle-item">
+                    <span class="vehicle-label">Odometer</span>
+                    <span class="vehicle-separator">:</span>
+                    <strong>{{ vehicle.odometer ?? "-" }} km</strong>
+                </div>
+                <div class="vehicle-item">
+                    <span class="vehicle-label">Pajak Berlaku</span>
+                    <span class="vehicle-separator">:</span>
+                    <strong>{{ vehicle.tax_expiry_date ?? "-" }}</strong>
+                </div>
+                <div class="vehicle-item">
+                    <span class="vehicle-label">Kepemilikan</span>
+                    <span class="vehicle-separator">:</span>
+                    <strong>{{ vehicle.ownership_type ?? "-" }}</strong>
+                </div>
+            </div>
+        </div>
+    </section>
+
+
+    <section class="photo-score-section">
+        <div class="main-photo">
+            {{ if main_photo_url }}
+            <img src="{{ main_photo_url }}" alt="Foto Kendaraan" />
+            {{ else }}
+            <div class="photo-placeholder">
+                Foto kendaraan tidak tersedia
+            </div>
+            {{ end }}
+        </div>
+
+        <div class="score-panel">
+            <div class="score-categories">
+                <div>
+                    <strong>Interior</strong>
+                    <span>{{ score.interior_grade ?? "-" }}</span>
+                </div>
+                <div>
+                    <strong>Eksterior</strong>
+                    <span>{{ score.exterior_grade ?? "-" }}</span>
+                </div>
+                <div>
+                    <strong>Mesin &amp; Transmisi</strong>
+                    <span>{{ score.engine_grade ?? "-" }}</span>
+                </div>
+            </div>
+
+            <div class="overall-grade">
+                <h3>Skor Keseluruhan</h3>
+                <strong>{{ score.overall_grade ?? "-" }}</strong>
+            </div>
+
+            <div class="grade-description">
+                <p>{{ score_info }}</p>
+            </div>
+        </div>
+    </section>
+
+    <section class="card-note">
+        <strong>Catatan Inspector:</strong>
+        {{ inspector_note ?? "-" }}
+    </section>
+
+    <!-- Vehicle Condition Indicators -->
+    <section class="condition-section">
+        <div class="condition-item">
+            <img src="{{ flood_icon_url }}" alt="Indikator banjir" />
+            <strong>{{ flood_label }}</strong>
+        </div>
+
+        <div class="condition-item">
+            <img src="{{ major_accident_icon_url }}" alt="Indikator tabrakan" />
+            <strong>{{ major_accident_label }}</strong>
+        </div>
+    </section>
+
+    <section class="report-disclaimer">
+        <p>{{ disclaimer }}</p>
+    </section>
+
+</section>
