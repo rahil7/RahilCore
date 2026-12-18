@@ -14,14 +14,18 @@
 
         public bool IsFloodFree { get; set; }
         public bool IsMajorAccidentFree { get; set; }
-
+        public bool ShowTires { get; set; }
+        public bool ShowTestDrive { get; set; }
+        public bool ShowEngine { get; set; }
         public InspectionReportVehicleDto Vehicle { get; set; } = new();
 
         public InspectionReportScoreDto Score { get; set; } = new();
 
         public InspectionReportDocument Documents { get; set; } = new();
-        public InspectionReportTires Tires { get; set; } = new();
+        public InspectionReportTires? Tires { get; set; }
         public InspectionReportPoints InspectionPoints { get; set; } = new();
+
+        public List<InspectionReportPhotoDto> VehiclePhotos { get; set; } = [];
     }
 
     public sealed class InspectionReportVehicleDto
@@ -89,7 +93,6 @@
     {
         public Dictionary<long, InspectionReportPointItem> Items { get; set; } = [];
         public Dictionary<long, string?> Notes { get; set; } = [];
-        public bool ShowTestDrive { get; set; }
     }
 
     public sealed class InspectionReportPointItem
@@ -98,5 +101,13 @@
         public string Name { get; set; } = string.Empty;
         public string StatusSymbol { get; set; } = string.Empty;
         public string StatusClass { get; set; } = string.Empty;
+    }
+
+    public sealed class InspectionReportPhotoDto
+    {
+        public string Caption { get; set; } = string.Empty;
+        public string? StorageKey { get; set; }
+        public string? ImageUrl { get; set; }
+        public int SortOrder { get; set; }
     }
 }

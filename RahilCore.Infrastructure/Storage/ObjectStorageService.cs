@@ -13,7 +13,6 @@ namespace RahilCore.Infrastructure.Storage
             ILogger<ObjectStorageService> logger
         ) : IObjectStorageService
     {
-        private readonly IAmazonS3 _s3Client = s3Client;
         private readonly ObjectStorageOptions _options = options.Value;
 
         public Task<string> GetPresignedUrlAsync(string objectKey,int expiryMinutes = 15)
@@ -26,7 +25,7 @@ namespace RahilCore.Infrastructure.Storage
                 Expires = DateTime.UtcNow.AddMinutes(expiryMinutes)
             };
 
-            return _s3Client.GetPreSignedURLAsync(request);
+            return s3Client.GetPreSignedURLAsync(request);
         }
 
         public async Task DeleteAsync(string objectKey, CancellationToken ct = default)
@@ -37,7 +36,7 @@ namespace RahilCore.Infrastructure.Storage
                 Key = objectKey
             };
 
-            await _s3Client.DeleteObjectAsync(request, ct);
+            await s3Client.DeleteObjectAsync(request, ct);
         }
 
         public async Task UploadAsync(Stream fileStream, string objectKey, string contentType, CancellationToken ct = default)
@@ -53,7 +52,7 @@ namespace RahilCore.Infrastructure.Storage
 
             try
             {
-                await _s3Client.PutObjectAsync(request, ct);
+                await s3Client.PutObjectAsync(request, ct);
             }
             catch (AmazonS3Exception ex)
             {
@@ -72,6 +71,17 @@ namespace RahilCore.Infrastructure.Storage
 
                 throw;
             }
+        }
+
+        public async Task<byte[]> DownloadAsync(string objectKey, CancellationToken ct = default)
+        {
+            using var response = await s3Client.GetObjectAsync(_options.BucketName, objectKey,ct);
+
+            await using var memory = new MemoryStream();
+
+            await response.ResponseStream.CopyToAsync(memory, ct);
+
+            return memory.ToArray();
         }
     }
 }

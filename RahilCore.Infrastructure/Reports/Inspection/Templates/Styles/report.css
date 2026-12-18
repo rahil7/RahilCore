@@ -1,7 +1,7 @@
 ﻿
 @page {
     size: A4;
-    margin: 0;
+    margin: 7mm 8mm 12mm;
 }
 
 * {
@@ -10,7 +10,7 @@
 
 html,
 body {
-    width: 210mm;
+    width: auto;
     min-height: 297mm;
     margin: 0;
     padding: 0;
@@ -36,12 +36,13 @@ body {
 /* HEADER */
 
 .report-header {
-    padding: 7mm 8mm 0;
+    padding: 0;
 }
 
 .report-logo img {
     display: block;
     height: 16mm;
+    margin-bottom: 4mm;
     max-width: 85mm;
     object-fit: contain;
     object-position: left center;
@@ -52,7 +53,6 @@ body {
     justify-content: space-between;
     align-items: center;
     gap: 5mm;
-    margin-top: 3mm;
     padding: 2.8mm 3.5mm;
     background: var(--primary);
     color: #fff;
@@ -65,7 +65,7 @@ body {
 /* CONTENT */
 
 .report-content {
-    padding: 4mm 8mm 0;
+    padding: 0;
 }
 
 .page {
@@ -82,6 +82,7 @@ body {
 .vehicle-section {
     background: var(--light-bg);
     padding: 3.5mm;
+    margin-top: 4mm;
     margin-bottom: 4mm;
     border-radius: 2mm;
     overflow: hidden;
@@ -218,8 +219,9 @@ body {
         border: 3px solid var(--primary);
         border-radius: 50%;
         color: var(--primary);
-        font-size: 19pt;
+        font-size: 15pt;
         font-weight: 700;
+        line-height: 1;
     }
 
 /* Overall Grade */
@@ -470,6 +472,7 @@ body {
 
 .tire-table {
     width: 100%;
+    margin-bottom: 3mm;
     border-collapse: collapse;
     font-size: 8.8pt;
     line-height: 1.35;
@@ -499,14 +502,12 @@ body {
         vertical-align: middle;
     }
 
-.tire-note p {
-    margin: 2mm 0 0;
-}
-
 /* INSPECTION POINTS */
 
 .inspection-group {
     margin-bottom: 4mm;
+    break-inside: avoid;
+    page-break-inside: avoid;
 }
 
     .inspection-group h3 {
@@ -547,12 +548,57 @@ body {
     margin: 2mm 0 0;
 }
 
+/* VEHICLE PHOTOS */
+
+.page-3 {
+    padding-top: 4mm;
+}
+
+.vehicle-photo-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 3.5mm;
+    row-gap: 5mm;
+    margin-top: 3mm;
+}
+
+.vehicle-photo-item {
+    min-width: 0;
+    break-inside: avoid;
+    page-break-inside: avoid;
+}
+
+.vehicle-photo-caption {
+    margin-bottom: 2mm;
+    font-size: 9pt;
+    font-weight: 700;
+}
+
+.vehicle-photo-image {
+    width: 100%;
+    height: 72mm;
+    overflow: hidden;
+    background: #f0f0f0;
+}
+
+.vehicle-photo-image img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
 /*page*/
 .page-break {
     break-before: page;
     page-break-before: always;
 }
 
+.page-break-before {
+    break-before: page;
+    page-break-before: always;
+}
+
 .section-spacing {
-    height: 3mm;
+    height: 1mm;
 }

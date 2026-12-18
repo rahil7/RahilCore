@@ -44,6 +44,33 @@ namespace RahilCore.Application.Common.Helpers
             }
         }
 
+        public static byte[] ConvertForPdf(Stream source,int maxDimension = 1600, int quality = 70)
+        {
+            using var bitmap = SKBitmap.Decode(source)
+                ?? throw new InvalidOperationException("Invalid image.");
 
+            var scale = Math.Min(
+                1.0,
+                (double)maxDimension /
+                Math.Max(bitmap.Width, bitmap.Height));
+
+            var width = (int)(bitmap.Width * scale);
+            var height = (int)(bitmap.Height * scale);
+
+            using var resized = bitmap.Resize(
+                new SKImageInfo(width, height),
+                new SKSamplingOptions(
+                    SKFilterMode.Linear,
+                    SKMipmapMode.Linear))
+                ?? throw new InvalidOperationException("Image resize failed.");
+
+            using var image = SKImage.FromBitmap(resized);
+
+            using var encoded = image.Encode(
+                SKEncodedImageFormat.Jpeg,
+                quality);
+
+            return encoded.ToArray();
+        }
     }
 }

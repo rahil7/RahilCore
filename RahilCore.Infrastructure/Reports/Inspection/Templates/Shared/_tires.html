@@ -1,5 +1,5 @@
-﻿<section class="report-section">
-
+﻿{{ if show_tires }}
+<section class="report-section">
     <div class="report-header-info">
         BAN
     </div>
@@ -68,9 +68,9 @@
         </tbody>
     </table>
 
-    <div class="card-note tire-note">
+    <div class="card-note inspection-note">
         <strong>Catatan:</strong>
-        <p>{{ tires.note }}</p>
+        {{ tires.note }}
     </div>
-
 </section>
+{{ end }}

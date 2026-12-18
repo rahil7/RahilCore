@@ -51,5 +51,6 @@ namespace RahilCore.Application.Features.Inspections
         Task<InspectionReportDocument> GetReportDocuments(long inspectionId, long formId, CancellationToken ct = default);
         Task<InspectionReportTires> GetReportTires(long inspectionId, long formId, CancellationToken ct = default);
         Task<InspectionReportPoints> GetReportPoints(long inspectionId, long formId, CancellationToken ct = default);
+        Task<List<InspectionReportPhotoDto>> GetReportPhotos(long inspectionId, long formId, CancellationToken ct = default);
     }
 }

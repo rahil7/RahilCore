@@ -72,14 +72,6 @@ namespace RahilCore.Infrastructure.Reports.Inspection
                             of <span class="totalPages"></span>
                         </div>
                         """,
-
-                    Margin = new Margin
-                    {
-                        Top = "0",
-                        Right = "0",
-                        Bottom = "12mm",
-                        Left = "0"
-                    }
                 });
         }
 

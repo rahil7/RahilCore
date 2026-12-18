@@ -1,11 +1,11 @@
 ﻿using RahilCore.Application.Abstractions.Persistence;
 using RahilCore.Application.Abstractions.Storage;
+using RahilCore.Application.Common.Helpers;
 using RahilCore.Application.Features.Inspections;
 using RahilCore.Application.Features.Inspections.Reports;
 using RahilCore.Application.Features.MasterParameters;
-using RahilCore.Infrastructure.Storage;
 using Scriban;
-using static System.Net.Mime.MediaTypeNames;
+using System.Diagnostics;
 
 namespace RahilCore.Infrastructure.Reports.Inspection
 {
@@ -29,27 +29,51 @@ namespace RahilCore.Infrastructure.Reports.Inspection
             "Templates",
             "Styles");
 
-        private readonly string assetsDirectory = Path.Combine(AppContext.BaseDirectory,"Reports","Inspection","Assets");
+        private readonly string assetsDirectory = Path.Combine(AppContext.BaseDirectory, "Reports", "Inspection", "Assets");
 
-        public async Task<byte[]> GenerateAsync(long inspectionId,CancellationToken ct = default)
+        private async Task<string?> GetOptimizedImageDataUriAsync(string? storageKey,CancellationToken ct = default)
+        {
+            if (string.IsNullOrWhiteSpace(storageKey))
+                return null;
+
+            var imageBytes = await objectStorageService.DownloadAsync(
+                storageKey,
+                ct);
+
+            using var stream = new MemoryStream(imageBytes);
+
+            var optimizedBytes = ImageWebpConverter.ConvertForPdf(
+                stream,
+                maxDimension: 1600,
+                quality: 70);
+
+            if (optimizedBytes.Length == 0)
+                throw new InvalidOperationException(
+                    $"Failed to optimize image: {storageKey}");
+
+            return $"data:image/jpeg;base64,{Convert.ToBase64String(optimizedBytes)}";
+        }
+
+        public async Task<byte[]> GenerateAsync(long inspectionId, CancellationToken ct = default)
         {
             var insp = await inspectionRepo.GetInspectionReport(inspectionId, ct);
 
-            if(insp is null)
+            if (insp is null)
             {
                 throw new InvalidOperationException("Inspection Not Found");
             }
+
+            var formId = insp.OrderItem!.InspectionFormId;
+            var showTires = formId == 2;
+            var showTestDrive = formId == 2;
+            var showEngine = formId == 2;
 
             var scoreInfo = await masterParameterRepo.GetByIdAsync(105, MasterParameterTypes.INSPECTION_INFO_SCORE, ct);
             var disclaimer = await masterParameterRepo.GetByIdAsync(104, MasterParameterTypes.INSPECTION_DISCLAIMER, ct);
 
             var vehicle = insp.OrderItem?.Vehicle;
 
-            var mainPhotoUrl = !string.IsNullOrWhiteSpace(vehicle?.StorageKey)
-                ? await objectStorageService.GetPresignedUrlAsync(
-                    vehicle.StorageKey,
-                    15)
-                : null;
+            var mainPhotoUrl = await GetOptimizedImageDataUriAsync(vehicle?.StorageKey, ct);
 
             var score = new InspectionReportScoreDto
             {
@@ -80,11 +104,32 @@ namespace RahilCore.Infrastructure.Reports.Inspection
                 OwnershipType = insp.OrderItem?.Vehicle?.OwnershipType?.ParamName,
             };
 
-            var documents = await inspectionRepo.GetReportDocuments(insp.Id, insp.OrderItem!.InspectionFormId, ct);
+            var documents = await inspectionRepo.GetReportDocuments(insp.Id, formId, ct);
 
-            var tires = await inspectionRepo.GetReportTires(insp.Id, insp.OrderItem!.InspectionFormId, ct);
+            var tires = new InspectionReportTires();
 
-            var points = await inspectionRepo.GetReportPoints(insp.Id, insp.OrderItem!.InspectionFormId, ct);
+            if (showTires)
+            {
+                tires = await inspectionRepo.GetReportTires(insp.Id, formId, ct);
+            }
+
+            var points = await inspectionRepo.GetReportPoints(insp.Id, formId, ct);
+
+            var vehiclePhotos = await inspectionRepo.GetReportPhotos(insp.Id, formId, ct);
+
+            foreach (var photo in vehiclePhotos.Take(1))
+            {
+                Debug.WriteLine(
+                    $"Caption: {photo.Caption}, " +
+                    $"StorageKey: [{photo.StorageKey}]");
+
+                photo.ImageUrl = await GetOptimizedImageDataUriAsync(
+                    photo.StorageKey,
+                    ct);
+
+                Debug.WriteLine(
+                    $"ImageUrl Length: {photo.ImageUrl?.Length ?? 0}");
+            }
 
             var report = new InspectionReportDto
             {
@@ -100,10 +145,14 @@ namespace RahilCore.Infrastructure.Reports.Inspection
                 Vehicle = vehicleDto,
                 Documents = documents,
                 InspectionPoints = points,
-                
+                Tires = tires,
+                ShowTires = showTires,
+                ShowTestDrive = showTestDrive,
+                ShowEngine = showEngine,
+                VehiclePhotos = vehiclePhotos
             };
 
-            var logoUrl = await GetImageDataUriAsync("logo-title.png",ct);
+            var logoUrl = await GetImageDataUriAsync("logo-title.png", ct);
             var floodIconUrl = await GetImageDataUriAsync(report.IsFloodFree ? "flood_free.png" : "flood.png", ct);
             var majorAccidentIconUrl = await GetImageDataUriAsync(report.IsMajorAccidentFree ? "damage_free.png" : "damage.png", ct);
 
@@ -133,9 +182,14 @@ namespace RahilCore.Infrastructure.Reports.Inspection
                 score_info = report.ScoreInfo,
                 disclaimer = report.Disclaimer,
 
+                show_tires = report.ShowTires,
+                show_engine = report.ShowEngine,
+                show_test_drive = report.ShowTestDrive,
+
                 documents = report.Documents,
                 tires = report.Tires,
-                inspection_points = report.InspectionPoints
+                inspection_points = report.InspectionPoints,
+                vehicle_photos = report.VehiclePhotos
             };
 
             // Render shared header
@@ -185,8 +239,25 @@ namespace RahilCore.Infrastructure.Reports.Inspection
                 page2Model,
                 ct);
 
+            // Render page 3
+            var vehiclePhotosHtml = await RenderFileAsync(
+                Path.Combine(templateDirectory, "Shared", "_vehicle-photos.html"),
+                model,
+                ct);
+
+            var page3Content = await RenderFileAsync(
+                Path.Combine(templateDirectory, "Pages", "page-3.html"),
+                new { vehicle_photos_html = vehiclePhotosHtml },
+                ct);
+
             // Combine pages
-            var pageContent = $"""{page1Content}<div class="page-break"></div>{page2Content}""";
+            var pageContent = $"""
+                {page1Content}
+                <div class="page-break"></div>
+                {page2Content}
+                <div class="page-break"></div>
+                {page3Content}
+                """;
 
             // Load CSS
             var css = await File.ReadAllTextAsync(
@@ -232,10 +303,7 @@ namespace RahilCore.Infrastructure.Reports.Inspection
             return await pdfRenderer.RenderAsync(html, ct);
         }
 
-        private static async Task<string> RenderFileAsync(
-            string path,
-            object model,
-            CancellationToken ct)
+        private static async Task<string> RenderFileAsync(string path, object model, CancellationToken ct)
         {
             var source = await File.ReadAllTextAsync(path, ct);
 
@@ -253,7 +321,7 @@ namespace RahilCore.Infrastructure.Reports.Inspection
             return template.Render(model);
         }
 
-        private async Task<string> GetImageDataUriAsync(string fileName,CancellationToken ct)
+        private async Task<string> GetImageDataUriAsync(string fileName, CancellationToken ct)
         {
             var path = Path.Combine(assetsDirectory, fileName);
 

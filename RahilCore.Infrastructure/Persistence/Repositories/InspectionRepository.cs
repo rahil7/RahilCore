@@ -823,6 +823,7 @@ namespace RahilCore.Infrastructure.Persistence.Repositories
                 .Where(x => 
                     x.FormId == formId && 
                     x.GroupId == 1 &&
+                    x.IsActive &&
                     sectionIds.Contains(x.SectionId))
                 .Select(x => new
                 {
@@ -858,8 +859,6 @@ namespace RahilCore.Infrastructure.Persistence.Repositories
                         };
                     }),
 
-                ShowTestDrive = formId == 1,
-
                 Notes = items
                     .Where(x => !string.IsNullOrWhiteSpace(x.Result?.Note))
                     .GroupBy(x => x.SectionId)
@@ -869,6 +868,27 @@ namespace RahilCore.Infrastructure.Persistence.Repositories
                             g.Select(x => x.Result!.Note!.Trim()).Distinct())
                     )
             };
+        }
+
+        public async Task<List<InspectionReportPhotoDto>> GetReportPhotos(long inspectionId, long formId, CancellationToken ct = default)
+        {
+            return await context.MasterInspectionFormItems
+                .AsNoTracking()
+                .Where(x => x.FormId == formId && x.GroupId == 4)
+                .SelectMany(x => x.Results
+                    .Where(r => r.InspectionId == inspectionId)
+                    .Select(r => new InspectionReportPhotoDto
+                    {
+                        Caption = x.Item!.Name,
+                        SortOrder = x.Item.RptSortNo ?? 0,
+                        StorageKey = r.Files
+                            .OrderBy(f => f.SortNo)
+                            .Select(f => f.ObjectKey)
+                            .FirstOrDefault() ?? string.Empty
+                    }))
+                .Where(x => x.StorageKey != string.Empty)
+                .OrderBy(x => x.SortOrder)
+                .ToListAsync(ct);
         }
     }
 }
