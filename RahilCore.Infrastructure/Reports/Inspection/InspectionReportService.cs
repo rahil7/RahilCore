@@ -5,7 +5,6 @@ using RahilCore.Application.Features.Inspections;
 using RahilCore.Application.Features.Inspections.Reports;
 using RahilCore.Application.Features.MasterParameters;
 using Scriban;
-using System.Diagnostics;
 
 namespace RahilCore.Infrastructure.Reports.Inspection
 {
@@ -17,10 +16,10 @@ namespace RahilCore.Infrastructure.Reports.Inspection
         ) : IInspectionReportService
     {
         private readonly string templateDirectory = Path.Combine(
-        AppContext.BaseDirectory,
-        "Reports",
-        "Inspection",
-        "Templates");
+            AppContext.BaseDirectory,
+            "Reports",
+            "Inspection",
+            "Templates");
 
         private readonly string stylesDirectory = Path.Combine(
             AppContext.BaseDirectory,
@@ -31,7 +30,7 @@ namespace RahilCore.Infrastructure.Reports.Inspection
 
         private readonly string assetsDirectory = Path.Combine(AppContext.BaseDirectory, "Reports", "Inspection", "Assets");
 
-        private async Task<string?> GetOptimizedImageDataUriAsync(string? storageKey,CancellationToken ct = default)
+        private async Task<string?> GetOptimizedImageFileAsync(string? storageKey, string tempDirectory, CancellationToken ct = default)
         {
             if (string.IsNullOrWhiteSpace(storageKey))
                 return null;
@@ -42,17 +41,19 @@ namespace RahilCore.Infrastructure.Reports.Inspection
 
             using var stream = new MemoryStream(imageBytes);
 
-            var optimizedBytes = ImageWebpConverter.ConvertForPdf(
-                stream,
-                maxDimension: 1600,
-                quality: 70);
+            var optimizedBytes = ImageWebpConverter.ConvertForPdf(stream);
 
             if (optimizedBytes.Length == 0)
                 throw new InvalidOperationException(
                     $"Failed to optimize image: {storageKey}");
 
-            return $"data:image/jpeg;base64,{Convert.ToBase64String(optimizedBytes)}";
+            var filePath = Path.Combine(tempDirectory,$"{Guid.NewGuid():N}.jpg");
+
+            await File.WriteAllBytesAsync(filePath, optimizedBytes, ct);
+
+            return filePath;
         }
+
 
         public async Task<byte[]> GenerateAsync(long inspectionId, CancellationToken ct = default)
         {
@@ -63,218 +64,252 @@ namespace RahilCore.Infrastructure.Reports.Inspection
                 throw new InvalidOperationException("Inspection Not Found");
             }
 
-            var formId = insp.OrderItem!.InspectionFormId;
-            var showTires = formId == 2;
-            var showTestDrive = formId == 2;
-            var showEngine = formId == 2;
+            var tempDirectory = Path.Combine(Path.GetTempPath(),"RahilCore","InspectionReports",Guid.NewGuid().ToString("N"));
+            
+            Directory.CreateDirectory(tempDirectory);
 
-            var scoreInfo = await masterParameterRepo.GetByIdAsync(105, MasterParameterTypes.INSPECTION_INFO_SCORE, ct);
-            var disclaimer = await masterParameterRepo.GetByIdAsync(104, MasterParameterTypes.INSPECTION_DISCLAIMER, ct);
-
-            var vehicle = insp.OrderItem?.Vehicle;
-
-            var mainPhotoUrl = await GetOptimizedImageDataUriAsync(vehicle?.StorageKey, ct);
-
-            var score = new InspectionReportScoreDto
+            try
             {
-                EngineGrade = insp.EngineGrade,
-                ExteriorGrade = insp.ExteriorGrade,
-                InteriorGrade = insp.InteriorGrade,
-                OverallGrade = insp.CurrentGrade
-            };
+                var formId = insp.OrderItem!.InspectionFormId;
+                var showTires = formId == 2;
+                var showTestDrive = formId == 2;
+                var showEngine = formId == 2;
 
-            var vehicleDto = new InspectionReportVehicleDto
-            {
-                PlateNo = insp.OrderItem?.Vehicle?.PlateNo,
-                Brand = insp.OrderItem?.Vehicle?.Brand?.Name,
-                Model = insp.OrderItem?.Vehicle?.Model?.Name,
-                Variant = insp.OrderItem?.Vehicle?.Variant?.Name,
-                ExteriorColor = insp.OrderItem?.Vehicle?.ExteriorColor?.Name,
-                InteriorColor = insp.OrderItem?.Vehicle?.InteriorColor?.Name,
-                InteriorMaterial = insp.OrderItem?.Vehicle?.InteriorMaterial?.ParamName,
-                BodyType = insp.OrderItem?.Vehicle?.BodyType?.ParamName,
-                YearOfManufactur = insp.OrderItem?.Vehicle?.YearOfManufacture,
-                Vin = insp.OrderItem?.Vehicle?.Vin,
-                EngineCapacity = insp.OrderItem?.Vehicle?.EngineCapacity,
-                EngineNo = insp.OrderItem?.Vehicle?.EngineNo,
-                TaxExpiryDate = insp.OrderItem?.Vehicle?.TaxExpiryDate?.ToString("dd/MM/yyyy"),
-                Odometer = insp.OrderItem?.Vehicle?.Odometer?.ToString("N0"),
-                FuelType = insp.OrderItem?.Vehicle?.FuelType?.ParamName,
-                Transmission = insp.OrderItem?.Vehicle?.Transmission?.ParamName,
-                OwnershipType = insp.OrderItem?.Vehicle?.OwnershipType?.ParamName,
-            };
+                var scoreInfo = await masterParameterRepo.GetByIdAsync(105, MasterParameterTypes.INSPECTION_INFO_SCORE, ct);
+                var disclaimer = await masterParameterRepo.GetByIdAsync(104, MasterParameterTypes.INSPECTION_DISCLAIMER, ct);
 
-            var documents = await inspectionRepo.GetReportDocuments(insp.Id, formId, ct);
+                var vehicle = insp.OrderItem?.Vehicle;
 
-            var tires = new InspectionReportTires();
+                var mainPhotoPath = await GetOptimizedImageFileAsync(vehicle?.StorageKey, tempDirectory, ct);
 
-            if (showTires)
-            {
-                tires = await inspectionRepo.GetReportTires(insp.Id, formId, ct);
-            }
+                var score = new InspectionReportScoreDto
+                {
+                    EngineGrade = insp.EngineGrade,
+                    ExteriorGrade = insp.ExteriorGrade,
+                    InteriorGrade = insp.InteriorGrade,
+                    OverallGrade = insp.CurrentGrade
+                };
 
-            var points = await inspectionRepo.GetReportPoints(insp.Id, formId, ct);
+                var vehicleDto = new InspectionReportVehicleDto
+                {
+                    PlateNo = insp.OrderItem?.Vehicle?.PlateNo,
+                    Brand = insp.OrderItem?.Vehicle?.Brand?.Name,
+                    Model = insp.OrderItem?.Vehicle?.Model?.Name,
+                    Variant = insp.OrderItem?.Vehicle?.Variant?.Name,
+                    ExteriorColor = insp.OrderItem?.Vehicle?.ExteriorColor?.Name,
+                    InteriorColor = insp.OrderItem?.Vehicle?.InteriorColor?.Name,
+                    InteriorMaterial = insp.OrderItem?.Vehicle?.InteriorMaterial?.ParamName,
+                    BodyType = insp.OrderItem?.Vehicle?.BodyType?.ParamName,
+                    YearOfManufactur = insp.OrderItem?.Vehicle?.YearOfManufacture,
+                    Vin = insp.OrderItem?.Vehicle?.Vin,
+                    EngineCapacity = insp.OrderItem?.Vehicle?.EngineCapacity,
+                    EngineNo = insp.OrderItem?.Vehicle?.EngineNo,
+                    TaxExpiryDate = insp.OrderItem?.Vehicle?.TaxExpiryDate?.ToString("dd/MM/yyyy"),
+                    Odometer = insp.OrderItem?.Vehicle?.Odometer?.ToString("N0"),
+                    FuelType = insp.OrderItem?.Vehicle?.FuelType?.ParamName,
+                    Transmission = insp.OrderItem?.Vehicle?.Transmission?.ParamName,
+                    OwnershipType = insp.OrderItem?.Vehicle?.OwnershipType?.ParamName,
+                };
 
-            var vehiclePhotos = await inspectionRepo.GetReportPhotos(insp.Id, formId, ct);
+                var documents = await inspectionRepo.GetReportDocuments(insp.Id, formId, ct);
 
-            foreach (var photo in vehiclePhotos.Take(1))
-            {
-                Debug.WriteLine(
-                    $"Caption: {photo.Caption}, " +
-                    $"StorageKey: [{photo.StorageKey}]");
+                var tires = new InspectionReportTires();
 
-                photo.ImageUrl = await GetOptimizedImageDataUriAsync(
-                    photo.StorageKey,
+                if (showTires)
+                {
+                    tires = await inspectionRepo.GetReportTires(insp.Id, formId, ct);
+                }
+
+                var points = await inspectionRepo.GetReportPoints(insp.Id, formId, ct);
+
+                var vehiclePhotos = await inspectionRepo.GetReportVehiclePhotos(insp.Id, formId, ct);
+                var damagePhotos = await inspectionRepo.GetReportDamagePhotos(insp.Id, formId, ct);
+
+                foreach (var photo in vehiclePhotos)
+                {
+                    var imagePath = await GetOptimizedImageFileAsync(
+                        photo.StorageKey,
+                        tempDirectory,
+                        ct);
+
+                    photo.ImageUrl = imagePath is not null
+                        ? $"https://report.local/report-images/{Path.GetFileName(imagePath)}"
+                        : null;
+                }
+
+                foreach (var photo in damagePhotos)
+                {
+                    var imagePath = await GetOptimizedImageFileAsync(
+                        photo.StorageKey,
+                        tempDirectory,
+                        ct);
+
+                    photo.ImageUrl = imagePath is not null
+                        ? $"https://report.local/report-images/{Path.GetFileName(imagePath)}"
+                        : null;
+                }
+
+                var report = new InspectionReportDto
+                {
+                    InspectionNo = insp.InspectionNo,
+                    InspectionDate = insp.StartedAt?.ToString("dd/MM/yyyy") ?? "-",
+                    InspectorNote = insp.RptNote,
+                    IsFloodFree = insp.IsFloodFree,
+                    IsMajorAccidentFree = insp.IsMajorAccidentFree,
+                    ScoreInfo = scoreInfo?.Description,
+                    Disclaimer = disclaimer?.Description,
+                    MainPhotoUrl = mainPhotoPath,
+                    Score = score,
+                    Vehicle = vehicleDto,
+                    Documents = documents,
+                    InspectionPoints = points,
+                    Tires = tires,
+                    ShowTires = showTires,
+                    ShowTestDrive = showTestDrive,
+                    ShowEngine = showEngine,
+                    VehiclePhotos = vehiclePhotos,
+                    DamagePhotos = damagePhotos
+                };
+
+                var logoUrl = await GetImageDataUriAsync("logo-title.png", ct);
+                var floodIconUrl = await GetImageDataUriAsync(report.IsFloodFree ? "flood_free.png" : "flood.png", ct);
+                var majorAccidentIconUrl = await GetImageDataUriAsync(report.IsMajorAccidentFree ? "damage_free.png" : "damage.png", ct);
+
+                var model = new
+                {
+                    logo_url = logoUrl,
+                    inspection_no = report.InspectionNo,
+                    inspection_date = report.InspectionDate,
+
+                    vehicle = report.Vehicle,
+                    score = report.Score,
+
+                    inspector_note = report.InspectorNote,
+                    main_photo_url = mainPhotoPath is not null
+                        ? $"https://report.local/report-images/{Path.GetFileName(mainPhotoPath)}"
+                        : null,
+
+                    flood_label = report.IsFloodFree
+                        ? "Bebas Terendam Banjir"
+                        : "Indikasi Terendam Banjir",
+
+                    major_accident_label = report.IsMajorAccidentFree
+                        ? "Bebas Tabrakan Besar"
+                        : "Indikasi Tabrakan Besar",
+
+                    flood_icon_url = floodIconUrl,
+                    major_accident_icon_url = majorAccidentIconUrl,
+
+                    score_info = report.ScoreInfo,
+                    disclaimer = report.Disclaimer,
+
+                    show_tires = report.ShowTires,
+                    show_engine = report.ShowEngine,
+                    show_test_drive = report.ShowTestDrive,
+
+                    documents = report.Documents,
+                    tires = report.Tires,
+                    inspection_points = report.InspectionPoints,
+                    vehicle_photos = report.VehiclePhotos,
+                    damage_photos = report.DamagePhotos
+                };
+
+                // Render shared header
+                var headerHtml = await RenderFileAsync(
+                    Path.Combine(templateDirectory, "Shared", "_header.html"),
+                    model,
                     ct);
 
-                Debug.WriteLine(
-                    $"ImageUrl Length: {photo.ImageUrl?.Length ?? 0}");
-            }
+                var documentsHtml = await RenderFileAsync(
+                    Path.Combine(templateDirectory, "Shared", "_documents.html"),
+                    model,
+                    ct);
 
-            var report = new InspectionReportDto
-            {
-                InspectionNo = insp.InspectionNo,
-                InspectionDate = insp.StartedAt?.ToString("dd/MM/yyyy") ?? "-",
-                InspectorNote = insp.RptNote,
-                IsFloodFree = insp.IsFloodFree,
-                IsMajorAccidentFree = insp.IsMajorAccidentFree,
-                ScoreInfo = scoreInfo?.Description,
-                Disclaimer = disclaimer?.Description,
-                MainPhotoUrl = mainPhotoUrl,
-                Score = score,
-                Vehicle = vehicleDto,
-                Documents = documents,
-                InspectionPoints = points,
-                Tires = tires,
-                ShowTires = showTires,
-                ShowTestDrive = showTestDrive,
-                ShowEngine = showEngine,
-                VehiclePhotos = vehiclePhotos
-            };
+                var tiresHtml = await RenderFileAsync(
+                    Path.Combine(templateDirectory, "Shared", "_tires.html"),
+                    model,
+                    ct);
 
-            var logoUrl = await GetImageDataUriAsync("logo-title.png", ct);
-            var floodIconUrl = await GetImageDataUriAsync(report.IsFloodFree ? "flood_free.png" : "flood.png", ct);
-            var majorAccidentIconUrl = await GetImageDataUriAsync(report.IsMajorAccidentFree ? "damage_free.png" : "damage.png", ct);
+                var inspectionPointsHtml = await RenderFileAsync(
+                    Path.Combine(templateDirectory, "Shared", "_inspection-points.html"),
+                    model,
+                    ct);
 
-            var model = new
-            {
-                logo_url = logoUrl,
-                inspection_no = report.InspectionNo,
-                inspection_date = report.InspectionDate,
+                // Render page 1
+                var page1Content = await RenderFileAsync(
+                    Path.Combine(templateDirectory, "Pages", "page-1.html"),
+                    model,
+                    ct);
 
-                vehicle = report.Vehicle,
-                score = report.Score,
+                // Prepare page 2 model
+                var page2Model = new
+                {
+                    // Data yang dibutuhkan Page 2
+                    documents = report.Documents,
+                    tires = report.Tires,
+                    inspection_points = report.InspectionPoints,
 
-                inspector_note = report.InspectorNote,
-                main_photo_url = report.MainPhotoUrl,
+                    // HTML hasil render partial
+                    documents_html = documentsHtml,
+                    tires_html = tiresHtml,
+                    inspection_points_html = inspectionPointsHtml
+                };
 
-                flood_label = report.IsFloodFree
-                    ? "Bebas Terendam Banjir"
-                    : "Indikasi Terendam Banjir",
+                // Render page 2
+                var page2Content = await RenderFileAsync(
+                    Path.Combine(templateDirectory, "Pages", "page-2.html"),
+                    page2Model,
+                    ct);
 
-                major_accident_label = report.IsMajorAccidentFree
-                    ? "Bebas Tabrakan Besar"
-                    : "Indikasi Tabrakan Besar",
+                // Render page 3
+                var vehiclePhotosHtml = await RenderFileAsync(
+                    Path.Combine(templateDirectory, "Shared", "_vehicle-photos.html"),
+                    model,
+                    ct);
 
-                flood_icon_url = floodIconUrl,
-                major_accident_icon_url = majorAccidentIconUrl,
+                var page3Content = await RenderFileAsync(
+                    Path.Combine(templateDirectory, "Pages", "page-3.html"),
+                    new { vehicle_photos_html = vehiclePhotosHtml },
+                    ct);
 
-                score_info = report.ScoreInfo,
-                disclaimer = report.Disclaimer,
+                // Render page 4
+                var damagePhotosHtml = await RenderFileAsync(
+                    Path.Combine(templateDirectory, "Shared", "_damage-photos.html"),
+                    model,
+                    ct);
 
-                show_tires = report.ShowTires,
-                show_engine = report.ShowEngine,
-                show_test_drive = report.ShowTestDrive,
+                var page4Content = await RenderFileAsync(
+                    Path.Combine(templateDirectory, "Pages", "page-4.html"),
+                    new { damage_photos_html = damagePhotosHtml },
+                    ct);
 
-                documents = report.Documents,
-                tires = report.Tires,
-                inspection_points = report.InspectionPoints,
-                vehicle_photos = report.VehiclePhotos
-            };
-
-            // Render shared header
-            var headerHtml = await RenderFileAsync(
-                Path.Combine(templateDirectory, "Shared", "_header.html"),
-                model,
-                ct);
-
-            var documentsHtml = await RenderFileAsync(
-                Path.Combine(templateDirectory, "Shared", "_documents.html"),
-                model,
-                ct);
-
-            var tiresHtml = await RenderFileAsync(
-                Path.Combine(templateDirectory, "Shared", "_tires.html"),
-                model,
-                ct);
-
-            var inspectionPointsHtml = await RenderFileAsync(
-                Path.Combine(templateDirectory, "Shared", "_inspection-points.html"),
-                model,
-                ct);
-
-            // Render page 1
-            var page1Content = await RenderFileAsync(
-                Path.Combine(templateDirectory, "Pages", "page-1.html"),
-                model,
-                ct);
-
-            // Prepare page 2 model
-            var page2Model = new
-            {
-                // Data yang dibutuhkan Page 2
-                documents = report.Documents,
-                tires = report.Tires,
-                inspection_points = report.InspectionPoints,
-
-                // HTML hasil render partial
-                documents_html = documentsHtml,
-                tires_html = tiresHtml,
-                inspection_points_html = inspectionPointsHtml
-            };
-
-            // Render page 2
-            var page2Content = await RenderFileAsync(
-                Path.Combine(templateDirectory, "Pages", "page-2.html"),
-                page2Model,
-                ct);
-
-            // Render page 3
-            var vehiclePhotosHtml = await RenderFileAsync(
-                Path.Combine(templateDirectory, "Shared", "_vehicle-photos.html"),
-                model,
-                ct);
-
-            var page3Content = await RenderFileAsync(
-                Path.Combine(templateDirectory, "Pages", "page-3.html"),
-                new { vehicle_photos_html = vehiclePhotosHtml },
-                ct);
-
-            // Combine pages
-            var pageContent = $"""
-                {page1Content}
-                <div class="page-break"></div>
-                {page2Content}
-                <div class="page-break"></div>
-                {page3Content}
+                // Combine pages
+                var pageContent = $"""
+                    {page1Content}
+                    <div class="page-break"></div>
+                    {page2Content}
+                    <div class="page-break"></div>
+                    {page3Content}
+                    <div class="page-break"></div>
+                    {page4Content}
                 """;
 
-            // Load CSS
-            var css = await File.ReadAllTextAsync(
-                Path.Combine(stylesDirectory, "report.css"),
-                ct);
+                // Load CSS
+                var css = await File.ReadAllTextAsync(
+                    Path.Combine(stylesDirectory, "report.css"),
+                    ct);
 
-            // Load Inter Font
-            var fontPath = Path.Combine(
-                Directory.GetParent(templateDirectory)!.FullName,
-                "Fonts",
-                "InterVariable.woff2");
+                // Load Inter Font
+                var fontPath = Path.Combine(
+                    Directory.GetParent(templateDirectory)!.FullName,
+                    "Fonts",
+                    "InterVariable.woff2");
 
-            var fontBytes = await File.ReadAllBytesAsync(fontPath, ct);
-            var fontBase64 = Convert.ToBase64String(fontBytes);
+                var fontBytes = await File.ReadAllBytesAsync(fontPath, ct);
+                var fontBase64 = Convert.ToBase64String(fontBytes);
 
-            // Embed font into CSS
-            var fontCss = $$"""
+                // Embed font into CSS
+                var fontCss = $$"""
                 @font-face {
                     font-family: 'Inter';
                     src: url(data:font/woff2;base64,{{fontBase64}}) format('woff2');
@@ -283,25 +318,33 @@ namespace RahilCore.Infrastructure.Reports.Inspection
                 }
                 """;
 
-            css = fontCss + Environment.NewLine + css;
+                css = fontCss + Environment.NewLine + css;
 
-            // Compose layout
-            var layoutModel = new
+                // Compose layout
+                var layoutModel = new
+                {
+                    report_title = "Laporan Kondisi Kendaraan",
+                    report_css = css,
+                    header_html = headerHtml,
+                    page_content = pageContent
+                };
+
+                var html = await RenderFileAsync(
+                    Path.Combine(templateDirectory, "Shared", "_layout.html"),
+                    layoutModel,
+                    ct);
+
+                return await pdfRenderer.RenderAsync(html, tempDirectory, ct);
+            }
+            finally
             {
-                report_title = "Laporan Kondisi Kendaraan",
-                report_css = css,
-                header_html = headerHtml,
-                page_content = pageContent
-            };
-
-            var html = await RenderFileAsync(
-                Path.Combine(templateDirectory, "Shared", "_layout.html"),
-                layoutModel,
-                ct);
-
-            // Convert HTML to PDF
-            return await pdfRenderer.RenderAsync(html, ct);
+                if (Directory.Exists(tempDirectory))
+                {
+                    Directory.Delete(tempDirectory, recursive: true);
+                }
+            }
         }
+
 
         private static async Task<string> RenderFileAsync(string path, object model, CancellationToken ct)
         {

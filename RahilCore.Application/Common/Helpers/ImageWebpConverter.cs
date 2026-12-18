@@ -44,7 +44,7 @@ namespace RahilCore.Application.Common.Helpers
             }
         }
 
-        public static byte[] ConvertForPdf(Stream source,int maxDimension = 1600, int quality = 70)
+        public static byte[] ConvertForPdf(Stream source,int maxDimension = 900, int quality = 45)
         {
             using var bitmap = SKBitmap.Decode(source)
                 ?? throw new InvalidOperationException("Invalid image.");
@@ -54,14 +54,18 @@ namespace RahilCore.Application.Common.Helpers
                 (double)maxDimension /
                 Math.Max(bitmap.Width, bitmap.Height));
 
-            var width = (int)(bitmap.Width * scale);
-            var height = (int)(bitmap.Height * scale);
+            var width = Math.Max(1, (int)Math.Round(bitmap.Width * scale));
+            var height = Math.Max(1, (int)Math.Round(bitmap.Height * scale));
 
             using var resized = bitmap.Resize(
-                new SKImageInfo(width, height),
+                new SKImageInfo(
+                    width,
+                    height,
+                    SKColorType.Rgb888x,
+                    SKAlphaType.Opaque),
                 new SKSamplingOptions(
                     SKFilterMode.Linear,
-                    SKMipmapMode.Linear))
+                    SKMipmapMode.None))
                 ?? throw new InvalidOperationException("Image resize failed.");
 
             using var image = SKImage.FromBitmap(resized);
@@ -69,6 +73,9 @@ namespace RahilCore.Application.Common.Helpers
             using var encoded = image.Encode(
                 SKEncodedImageFormat.Jpeg,
                 quality);
+
+            if (encoded is null || encoded.Size == 0)
+                throw new InvalidOperationException("Image encoding failed.");
 
             return encoded.ToArray();
         }

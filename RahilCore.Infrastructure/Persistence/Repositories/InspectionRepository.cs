@@ -10,12 +10,10 @@ using RahilCore.Application.Features.Inspections.Reports;
 using RahilCore.Application.Features.Mobile.Inspections.DTOs;
 using RahilCore.Application.Features.Mobile.Masters.DTOs;
 using RahilCore.Domain.Entities.Inspections;
-using RahilCore.Domain.Entities.MasterData;
 using RahilCore.Domain.Entities.Orders;
 using RahilCore.Infrastructure.Persistence.Configurations.Inspections;
 using RahilCore.Infrastructure.Persistence.Configurations.MasterData;
 using RahilCore.Infrastructure.Persistence.DbContext;
-using System.Reflection.Metadata;
 
 namespace RahilCore.Infrastructure.Persistence.Repositories
 {
@@ -769,9 +767,9 @@ namespace RahilCore.Infrastructure.Persistence.Repositories
         {
             var items = await context.MasterInspectionFormItems
                 .AsNoTracking()
-                .Where(x => 
-                    x.FormId == formId && 
-                    x.GroupId == 1 && 
+                .Where(x =>
+                    x.FormId == formId &&
+                    x.GroupId == 1 &&
                     x.SectionId == 4 &&
                     x.ItemId == 101)
                 .Select(x => new
@@ -820,8 +818,8 @@ namespace RahilCore.Infrastructure.Persistence.Repositories
 
             var items = await context.MasterInspectionFormItems
                 .AsNoTracking()
-                .Where(x => 
-                    x.FormId == formId && 
+                .Where(x =>
+                    x.FormId == formId &&
                     x.GroupId == 1 &&
                     x.IsActive &&
                     sectionIds.Contains(x.SectionId))
@@ -870,7 +868,7 @@ namespace RahilCore.Infrastructure.Persistence.Repositories
             };
         }
 
-        public async Task<List<InspectionReportPhotoDto>> GetReportPhotos(long inspectionId, long formId, CancellationToken ct = default)
+        public async Task<List<InspectionReportPhotoDto>> GetReportVehiclePhotos(long inspectionId, long formId, CancellationToken ct = default)
         {
             return await context.MasterInspectionFormItems
                 .AsNoTracking()
@@ -887,6 +885,27 @@ namespace RahilCore.Infrastructure.Persistence.Repositories
                             .FirstOrDefault() ?? string.Empty
                     }))
                 .Where(x => x.StorageKey != string.Empty)
+                .OrderBy(x => x.SortOrder)
+                .ToListAsync(ct);
+        }
+
+        public async Task<List<InspectionReportPhotoDto>> GetReportDamagePhotos(long inspectionId, long formId, CancellationToken ct = default)
+        {
+            return await context.InspectionDamageResults
+                .AsNoTracking()
+                .Where(x =>
+                    x.InspectionId == inspectionId &&
+                    x.FormItem!.FormId == formId)
+                .Select(x => new InspectionReportPhotoDto
+                {
+                    Caption = $"{x.FormItem!.Item!.DamageArea!.ParamName} · {x.NoteName!.Name}",
+                    SortOrder = x.FormItem.Item.RptSortNo ?? 0,
+                    StorageKey = x.Files
+                        .OrderBy(f => f.SortNo)
+                        .Select(f => f.ObjectKey)
+                        .FirstOrDefault()
+                })
+                .Where(x => x.StorageKey != null && x.StorageKey != string.Empty)
                 .OrderBy(x => x.SortOrder)
                 .ToListAsync(ct);
         }

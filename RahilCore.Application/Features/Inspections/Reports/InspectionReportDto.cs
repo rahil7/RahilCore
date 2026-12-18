@@ -26,6 +26,7 @@
         public InspectionReportPoints InspectionPoints { get; set; } = new();
 
         public List<InspectionReportPhotoDto> VehiclePhotos { get; set; } = [];
+        public List<InspectionReportPhotoDto> DamagePhotos { get; set; } = [];
     }
 
     public sealed class InspectionReportVehicleDto

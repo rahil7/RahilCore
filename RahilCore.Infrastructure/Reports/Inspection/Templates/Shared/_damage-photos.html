@@ -1,11 +1,19 @@
-﻿<!DOCTYPE html>
+﻿<section class="report-section">
+    <div class="report-header-info">
+        FOTO LAMPIRAN KERUSAKAN
+    </div>
 
-<html lang="en" xmlns="http://www.w3.org/1999/xhtml">
-<head>
-    <meta charset="utf-8" />
-    <title></title>
-</head>
-<body>
+    <div class="vehicle-photo-grid">
+        {{ for photo in damage_photos }}
+        <div class="vehicle-photo-item">
+            <div class="vehicle-photo-caption">
+                Keterangan: {{ photo.caption }}
+            </div>
 
-</body>
-</html>
+            <div class="vehicle-photo-image">
+                <img src="{{ photo.image_url }}" />
+            </div>
+        </div>
+        {{ end }}
+    </div>
+</section>

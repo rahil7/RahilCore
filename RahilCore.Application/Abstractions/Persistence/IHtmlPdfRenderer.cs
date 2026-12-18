@@ -2,6 +2,9 @@
 {
     public interface IHtmlPdfRenderer
     {
-        Task<byte[]> RenderAsync(string html, CancellationToken ct = default);
+        Task<byte[]> RenderAsync(
+            string html,
+            string? imageDirectory = null,
+            CancellationToken ct = default);
     }
 }
