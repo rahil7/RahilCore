@@ -259,15 +259,28 @@ namespace RahilCore.Server.Controllers
             return Ok(ApiResponse.SuccessResponse("Scoring rejection requested successfully."));
         }
 
-        [HttpGet("{id:long}/report/generate")]
-        public async Task<IActionResult> GenerateReport([FromRoute] long id,CancellationToken ct)
-        {
-            var pdf = await inspectionReportService.GenerateAsync(id, ct);
+        //[HttpGet("{id:long}/generate/report")]
+        //public async Task<IActionResult> GenerateReport([FromRoute] long id, CancellationToken ct)
+        //{
+        //    var pdf = await inspectionReportService.GenerateReportInspectionAsync(id, ct);
 
-            return File(
-                pdf,
-                "application/pdf",
-                $"inspection-report-{id}.pdf");
+        //}
+
+
+        [HttpGet("{id:long}/generate/report-inspection")]
+        public async Task<IActionResult> GenerateInspectionReport([FromRoute] long id,CancellationToken ct)
+        {
+            var pdf = await inspectionReportService.GenerateReportInspectionAsync(id, ct);
+
+            return File(pdf,"application/pdf", $"inspection-report-{id}.pdf");
+        }
+
+        [HttpGet("{id:long}/generate/sertificate")]
+        public async Task<IActionResult> GenerateSertificate([FromRoute] long id, CancellationToken ct)
+        {
+            var pdf = await inspectionReportService.GenerateSertificateAsync(id, ct);
+
+            return File(pdf, "application/pdf", $"inspection-sertificate-{id}.pdf");
         }
 
     }

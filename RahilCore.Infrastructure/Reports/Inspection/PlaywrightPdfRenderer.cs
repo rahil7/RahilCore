@@ -25,7 +25,7 @@ namespace RahilCore.Infrastructure.Reports.Inspection
                 });
         }
 
-        public async Task<byte[]> RenderAsync(string html,string? imageDirectory = null,CancellationToken ct = default)
+        public async Task<byte[]> RenderAsync(string html,string? imageDirectory = null, bool showPageNumbers = true, CancellationToken ct = default)
         {
             ct.ThrowIfCancellationRequested();
 
@@ -37,7 +37,7 @@ namespace RahilCore.Infrastructure.Reports.Inspection
             {
                 var fullDirectory = Path.GetFullPath(imageDirectory);
 
-                await page.RouteAsync("https://report.local/report-images/**", async route =>
+                await page.RouteAsync("**/report-images/**", async route =>
                 {
                     var requestPath = new Uri(route.Request.Url).AbsolutePath;
                     var fileName = Path.GetFileName(requestPath);
@@ -79,16 +79,6 @@ namespace RahilCore.Infrastructure.Reports.Inspection
                             });
                         })
                     );
-
-                    const failedImages = Array.from(document.images)
-                        .filter(img => !img.naturalWidth);
-
-                    if (failedImages.length > 0) {
-                        console.error(
-                            "Failed images:",
-                            failedImages.map(img => img.src)
-                        );
-                    }
                 }
                 """);
 
@@ -99,20 +89,23 @@ namespace RahilCore.Infrastructure.Reports.Inspection
                 Format = "A4",
                 PrintBackground = true,
                 PreferCSSPageSize = true,
-                DisplayHeaderFooter = true,
+                DisplayHeaderFooter = showPageNumbers,
                 HeaderTemplate = "<div></div>",
-                FooterTemplate = """
-                    <div style="
-                        width: 100%;
-                        text-align: center;
-                        font-family: Arial, sans-serif;
-                        font-size: 9px;
-                        color: #888;">
-                        Page <span class="pageNumber"></span>
-                        of <span class="totalPages"></span>
-                    </div>
-                    """
+                FooterTemplate = showPageNumbers
+                    ? """
+                        <div style="
+                            width: 100%;
+                            text-align: center;
+                            font-family: Arial, sans-serif;
+                            font-size: 9px;
+                            color: #888;">
+                            Page <span class="pageNumber"></span>
+                            of <span class="totalPages"></span>
+                        </div>
+                        """
+                    : "<div></div>"
             });
+
         }
 
         public async ValueTask DisposeAsync()

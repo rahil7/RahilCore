@@ -65,7 +65,18 @@ namespace RahilCore.Infrastructure.Persistence.Configurations.Inspections
             builder.Property(x => x.RptFileSize).HasColumnName("rpt_file_size");
             builder.Property(x => x.RptStorageKeyInt).HasColumnName("rpt_storage_key_int");
             builder.Property(x => x.RptStorageKeyPub).HasColumnName("rpt_storage_key_pub");
+
+            builder.Property(x => x.CrtFileName).HasColumnName("crt_file_name");
+            builder.Property(x => x.CrtFileSize).HasColumnName("crt_file_size");
+            builder.Property(x => x.CrtStorageKeyInt).HasColumnName("crt_storage_key_int");
+            builder.Property(x => x.CrtStorageKeyPub).HasColumnName("crt_storage_key_pub");
+
             builder.Property(x => x.RptNote).HasColumnName("rpt_note");
+
+            builder.Property(x => x.RptHasGenerate).HasColumnName("rpt_has_generate").HasDefaultValue(false);
+            builder.Property(x => x.RptGeneratedAt).HasColumnName("rpt_generated_at");
+            builder.Property(x => x.RptGeneratedBy).HasColumnName("rpt_generated_by");
+            builder.Property(x => x.HaveSertificate).HasColumnName("have_sertificate");
         }
     }
 }

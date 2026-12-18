@@ -1,0 +1,103 @@
+﻿<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <title>FAST INSPEC - Inspection Certificate</title>
+    <style>
+        {{ certificate_css }}
+        .certificate {
+            --watermark-image: url("{{ watermark_url }}");
+        }
+    </style>
+</head>
+<body>
+    <main class="certificate">
+        <span class="corner corner--top-left" aria-hidden="true"></span>
+        <span class="corner corner--top-right" aria-hidden="true"></span>
+        <span class="corner corner--bottom-left" aria-hidden="true"></span>
+        <span class="corner corner--bottom-right" aria-hidden="true"></span>
+
+        <header class="certificate-header">
+            <img class="brand-logo" src="{{ logo_url }}" alt="FAST Automotive Warranty and Inspection Services">
+            <div class="brand-name">FAST INSPEC</div>
+            <div class="inspection-number">Inspection No. {{ inspection_no }}</div>
+        </header>
+
+        <section class="certificate-title">
+            <h1>INSPECTION</h1>
+            <div class="title-accent">CERTIFICATE</div>
+            <p>Hubungi Dealer untuk Aktivasi Garansi Hingga 1 Tahun</p>
+        </section>
+
+        <section class="vehicle-section" aria-label="Informasi kendaraan">
+            <table class="vehicle-table">
+                <tbody>
+                    <tr>
+                        <th>MEREK</th>
+                        <td>{{ vehicle.brand }}</td>
+                        <th>MODEL</th>
+                        <td>{{ vehicle.model }}</td>
+                    </tr>
+                    <tr>
+                        <th>TAHUN</th>
+                        <td>{{ vehicle.year }}</td>
+                        <th>NO. POLISI</th>
+                        <td>{{ vehicle.plate_no }}</td>
+                    </tr>
+                    <tr>
+                        <th>NO. RANGKA</th>
+                        <td colspan="3">{{ vehicle.vin }}</td>
+                    </tr>
+                    <tr>
+                        <th>NO. MESIN</th>
+                        <td colspan="3">{{ vehicle.engine_no }}</td>
+                    </tr>
+                </tbody>
+            </table>
+        </section>
+
+        <section class="inspection-result">
+            <div class="section-intro">
+                Kendaraan ini telah menjalani pemeriksaan oleh <strong>PT Fajar Anugrah Sentosa</strong>
+                melalui layanan <strong>FAST INSPEC</strong>. Berikut ringkasan hasil inspeksinya:
+            </div>
+
+            <div class="result-list">
+                <div class="result-item">
+                    <img src="{{ major_accident_icon_url }}" alt="">
+                    <div>{{ major_accident_label }}</div>
+                </div>
+                <div class="result-item">
+                    <img src="{{ flood_icon_url }}" alt="">
+                    <div>{{ flood_label }}</div>
+                </div>
+                <div class="result-item">
+                    <img src="{{ checklist_icon_url }}" alt="">
+                    <div>LAPORAN LENGKAP</div>
+                </div>
+            </div>
+        </section>
+
+        <section class="inspection-details">
+            <p>
+                Inspeksi dilakukan pada tanggal <strong>{{ inspection_date }}</strong>
+                dan odometer <strong>{{ odometer }} Km</strong>.
+            </p>
+
+            <p class="customer-service">
+                Untuk verifikasi sertifikat dan informasi layanan,
+            </p>
+
+            <p class="customer-service">
+                Customer Service FAST INSPEC: <strong>0878 2188 1199</strong>
+            </p>
+        </section>
+
+        <footer class="certificate-footer">
+            <p>
+                Sertifikat ini merupakan ringkasan hasil pemeriksaan kendaraan sesuai ruang lingkup inspeksi FAST INSPEC dan ketentuan yang berlaku di PT Fajar Anugrah Sentosa.
+            </p>
+        </footer>
+    </main>
+</body>
+</html>

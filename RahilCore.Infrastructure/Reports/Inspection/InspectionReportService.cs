@@ -1,5 +1,6 @@
 ﻿using RahilCore.Application.Abstractions.Persistence;
 using RahilCore.Application.Abstractions.Storage;
+using RahilCore.Application.Common.Exceptions;
 using RahilCore.Application.Common.Helpers;
 using RahilCore.Application.Features.Inspections;
 using RahilCore.Application.Features.Inspections.Reports;
@@ -12,7 +13,8 @@ namespace RahilCore.Infrastructure.Reports.Inspection
         IHtmlPdfRenderer pdfRenderer,
         IInspectionRepository inspectionRepo,
         IMasterParameterRepository masterParameterRepo,
-        IObjectStorageService objectStorageService
+        IObjectStorageService objectStorageService,
+        IUnitOfWork uow
         ) : IInspectionReportService
     {
         private readonly string templateDirectory = Path.Combine(
@@ -54,8 +56,38 @@ namespace RahilCore.Infrastructure.Reports.Inspection
             return filePath;
         }
 
+        private static async Task<string> RenderFileAsync(string path, object model, CancellationToken ct)
+        {
+            var source = await File.ReadAllTextAsync(path, ct);
 
-        public async Task<byte[]> GenerateAsync(long inspectionId, CancellationToken ct = default)
+            var template = Template.Parse(source);
+
+            if (template.HasErrors)
+            {
+                var errors = string.Join(
+                    Environment.NewLine,
+                    template.Messages.Select(x => x.Message));
+
+                throw new InvalidOperationException($"Template parsing failed: {path}{Environment.NewLine}{errors}");
+            }
+
+            return template.Render(model);
+        }
+
+        private async Task<string> GetImageDataUriAsync(string fileName, CancellationToken ct)
+        {
+            var path = Path.Combine(assetsDirectory, fileName);
+
+            if (!File.Exists(path))
+                throw new FileNotFoundException(
+                    $"Report asset not found: {path}");
+
+            var bytes = await File.ReadAllBytesAsync(path, ct);
+
+            return $"data:image/png;base64,{Convert.ToBase64String(bytes)}";
+        }
+
+        public async Task<byte[]> GenerateReportInspectionAsync(long inspectionId, CancellationToken ct = default)
         {
             var insp = await inspectionRepo.GetInspectionReport(inspectionId, ct);
 
@@ -64,8 +96,8 @@ namespace RahilCore.Infrastructure.Reports.Inspection
                 throw new InvalidOperationException("Inspection Not Found");
             }
 
-            var tempDirectory = Path.Combine(Path.GetTempPath(),"RahilCore","InspectionReports",Guid.NewGuid().ToString("N"));
-            
+            var tempDirectory = Path.Combine(Path.GetTempPath(), "RahilCore", "InspectionReports", Guid.NewGuid().ToString("N"));
+
             Directory.CreateDirectory(tempDirectory);
 
             try
@@ -334,7 +366,7 @@ namespace RahilCore.Infrastructure.Reports.Inspection
                     layoutModel,
                     ct);
 
-                return await pdfRenderer.RenderAsync(html, tempDirectory, ct);
+                return await pdfRenderer.RenderAsync(html, tempDirectory, true, ct);
             }
             finally
             {
@@ -345,36 +377,153 @@ namespace RahilCore.Infrastructure.Reports.Inspection
             }
         }
 
-
-        private static async Task<string> RenderFileAsync(string path, object model, CancellationToken ct)
+        public async Task<byte[]> GenerateSertificateAsync(long inspectionId, CancellationToken ct = default)
         {
-            var source = await File.ReadAllTextAsync(path, ct);
+            var insp = await inspectionRepo.GetInspectionReport(inspectionId, ct);
 
-            var template = Template.Parse(source);
+            if (insp is null)
+                throw new InvalidOperationException("Inspection Not Found");
 
-            if (template.HasErrors)
+            var vehicle = insp.OrderItem?.Vehicle;
+
+            var css = await File.ReadAllTextAsync(
+                Path.Combine(stylesDirectory, "inspection-sertificate.css"),
+                ct);
+
+            var logoUrl = await GetImageDataUriAsync("logo-title.png", ct);
+            var watermarkUrl = await GetImageDataUriAsync("logo-title.png", ct);
+            var damageIconUrl = await GetImageDataUriAsync(
+                insp.IsMajorAccidentFree ? "damage_free.png" : "damage.png",
+                ct);
+            var floodIconUrl = await GetImageDataUriAsync(
+                insp.IsFloodFree ? "flood_free.png" : "flood.png",
+                ct);
+            var checklistIconUrl = await GetImageDataUriAsync("checklist.png", ct);
+
+            var model = new
             {
-                var errors = string.Join(
-                    Environment.NewLine,
-                    template.Messages.Select(x => x.Message));
+                certificate_css = css,
+                logo_url = logoUrl,
+                watermark_url = watermarkUrl,
 
-                throw new InvalidOperationException($"Template parsing failed: {path}{Environment.NewLine}{errors}");
-            }
+                inspection_no = insp.InspectionNo,
+                inspection_date = insp.StartedAt?.ToString("dd/MM/yyyy") ?? "-",
 
-            return template.Render(model);
+                vehicle = new
+                {
+                    brand = vehicle?.Brand?.Name ?? "-",
+                    model = vehicle?.Model?.Name ?? "-",
+                    year = vehicle?.YearOfManufacture?.ToString() ?? "-",
+                    vin = vehicle?.Vin ?? "-",
+                    engine_no = vehicle?.EngineNo ?? "-",
+                    plate_no = vehicle?.PlateNo ?? "-"
+                },
+
+                odometer = vehicle?.Odometer?.ToString("N0") ?? "-",
+
+                major_accident_icon_url = damageIconUrl,
+                major_accident_label = insp.IsMajorAccidentFree
+                    ? "BEBAS TABRAKAN BESAR"
+                    : "INDIKASI TABRAKAN BESAR",
+
+                flood_icon_url = floodIconUrl,
+                flood_label = insp.IsFloodFree
+                    ? "BEBAS TERENDAM BANJIR"
+                    : "INDIKASI TERENDAM BANJIR",
+
+                checklist_icon_url = checklistIconUrl
+            };
+
+            var html = await RenderFileAsync(
+                Path.Combine(templateDirectory, "Pages", "page-sertificate.html"),
+                model,
+                ct);
+
+            return await pdfRenderer.RenderAsync(html, null, false, ct);
         }
 
-        private async Task<string> GetImageDataUriAsync(string fileName, CancellationToken ct)
+        public async Task<byte[]> GenerateReport(long inspectionId, string username, CancellationToken ct = default)
         {
-            var path = Path.Combine(assetsDirectory, fileName);
+            var insp = await inspectionRepo.GetInspectionById(inspectionId, ct);
 
-            if (!File.Exists(path))
-                throw new FileNotFoundException(
-                    $"Report asset not found: {path}");
+            if (insp is null)
+                throw new BusinessException(404, "Inspection tidak ditemukan.");
 
-            var bytes = await File.ReadAllBytesAsync(path, ct);
+            var now = DateTime.UtcNow;
 
-            return $"data:image/png;base64,{Convert.ToBase64String(bytes)}";
+            var prefix = $"inspections/{inspectionId}/{now:yyyy/MM}";
+
+            var reportKey = $"{prefix}/internal/inspection-report.pdf";
+            var certificateKey = $"{prefix}/internal/inspection-certificate.pdf";
+
+            var uploadedKeys = new List<string>();
+
+            try
+            {
+                // 1. Generate Inspection Report
+                var reportPdf = await GenerateReportInspectionAsync(inspectionId, ct);
+                var reportFileSize = reportPdf.Length;
+
+                // 2. Upload Inspection Report to S3 /internal
+                await using (var stream = new MemoryStream(reportPdf))
+                {
+                    await objectStorageService.UploadAsync(stream,reportKey,"application/pdf",ct);
+                }
+
+                uploadedKeys.Add(reportKey);
+
+                // 3. Generate Certificate if applicable
+                string? generatedCertificateKey = null;
+                long? certificateFileSize = null;
+
+                if (insp.HaveSertificate == true)
+                {
+                    var certificatePdf = await GenerateSertificateAsync(inspectionId,ct);
+                    certificateFileSize = certificatePdf.Length;
+
+                    await using var stream = new MemoryStream(certificatePdf);
+
+                    await objectStorageService.UploadAsync(stream,certificateKey,"application/pdf",ct);
+
+                    uploadedKeys.Add(certificateKey);
+
+                    generatedCertificateKey = certificateKey;
+                }
+
+                // 4. Save generated document keys to database
+                insp.RptHasGenerate = true;
+                insp.RptGeneratedAt = now;
+                insp.RptGeneratedBy = username;
+
+                insp.RptFileSize = reportFileSize;
+                insp.RptFileName = $"Inspection Report – {insp.InspectionNo}.pdf";
+                insp.RptStorageKeyInt = reportKey;
+
+                insp.CrtFileSize = certificateFileSize;
+                insp.CrtFileName = $"Inspection Report – {insp.InspectionNo}.pdf";
+                insp.CrtStorageKeyInt = generatedCertificateKey;
+
+                await uow.SaveChangesAsync(ct);
+
+                return reportPdf;
+            }
+            catch
+            {
+                // Cleanup uploaded objects if generation fails
+                foreach (var key in uploadedKeys)
+                {
+                    try
+                    {
+                        await objectStorageService.DeleteAsync(key,CancellationToken.None);
+                    }
+                    catch (Exception)
+                    {
+                        // Log cleanup failure.
+                    }
+                }
+
+                throw;
+            }
         }
     }
 }

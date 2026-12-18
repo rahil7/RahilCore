@@ -50,5 +50,15 @@ namespace RahilCore.Domain.Entities.Inspections
         public long? RptFileSize { set; get; }
         public string? RptStorageKeyInt { set; get; }
         public string? RptStorageKeyPub { set; get; }
+
+        public string? CrtFileName { set; get; }
+        public long? CrtFileSize { set; get; }
+        public string? CrtStorageKeyInt { set; get; }
+        public string? CrtStorageKeyPub { set; get; }
+
+        public bool? RptHasGenerate { set; get; }
+        public DateTime? RptGeneratedAt { set; get; }
+        public string? RptGeneratedBy { set; get; }
+        public bool? HaveSertificate { set; get; }
     }
 }

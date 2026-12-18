@@ -1,0 +1,359 @@
+﻿@page {
+    size: A4 portrait;
+    margin: 0;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+html,
+body {
+    margin: 0;
+    padding: 0;
+    background: #e9edf2;
+    color: #202833;
+    font-family: "Inter", Arial, sans-serif;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+}
+
+.certificate {
+    --navy: #0b2d5c;
+    --gold: #f5b51b;
+    --muted: #64748b;
+    position: relative;
+    width: 210mm;
+    height: 297mm;
+    margin: 12px auto;
+    padding: 15mm 14mm 13mm;
+    overflow: hidden;
+    background: #fff;
+    border: 1.4mm solid var(--navy);
+    outline: 0.35mm solid rgba(11, 45, 92, 0.35);
+    outline-offset: -3mm;
+}
+
+/* Watermark layer: above white page background, below content and ornaments. */
+.certificate {
+    isolation: isolate;
+}
+
+    .certificate::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        z-index: 0;
+        background-image: var(--watermark-image);
+        background-repeat: repeat;
+        background-size: 55mm auto;
+        background-position: center;
+        opacity: 0.035;
+        pointer-events: none;
+    }
+
+    /* Do not override .corner absolute positioning. */
+    .certificate > :not(.corner):not(.certificate-footer) {
+        position: relative;
+        z-index: 1;
+    }
+
+/* Minimal geometric corner ornaments, drawn entirely in CSS. */
+.corner {
+    position: absolute;
+    z-index: 2;
+    width: 25mm;
+    height: 25mm;
+    pointer-events: none;
+}
+
+    .corner::before,
+    .corner::after {
+        content: "";
+        position: absolute;
+        display: block;
+    }
+
+    .corner::before {
+        width: 18mm;
+        height: 18mm;
+        border-color: var(--navy);
+        border-style: solid;
+    }
+
+    .corner::after {
+        width: 8mm;
+        height: 8mm;
+        border-color: var(--gold);
+        border-style: solid;
+        opacity: 0.95;
+    }
+
+.corner--top-left {
+    top: 2.2mm;
+    left: 2.2mm;
+}
+
+    .corner--top-left::before {
+        top: 0;
+        left: 0;
+        border-width: 1mm 0 0 1mm;
+    }
+
+    .corner--top-left::after {
+        top: 4mm;
+        left: 4mm;
+        border-width: 0.7mm 0 0 0.7mm;
+    }
+
+.corner--top-right {
+    top: 2.2mm;
+    right: 2.2mm;
+    transform: scaleX(-1);
+}
+
+    .corner--top-right::before {
+        top: 0;
+        left: 0;
+        border-width: 1mm 0 0 1mm;
+    }
+
+    .corner--top-right::after {
+        top: 4mm;
+        left: 4mm;
+        border-width: 0.7mm 0 0 0.7mm;
+    }
+
+.corner--bottom-left {
+    bottom: 2.2mm;
+    left: 2.2mm;
+    transform: scaleY(-1);
+}
+
+    .corner--bottom-left::before {
+        top: 0;
+        left: 0;
+        border-width: 1mm 0 0 1mm;
+    }
+
+    .corner--bottom-left::after {
+        top: 4mm;
+        left: 4mm;
+        border-width: 0.7mm 0 0 0.7mm;
+    }
+
+.corner--bottom-right {
+    right: 2.2mm;
+    bottom: 2.2mm;
+    transform: scale(-1);
+}
+
+    .corner--bottom-right::before {
+        top: 0;
+        left: 0;
+        border-width: 1mm 0 0 1mm;
+    }
+
+    .corner--bottom-right::after {
+        top: 4mm;
+        left: 4mm;
+        border-width: 0.7mm 0 0 0.7mm;
+    }
+
+.certificate-header {
+    position: relative;
+    z-index: 2;
+    text-align: center;
+}
+
+.brand-logo {
+    display: block;
+    width: 67mm;
+    max-height: 24mm;
+    object-fit: contain;
+    margin: 0 auto 2mm;
+    transform: translateY(-3mm);
+}
+
+.brand-name {
+    color: var(--navy);
+    font-size: 15pt;
+    font-weight: 800;
+    letter-spacing: 2.4px;
+    line-height: 1.1;
+}
+
+.inspection-number {
+    margin-top: 3mm;
+    font-size: 10.5pt;
+    font-weight: 800;
+    color: var(--navy);
+    font-style: italic;
+    letter-spacing: 0.2px;
+}
+
+.certificate-title {
+    margin: 11mm 0 9mm;
+    text-align: center;
+}
+
+    .certificate-title h1 {
+        margin: 0;
+        color: #3e4650;
+        font-size: 29pt;
+        font-weight: 800;
+        letter-spacing: 4px;
+        line-height: 1.05;
+    }
+
+.title-accent {
+    margin-top: 1mm;
+    color: var(--gold);
+    font-size: 37pt;
+    font-weight: 900;
+    letter-spacing: 3.5px;
+    line-height: 1.05;
+}
+
+.certificate-title p {
+    max-width: 145mm;
+    margin: 5mm auto 0;
+    color: #202833;
+    font-size: 14pt;
+    font-weight: 700;
+    line-height: 1.3;
+}
+
+.vehicle-section {
+    margin-top: 8mm;
+}
+
+.vehicle-table {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+    border: 0.5mm solid #17212d;
+    color: #111827;
+    font-size: 10pt;
+}
+
+    .vehicle-table th,
+    .vehicle-table td {
+        height: 12mm;
+        padding: 2.5mm 3mm;
+        border: 0.3mm solid #17212d;
+        text-align: center;
+        vertical-align: middle;
+        overflow-wrap: anywhere;
+    }
+
+    .vehicle-table th {
+        width: 20%;
+        background: #f3f5f7;
+        color: #0b2d5c;
+        font-size: 8.5pt;
+        font-weight: 700;
+    }
+
+    .vehicle-table td {
+        width: 30%;
+        font-size: 10pt;
+        font-weight: 600;
+    }
+
+.inspection-result {
+    margin-top: 10mm;
+}
+
+.section-intro {
+    padding-top: 3mm;
+    border-top: 0.3mm solid #9aa4b2;
+    text-align: center;
+    color: #303946;
+    font-size: 10.5pt;
+    font-weight: 500;
+}
+
+.result-list {
+    display: flex;
+    justify-content: space-around;
+    align-items: flex-start;
+    gap: 8mm;
+    margin-top: 8mm;
+}
+
+.result-item {
+    flex: 1;
+    text-align: center;
+    color: var(--navy);
+    font-size: 8pt;
+    font-weight: 800;
+    line-height: 1.25;
+}
+
+    .result-item img {
+        display: block;
+        width: 27mm;
+        height: 27mm;
+        margin: 0 auto 3mm;
+        transform: translateY(-2mm);
+        object-fit: contain;
+    }
+
+.inspection-details {
+    margin-top: 9mm;
+    text-align: center;
+    color: #303946;
+    font-size: 11pt;
+    font-style: italic;
+    line-height: 1.55;
+}
+
+    .inspection-details p {
+        margin: 0;
+    }
+
+    .inspection-details .customer-service {
+        margin-top: 1.5mm;
+        font-style: normal;
+    }
+
+    .inspection-details strong {
+        color: #111827;
+        font-weight: 800;
+    }
+
+    .inspection-details .customer-service strong {
+        font-weight: 800;
+    }
+
+.certificate-footer {
+    position: absolute;
+    z-index: 2;
+    right: 14mm;
+    bottom: 8mm;
+    left: 14mm;
+    text-align: center;
+    color: #4b5563;
+    font-size: 7pt;
+    line-height: 1.4;
+}
+
+    .certificate-footer p {
+        margin: 0;
+    }
+
+@media print {
+    html,
+    body {
+        width: 210mm;
+        height: 297mm;
+        background: #fff;
+    }
+
+    .certificate {
+        margin: 0;
+        box-shadow: none;
+        break-after: avoid;
+        page-break-after: avoid;
+    }
