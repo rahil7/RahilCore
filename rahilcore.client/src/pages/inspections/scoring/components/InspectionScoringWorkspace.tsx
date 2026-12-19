@@ -62,9 +62,7 @@ export default function InspectionScoringWorkspace({
         },
     ];
 
-    const [activeTab, setActiveTab] = useState<
-        WorkspaceTab["id"] | null
-    >(null);
+    const [activeTab, setActiveTab] = useState<WorkspaceTab["id"] | null>(null);
 
     const selectedTab =
         activeTab &&

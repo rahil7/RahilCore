@@ -11,6 +11,14 @@
         public const long PAYMENT_UPDATED = 84;
         public const long INSPECTOR_ASSIGNED = 85;
         public const long INSPECTOR_REASSIGNED = 86;
-        public const long INSPECTION_SUBMITTED = 87;
+        public const long INSP_SUBMITTED = 87;
+        public const long INSP_SUBMIT_DATA = 107;
+        public const long INSP_SUBMIT_PHOTO = 106;
+        public const long INSP_START_SCORING = 108;
+        public const long INSP_SUBMIT_SCORING = 112;
+        public const long INSP_APPROVED_SCORING = 109;
+        public const long INSP_REJECTED_SCORING = 110;
+        public const long INSP_REVISION_SCORING = 111;
+        public const long INSP_ITEM_UPDATE = 112;
     }
 }

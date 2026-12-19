@@ -13,5 +13,7 @@
         Task DeleteAsync(string objectKey,CancellationToken ct = default);
 
         Task<byte[]> DownloadAsync(string objectKey,CancellationToken ct = default);
+
+        Task CopyAsync(string sourceKey,string destinationKey,CancellationToken ct = default);
     }
 }

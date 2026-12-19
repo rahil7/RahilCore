@@ -5,6 +5,7 @@ using RahilCore.Application.Common.DTOs;
 using RahilCore.Application.Features.Inspections;
 using RahilCore.Application.Features.Inspections.DTOs;
 using RahilCore.Application.Features.Inspections.Queries;
+using RahilCore.Application.Features.Inspections.Reports;
 using RahilCore.Application.Features.Inspections.Request;
 using RahilCore.Server.Contracts.Common;
 using System.Security.Claims;
@@ -259,13 +260,43 @@ namespace RahilCore.Server.Controllers
             return Ok(ApiResponse.SuccessResponse("Scoring rejection requested successfully."));
         }
 
-        //[HttpGet("{id:long}/generate/report")]
-        //public async Task<IActionResult> GenerateReport([FromRoute] long id, CancellationToken ct)
-        //{
-        //    var pdf = await inspectionReportService.GenerateReportInspectionAsync(id, ct);
+        [HttpPost("{id:long}/report/preview")]
+        public async Task<ActionResult<ApiResponse<InspectionReportPreviewResponse>>> ReportPreview([FromRoute] long id, CancellationToken ct)
+        {
+            var username = User.FindFirstValue("username");
 
-        //}
+            if (string.IsNullOrWhiteSpace(username))
+            {
+                return Unauthorized(
+                    new ApiResponse(
+                        Success: false,
+                        Message: "User identity not found."));
+            }
 
+            var userLevel = User.FindFirstValue("userlevel");
+
+            if (!UserLevelCode.ALLOWED_APPROVAL_SCORING.Contains(userLevel))
+            {
+                return Forbid();
+            }
+
+            var data = await inspectionReportService.ReportPreview(id, username, ct);
+
+            if (data is null)
+            {
+                return NotFound(
+                    new ApiResponse<InspectionReportPreviewResponse>(
+                        Success: false,
+                        Message: "Inspection preview not found.",
+                        Data: null));
+            }
+
+            return Ok(
+                new ApiResponse<InspectionReportPreviewResponse>(
+                    Success: true,
+                    Message: "Inspection preview successfully.",
+                    Data: data));
+        }
 
         [HttpGet("{id:long}/generate/report-inspection")]
         public async Task<IActionResult> GenerateInspectionReport([FromRoute] long id,CancellationToken ct)
@@ -283,5 +314,29 @@ namespace RahilCore.Server.Controllers
             return File(pdf, "application/pdf", $"inspection-sertificate-{id}.pdf");
         }
 
+        [HttpPut("{id:long}/items/{itemId:long}")]
+        public async Task<ActionResult<ApiResponse>> ItemUpdate([FromRoute] long id, [FromRoute] long itemId, [FromBody] InspectionItemUpdateRequest request, CancellationToken ct)
+        {
+            var username = User.FindFirstValue("username");
+
+            if (string.IsNullOrWhiteSpace(username))
+            {
+                return Unauthorized(
+                    new ApiResponse(
+                        Success: false,
+                        Message: "User identity not found."));
+            }
+
+            var userLevel = User.FindFirstValue("userlevel");
+
+            if (!UserLevelCode.ALLOWED_SCORING.Contains(userLevel))
+            {
+                return Forbid();
+            }
+
+            await inspectionService.ItemUpdate(id, itemId, username, request, ct);
+
+            return Ok(ApiResponse.SuccessResponse("Inspection item updated successfully."));
+        }
     }
 }

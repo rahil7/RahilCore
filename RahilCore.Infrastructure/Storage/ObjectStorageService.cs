@@ -83,5 +83,18 @@ namespace RahilCore.Infrastructure.Storage
 
             return memory.ToArray();
         }
+
+        public async Task CopyAsync(string sourceKey, string destinationKey, CancellationToken ct = default)
+        {
+            var request = new CopyObjectRequest
+            {
+                SourceBucket = _options.BucketName,
+                SourceKey = sourceKey,
+                DestinationBucket = _options.BucketName,
+                DestinationKey = destinationKey
+            };
+
+            await s3Client.CopyObjectAsync(request, ct);
+        }
     }
 }

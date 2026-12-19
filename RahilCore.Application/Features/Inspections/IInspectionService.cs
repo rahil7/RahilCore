@@ -16,6 +16,7 @@ namespace RahilCore.Application.Features.Inspections
         Task<IReadOnlyList<FileAccessDto>?> GetScoringPhotos(long id, long itemId, CancellationToken ct = default);
         Task<InspectionScoringResultDto?> GetScoringResults(long id, CancellationToken ct = default);
         Task<FileAccessDto> GetVehicleImage(long vehicleId, CancellationToken ct = default);
+        Task ItemUpdate(long id, long itemId, string username, InspectionItemUpdateRequest request, CancellationToken ct = default);
         Task RejectScoring(long id, InspectionApprovalScoringRequest request, string username, CancellationToken ct = default);
         Task StartScoring(long id, string username, CancellationToken ct = default);
         Task SubmitScoring(long id, InspectionSubmitScoringRequest request, string username, CancellationToken ct = default);

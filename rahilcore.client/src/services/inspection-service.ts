@@ -5,7 +5,9 @@ import type {
     InspectionApprovalScoringRequest,
     InspectionDetailResponse,
     InspectionFilterOptions,
+    InspectionItemUpdateRequest,
     InspectionListItem,
+    InspectionReportPreviewResponse,
     InspectionScoringDamage,
     InspectionScoringResponse,
     InspectionScoringResult,
@@ -149,6 +151,24 @@ export const inspectionService = {
         return apiClient.put<ApiResponse<void>>(
             `/api/inspections/${id}/scoring/reject`,
             data,
+        );
+    },
+
+    previewReport(id: number) {
+        return apiClient.post<ApiResponse<InspectionReportPreviewResponse>>(
+            `/api/inspections/${id}/report/preview`,
+            null,
+        );
+    },
+
+    UpdateItem(
+        id: number,
+        itemId: number,
+        payload: InspectionItemUpdateRequest
+    ) {
+        return apiClient.put<ApiResponse<void>>(
+            `/api/inspections/${id}/items/${itemId}`,
+            payload
         );
     },
 

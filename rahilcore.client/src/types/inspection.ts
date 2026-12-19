@@ -213,6 +213,7 @@ export interface InspectionScoringResponse {
     reportNote: string;
     isMajorAccidentFree: boolean;
     isFloodFree: boolean;
+    rptHasGenerate: boolean;
 }
 
 export interface InspectionScore {
@@ -263,4 +264,24 @@ export interface InspectionResultInformationRequest {
     isTestDrive: boolean;
     isRepaint: boolean;
     inspectionNote: string;
+}
+
+export interface InspectionReportPreviewResponse {
+    inspectionId: number;
+    inspectionNo: string;
+    generatedAt: string | null;
+    documents: PreviewDocument[];
+}
+
+export interface PreviewDocument {
+    type: "REPORT" | "CERTIFICATE";
+    fileName: string;
+    fileSize: number;
+    previewUrl: string;
+    downloadUrl: string;
+}
+
+export interface InspectionItemUpdateRequest {
+    value: string,
+    note: string | null;
 }

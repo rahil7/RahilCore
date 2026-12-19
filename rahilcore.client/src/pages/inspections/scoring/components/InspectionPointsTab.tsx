@@ -9,6 +9,7 @@ import {
 import type {
     InspectionScoringItem,
     InspectionScoringGroup,
+    InspectionScoringSubsection,
 } from "../../../../types/inspection";
 
 import { Button } from "../../../../components/ui/button";
@@ -18,9 +19,10 @@ import {
     inspectionItemTypeBadgeConfig,
 } from "../../../../config/status-config";
 
-import type { InspectionScoringItemUpdateRequest } from "../dialogs/InspectionScoringItemDialog";
-import InspectionScoringItemDialog from "../dialogs/InspectionScoringItemDialog";
+import InspectionScoringItemDialog, { type InspectionItemUpdateRequest } from "../dialogs/InspectionScoringItemDialog";
 import InspectionScoringPhotoList from "./InspectionScoringPhotoList";
+import { inspectionService } from "../../../../services/inspection-service";
+import InspectionScoringTireDialog from "./InspectionScoringTireDialog";
 
 interface InspectionPointsTabProps {
     inspectionId: number;
@@ -28,47 +30,37 @@ interface InspectionPointsTabProps {
     readOnly: boolean;
 }
 
+function isItemCompleted(
+    item: InspectionScoringItem,
+    editedItems: Record<number, InspectionItemUpdateRequest>
+): boolean {
+    if (item.inputType === "PHOTO") {
+        return !item.isRequiredPhoto || (item.photos?.length ?? 0) > 0;
+    }
+
+    const saved = item.resultId
+        ? editedItems[item.resultId]
+        : undefined;
+
+    const currentValue = saved
+        ? saved.value
+        : item.value ?? "";
+
+    return currentValue.trim() !== "";
+}
+
 export default function InspectionPointsTab({
     inspectionId,
     group,
     readOnly
 }: InspectionPointsTabProps) {
-    const [expandedSections, setExpandedSections] = useState<Set<number>>(
-        new Set()
-    );
+    const [expandedSections, setExpandedSections] = useState<Set<number>>(new Set());
 
-    const [editingItem, setEditingItem] =
-        useState<InspectionScoringItem | null>(null);
+    const [editingItem, setEditingItem] =useState<InspectionScoringItem | null>(null);
 
-    const [editedItems, setEditedItems] = useState<
-        Record<number, InspectionScoringItemUpdateRequest>
-    >({});
+    const [editedItems, setEditedItems] = useState<Record<number, InspectionItemUpdateRequest>>({});
 
-    // Get current photo count, including locally added photos
-    const getPhotoCount = (item: InspectionScoringItem) => {
-        const saved = editedItems[item.id];
-
-        return (
-            (item.photos?.length ?? 0) +
-            (saved?.photos.length ?? 0)
-        );
-    };
-
-    // Check whether an inspection item is completed
-    const isItemCompleted = (item: InspectionScoringItem) => {
-        if (item.inputType === "PHOTO") {
-            if (!item.isRequiredPhoto) return true;
-
-            return getPhotoCount(item) > 0;
-        }
-
-        const saved = editedItems[item.id];
-        const currentValue = saved
-            ? saved.value
-            : item.value ?? "";
-
-        return currentValue !== "";
-    };
+    const [editingTire, setEditingTire] = useState<InspectionScoringSubsection | null>(null);
 
     // Calculate group progress
     const progress = useMemo(() => {
@@ -78,7 +70,9 @@ export default function InspectionPointsTab({
             )
         );
 
-        const completed = items.filter(isItemCompleted).length;
+        const completed = items.filter((item) =>
+            isItemCompleted(item, editedItems)
+        ).length;
 
         return {
             total: items.length,
@@ -94,7 +88,9 @@ export default function InspectionPointsTab({
             (subsection) => subsection.items
         );
 
-        const completed = items.filter(isItemCompleted).length;
+        const completed = items.filter((item) =>
+            isItemCompleted(item, editedItems)
+        ).length;
 
         return {
             total: items.length,
@@ -130,6 +126,18 @@ export default function InspectionPointsTab({
         }
     };
 
+    const getItemValue = (item: InspectionScoringItem) => {
+        if (item.resultId === null) return item.value ?? "";
+
+        return editedItems[item.resultId]?.value ?? item.value ?? "";
+    };
+
+    const getItemNote = (item: InspectionScoringItem) => {
+        if (item.resultId === null) return item.note ?? "";
+
+        return editedItems[item.resultId]?.note ?? item.note ?? "";
+    };
+
     return (
         <div className="space-y-4">
             {/* Group Progress & Controls */}
@@ -155,6 +163,7 @@ export default function InspectionPointsTab({
                 {group.sections.map((section) => {
                     const isExpanded = expandedSections.has(section.id);
                     const sectionProgress = getSectionProgress(section);
+                    const isTireSection = section.name.toLowerCase() === "ban";
 
                     return (
                         <div
@@ -192,13 +201,11 @@ export default function InspectionPointsTab({
                             {isExpanded && (
                                 <div className="space-y-4 border-t bg-muted/10 p-4">
                                     {section.subsections.map((subsection) => {
-                                        const subsectionTotal =
-                                            subsection.items.length;
+                                        const subsectionTotal = subsection.items.length;
 
-                                        const subsectionCompleted =
-                                            subsection.items.filter(
-                                                isItemCompleted
-                                            ).length;
+                                        const subsectionCompleted = subsection.items.filter(
+                                            (item) => isItemCompleted(item, editedItems)
+                                        ).length;
 
                                         return (
                                             <div
@@ -211,25 +218,32 @@ export default function InspectionPointsTab({
                                                         {subsection.name}
                                                     </p>
 
-                                                    <span className="text-xs text-muted-foreground">
-                                                        {subsectionCompleted} /{" "}
-                                                        {subsectionTotal}
-                                                    </span>
+                                                    <div className="flex items-center gap-3">
+                                                        {isTireSection ? (
+                                                            !readOnly && (
+                                                                <Button
+                                                                    type="button"
+                                                                    variant="outline"
+                                                                    size="sm"
+                                                                    onClick={() => setEditingTire(subsection)}
+                                                                >
+                                                                    <Pencil className="h-3.5 w-3.5" />
+                                                                    Edit
+                                                                </Button>
+                                                            )
+                                                        ) : (
+                                                            <span className="text-xs text-muted-foreground">
+                                                                {subsectionCompleted} / {subsectionTotal}
+                                                            </span>
+                                                        )}
+                                                    </div>
                                                 </div>
 
                                                 {/* Inspection Items */}
                                                 <div className="divide-y">
                                                     {subsection.items.map((item) => {
-                                                        const saved =
-                                                            editedItems[item.id];
-
-                                                        const currentValue = saved
-                                                            ? saved.value
-                                                            : item.value ?? "";
-
-                                                        const currentNote = saved
-                                                            ? saved.note ?? ""
-                                                            : item.note ?? "";
+                                                        const currentValue = getItemValue(item);
+                                                        const currentNote = getItemNote(item);
 
                                                         const resultLabel =
                                                             item.options?.find(
@@ -298,12 +312,18 @@ export default function InspectionPointsTab({
                                                                 </div>
 
                                                                 {/* Edit Button */}
-                                                                {!readOnly && (
+                                                                {!readOnly && !isTireSection && (
                                                                     <Button
                                                                         type="button"
                                                                         variant="outline"
                                                                         size="sm"
-                                                                        onClick={() => setEditingItem(item)}
+                                                                        onClick={() => {
+                                                                            setEditingItem({
+                                                                                ...item,
+                                                                                value: getItemValue(item),
+                                                                                note: getItemNote(item),
+                                                                            });
+                                                                        }}
                                                                     >
                                                                         <Pencil className="h-3.5 w-3.5" />
                                                                         Edit
@@ -325,7 +345,7 @@ export default function InspectionPointsTab({
 
             {/* Edit Item Dialog */}
             <InspectionScoringItemDialog
-                key={editingItem?.id ?? "empty"}
+                key={`item-${editingItem?.id ?? "empty"}`}
                 open={!!editingItem}
                 onOpenChange={(open) => {
                     if (!open) {
@@ -333,13 +353,55 @@ export default function InspectionPointsTab({
                     }
                 }}
                 item={editingItem}
-                onSubmit={async (itemId, request) => {
+                onSubmit={async (resultId, request) => {
+                    const payload: InspectionItemUpdateRequest = {
+                        value: request.value,
+                        note: request.note,
+                    };
+
+                    await inspectionService.UpdateItem(
+                        inspectionId,
+                        resultId,
+                        payload
+                    );
+
                     setEditedItems((prev) => ({
                         ...prev,
-                        [itemId]: request,
+                        [resultId]: payload,
                     }));
 
                     setEditingItem(null);
+                }}
+            />
+
+            <InspectionScoringTireDialog
+                key={`tire-${editingTire?.id ?? "empty"}`}
+                open={!!editingTire}
+                onOpenChange={(open) => {
+                    if (!open) setEditingTire(null);
+                }}
+                subsection={editingTire}
+                editedItems={editedItems}
+                onSubmit={async (updates) => {
+                    for (const update of updates) {
+                        await inspectionService.UpdateItem(
+                            inspectionId,
+                            update.resultId,
+                            update.request
+                        );
+                    }
+
+                    setEditedItems((prev) => ({
+                        ...prev,
+                        ...Object.fromEntries(
+                            updates.map((update) => [
+                                update.resultId,
+                                update.request,
+                            ])
+                        ),
+                    }));
+
+                    setEditingTire(null);
                 }}
             />
         </div>

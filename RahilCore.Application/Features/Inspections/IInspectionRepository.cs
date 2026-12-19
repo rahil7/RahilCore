@@ -45,7 +45,7 @@ namespace RahilCore.Application.Features.Inspections
         Task<InspectionScoringEn> CreateScoringAsync(long inspectionId,string username,CancellationToken ct = default);
         Task<InspectionScoringEn?> GetActiveScoringAsync(long inspectionId, CancellationToken ct = default);
         Task<InspectionScoringEn?> GetPendingApprovalScoringAsync(long inspectionId, CancellationToken ct = default);
-        Task<InspectionEn?> GetInspectionForUpdateAsync(long id, CancellationToken ct = default);
+        Task<InspectionEn?> GetInspForUpdateAsync(long id, CancellationToken ct = default);
         Task<IReadOnlyList<InspectionHistoryDto>> GetHistories(long inspectionId, CancellationToken ct=default);
         Task<InspectionEn?> GetInspectionReport(long inspectionId, CancellationToken ct = default);
         Task<InspectionReportDocument> GetReportDocuments(long inspectionId, long formId, CancellationToken ct = default);
@@ -53,5 +53,6 @@ namespace RahilCore.Application.Features.Inspections
         Task<InspectionReportPoints> GetReportPoints(long inspectionId, long formId, CancellationToken ct = default);
         Task<List<InspectionReportPhotoDto>> GetReportVehiclePhotos(long inspectionId, long formId, CancellationToken ct = default);
         Task<List<InspectionReportPhotoDto>> GetReportDamagePhotos(long inspectionId, long formId, CancellationToken ct = default);
+        Task<InspectionResultEn?> GetInspItemForUpdateAsync(long id, long itemId, CancellationToken ct = default);
     }
 }

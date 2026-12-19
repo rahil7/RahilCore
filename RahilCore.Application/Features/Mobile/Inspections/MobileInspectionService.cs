@@ -7,6 +7,7 @@ using RahilCore.Application.Features.Inspections;
 using RahilCore.Application.Features.Mobile.Inspections.DTOs;
 using RahilCore.Application.Features.Mobile.Inspections.Request;
 using RahilCore.Application.Features.Mobile.Inspections.Response;
+using RahilCore.Domain.Entities;
 using RahilCore.Domain.Entities.Inspections;
 using RahilCore.Infrastructure.Persistence.Configurations.Inspections;
 
@@ -16,7 +17,8 @@ namespace RahilCore.Application.Features.Mobile.Inspections
             IUnitOfWork uow,
             IInspectionRepository inspectionRepo,
             IObjectStorageService objectStorageService,
-            ILogger<MobileInspectionService> logger
+            ILogger<MobileInspectionService> logger,
+            IActivityRepository activityRepo
         ) : IMobileInspectionService
     {
         public async Task<IReadOnlyList<MobileInspectionListDto>> GetInspections(string username, CancellationToken ct)
@@ -495,7 +497,7 @@ namespace RahilCore.Application.Features.Mobile.Inspections
                 // 12.8 Save and Commit
                 // -----------------------------------------------------
 
-                var inspectionStatusHistories = new InspectionStatusHistoryEn
+                inspectionRepo.AddHistory(new InspectionStatusHistoryEn
                 {
                     InspectionId = inspection.Id,
                     FromStatusId = InspectionStatus.PENDING,
@@ -503,7 +505,20 @@ namespace RahilCore.Application.Features.Mobile.Inspections
                     CreatedAt = now,
                     CreatedBy = username,
                     CreatedNote = note
-                };
+                });
+
+                activityRepo.Add(new ActivityLogEn
+                {
+                    OrderId = order.Id,
+                    OrderItemId = inspection.OrderItem.Id,
+                    EntityId = inspection.Id,
+                    EntityTypeId = ActivityEntityType.INSPECTION,
+                    ActionCodeId = ActivityActionCode.INSP_SUBMIT_DATA,
+                    Description = "Inspector Submit Data",
+                    ActorUsername = username,
+                    CreatedAt = now,
+                    Metadata = null
+                });
 
                 await uow.SaveChangesAsync(ct);
                 await uow.CommitAsync(ct);
@@ -1139,6 +1154,18 @@ namespace RahilCore.Application.Features.Mobile.Inspections
 
             var allUploaded = allFiles.Count > 0 && allFiles.All(x => x.UploadStatus == "UPLOADED");
 
+            activityRepo.Add(new ActivityLogEn
+            {
+                OrderId = order.Id,
+                EntityId = inspection.Id,
+                EntityTypeId = ActivityEntityType.INSPECTION,
+                ActionCodeId = ActivityActionCode.INSP_SUBMIT_PHOTO,
+                Description = "Inspector Submit Photos",
+                ActorUsername = username,
+                CreatedAt = now,
+                Metadata = null
+            });
+
             if (allUploaded)
             {
                 inspection.StatusId = InspectionStatus.SUBMITED;
@@ -1146,7 +1173,7 @@ namespace RahilCore.Application.Features.Mobile.Inspections
                 inspection.UpdatedBy = username;
                 inspection.UpdatedNote = "submited";
 
-                var inspectionStatusHistories = new InspectionStatusHistoryEn
+                inspectionRepo.AddHistory(new InspectionStatusHistoryEn
                 {
                     InspectionId = inspection.Id,
                     FromStatusId = InspectionStatus.AWAITING_PHOTO,
@@ -1154,9 +1181,20 @@ namespace RahilCore.Application.Features.Mobile.Inspections
                     CreatedAt = now,
                     CreatedBy = username,
                     CreatedNote = "submited"
-                };
+                });
 
-                inspectionRepo.AddHistory(inspectionStatusHistories);
+                activityRepo.Add(new ActivityLogEn
+                {
+                    OrderId = order.Id,
+                    OrderItemId = inspection.OrderItem.Id,
+                    EntityId = inspection.Id,
+                    EntityTypeId = ActivityEntityType.INSPECTION,
+                    ActionCodeId = ActivityActionCode.INSP_SUBMITTED,
+                    Description = "Inspector Submitted",
+                    ActorUsername = username,
+                    CreatedAt = now,
+                    Metadata = null
+                });
             }
             else
             {

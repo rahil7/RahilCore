@@ -11,6 +11,7 @@ using RahilCore.Application.Features.MasterParameters;
 using RahilCore.Application.Features.Orders;
 using RahilCore.Application.Features.Users;
 using RahilCore.Application.Features.Vehicles;
+using RahilCore.Domain.Entities;
 using RahilCore.Domain.Entities.Inspections;
 using RahilCore.Infrastructure.Persistence.Configurations.Inspections;
 using RahilCore.Infrastructure.Persistence.Configurations.MasterData;
@@ -25,7 +26,8 @@ namespace RahilCore.Application.Features.Inspections
             IMasterParameterRepository masterParameterRepo,
             IVehicleRepository vehicleRepo,
             IObjectStorageService objectStorageService,
-            IUnitOfWork uow
+            IUnitOfWork uow,
+            IActivityRepository activityRepo
         ) : IInspectionService
     {
         // options
@@ -312,6 +314,8 @@ namespace RahilCore.Application.Features.Inspections
                 ApprovedAt = inspection.ApprovedAt,
                 ApprovedBy = inspection.ApprovedBy,
                 ApprovalNote = inspection.ApprovalNote,
+                RptHasGenerate = inspection.RptHasGenerate ?? false,
+                ReportNote = inspection.RptNote,
                 Vehicle = inspectionVehicle
             };
         }
@@ -509,40 +513,58 @@ namespace RahilCore.Application.Features.Inspections
 
             try
             {
-                // Lock inspection
-                var inspection = await inspectionRepo.GetInspectionForUpdateAsync(id, ct);
+                // Lock insp
+                var insp = await inspectionRepo.GetInspForUpdateAsync(id, ct);
 
-                if (inspection is null)
+                if (insp is null)
                 {
                     throw new BusinessException(404, "Inspection tidak ditemukan.");
                 }
 
-                if (!InspectionStatus.AllowedStartScoring.Contains(inspection.StatusId))
+                if (insp.OrderItem is null)
+                {
+                    throw new BusinessException(404, "Data order item insp tidak ditemukan.");
+                }
+
+                if (!InspectionStatus.AllowedStartScoring.Contains(insp.StatusId))
                 {
                     throw new BusinessException(409, "Inspection status sudah tidak bisa start scoring.");
                 }
 
-                var fromStatusId = inspection.StatusId;
+                var fromStatusId = insp.StatusId;
                 var now = DateTime.UtcNow;
 
                 // Create new scoring round
-                await inspectionRepo.CreateScoringAsync(inspection.Id, username, ct);
+                await inspectionRepo.CreateScoringAsync(insp.Id, username, ct);
 
-                // Update inspection status
-                inspection.StatusId = InspectionStatus.UNDER_SCORING;
-                inspection.UpdatedAt = now;
-                inspection.UpdatedBy = username;
-                inspection.UpdatedNote = "start scoring";
+                // Update insp status
+                insp.StatusId = InspectionStatus.UNDER_SCORING;
+                insp.UpdatedAt = now;
+                insp.UpdatedBy = username;
+                insp.UpdatedNote = "start scoring";
 
                 // Insert status history
                 inspectionRepo.AddHistory(new InspectionStatusHistoryEn
                 {
-                    InspectionId = inspection.Id,
+                    InspectionId = insp.Id,
                     FromStatusId = fromStatusId,
                     ToStatusId = InspectionStatus.UNDER_SCORING,
                     CreatedAt = now,
                     CreatedBy = username,
                     CreatedNote = "Start scoring"
+                });
+
+                activityRepo.Add(new ActivityLogEn
+                {
+                    OrderId = insp.OrderItem.OrderId,
+                    OrderItemId = insp.OrderItem.Id,
+                    EntityId = insp.Id,
+                    EntityTypeId = ActivityEntityType.INSPECTION,
+                    ActionCodeId = ActivityActionCode.INSP_START_SCORING,
+                    Description = "Start scoring",
+                    ActorUsername = username,
+                    CreatedAt = now,
+                    Metadata = null
                 });
 
                 await uow.SaveChangesAsync(ct);
@@ -557,33 +579,40 @@ namespace RahilCore.Application.Features.Inspections
 
         public async Task SubmitScoring(long id, InspectionSubmitScoringRequest request, string username, CancellationToken ct = default)
         {
+            ArgumentNullException.ThrowIfNull(request);
+
             await uow.BeginTransactionAsync(ct);
 
             try
             {
-                // Lock inspection
-                var inspection = await inspectionRepo.GetInspectionForUpdateAsync(id, ct);
+                // Lock insp
+                var insp = await inspectionRepo.GetInspForUpdateAsync(id, ct);
 
-                if (inspection is null)
+                if (insp is null)
                 {
                     throw new BusinessException(404, "Inspection tidak ditemukan.");
                 }
 
-                // Validate inspection status
-                if (!InspectionStatus.AllowedSubmitScoring.Contains(inspection.StatusId))
+                if (insp.OrderItem is null)
+                {
+                    throw new BusinessException(404, "Data order item insp tidak ditemukan.");
+                }
+
+                // Validate insp status
+                if (!InspectionStatus.AllowedSubmitScoring.Contains(insp.StatusId))
                 {
                     throw new BusinessException(409, "Inspection status sudah tidak bisa submit scoring.");
                 }
 
                 // Get active scoring round
-                var scoring = await inspectionRepo.GetActiveScoringAsync(inspection.Id, ct);
+                var scoring = await inspectionRepo.GetActiveScoringAsync(insp.Id, ct);
 
                 if (scoring is null)
                 {
                     throw new BusinessException(404, "Scoring tidak ditemukan.");
                 }
 
-                var fromStatusId = inspection.StatusId;
+                var fromStatusId = insp.StatusId;
                 var now = DateTime.UtcNow;
                 var note = request.Note.Trim();
 
@@ -597,26 +626,31 @@ namespace RahilCore.Application.Features.Inspections
                 scoring.ScoredAt = now;
                 scoring.ScoredNote = note;
 
-                // Update inspection snapshot
-                inspection.StatusId = InspectionStatus.AWAITING_APPROVAL;
-                inspection.CurrentGrade = request.Grade;
-                inspection.InteriorGrade = request.InteriorGrade;
-                inspection.ExteriorGrade = request.ExteriorGrade;
-                inspection.EngineGrade = request.EngineGrade;
-                inspection.RptNote = request.ReportNote;
-                inspection.IsFloodFree = request.IsFloodFree;
-                inspection.IsMajorAccidentFree = request.IsMajorAccidentFree;
-                inspection.ScoredBy = username;
-                inspection.ScoredAt = now;
-                inspection.ScoredNote = note;
-                inspection.UpdatedAt = now;
-                inspection.UpdatedBy = username;
-                inspection.UpdatedNote = note;
+                // Update insp snapshot
+                insp.StatusId = InspectionStatus.AWAITING_APPROVAL;
+                insp.CurrentGrade = request.Grade;
+                insp.InteriorGrade = request.InteriorGrade;
+                insp.ExteriorGrade = request.ExteriorGrade;
+                insp.EngineGrade = request.EngineGrade;
+                insp.RptNote = request.ReportNote;
+                insp.IsFloodFree = request.IsFloodFree;
+                insp.IsMajorAccidentFree = request.IsMajorAccidentFree;
+                insp.ScoredBy = username;
+                insp.ScoredAt = now;
+                insp.ScoredNote = note;
+                insp.UpdatedAt = now;
+                insp.UpdatedBy = username;
+                insp.UpdatedNote = note;
+
+                insp.HaveSertificate = (request.IsFloodFree && request.IsMajorAccidentFree);
+                insp.RptHasGenerate = false;
+                insp.RptGeneratedAt = null;
+                insp.RptGeneratedBy = null;
 
                 // Insert status history
                 inspectionRepo.AddHistory(new InspectionStatusHistoryEn
                 {
-                    InspectionId = inspection.Id,
+                    InspectionId = insp.Id,
                     FromStatusId = fromStatusId,
                     ToStatusId = InspectionStatus.AWAITING_APPROVAL,
                     CreatedAt = now,
@@ -624,72 +658,17 @@ namespace RahilCore.Application.Features.Inspections
                     CreatedNote = note
                 });
 
-                await uow.SaveChangesAsync(ct);
-                await uow.CommitAsync(ct);
-            }
-            catch
-            {
-                await uow.RollbackAsync(CancellationToken.None);
-                throw;
-            }
-        }
-
-        public async Task ApprovalScoring(long id, InspectionApprovalScoringRequest request, string username, CancellationToken ct = default)
-        {
-            await uow.BeginTransactionAsync(ct);
-
-            try
-            {
-                // Lock inspection
-                var inspection = await inspectionRepo.GetInspectionForUpdateAsync(id, ct);
-
-                if (inspection is null)
+                activityRepo.Add(new ActivityLogEn
                 {
-                    throw new BusinessException(404, "Inspection tidak ditemukan.");
-                }
-
-                // Validate inspection status
-                if (inspection.StatusId != InspectionStatus.AWAITING_APPROVAL)
-                {
-                    throw new BusinessException(409, "Inspection status sudah tidak bisa di-approve.");
-                }
-
-                // Get scoring waiting for approval
-                var scoring = await inspectionRepo.GetPendingApprovalScoringAsync(inspection.Id, ct);
-
-                if (scoring is null)
-                {
-                    throw new BusinessException(404, "Scoring tidak ditemukan.");
-                }
-
-                var fromStatusId = inspection.StatusId;
-                var now = DateTime.UtcNow;
-                var note = request.Note.Trim();
-
-                // Update scoring round
-                scoring.StatusId = InspectionStatus.APPROVED;
-                scoring.ApprovedBy = username;
-                scoring.ApprovedAt = now;
-                scoring.ApprovalNote = note;
-
-                // Update inspection snapshot
-                inspection.StatusId = InspectionStatus.APPROVED;
-                inspection.ApprovedBy = username;
-                inspection.ApprovedAt = now;
-                inspection.ApprovalNote = note;
-                inspection.UpdatedAt = now;
-                inspection.UpdatedBy = username;
-                inspection.UpdatedNote = note;
-
-                // Insert status history
-                inspectionRepo.AddHistory(new InspectionStatusHistoryEn
-                {
-                    InspectionId = inspection.Id,
-                    FromStatusId = fromStatusId,
-                    ToStatusId = InspectionStatus.APPROVED,
+                    OrderId = insp.OrderItem.OrderId,
+                    OrderItemId = insp.OrderItem.Id,
+                    EntityId = insp.Id,
+                    EntityTypeId = ActivityEntityType.INSPECTION,
+                    ActionCodeId = ActivityActionCode.INSP_SUBMIT_SCORING,
+                    Description = "Submit scoring",
+                    ActorUsername = username,
                     CreatedAt = now,
-                    CreatedBy = username,
-                    CreatedNote = note
+                    Metadata = null
                 });
 
                 await uow.SaveChangesAsync(ct);
@@ -702,35 +681,162 @@ namespace RahilCore.Application.Features.Inspections
             }
         }
 
+        public async Task ApprovalScoring(long id,InspectionApprovalScoringRequest request,string username,CancellationToken ct = default)
+        {
+            ArgumentNullException.ThrowIfNull(request);
+
+            await uow.BeginTransactionAsync(ct);
+
+            var publishedKeys = new List<string>();
+
+            try
+            {
+                // Lock insp
+                var insp = await inspectionRepo.GetInspForUpdateAsync(id, ct);
+
+                if (insp is null)
+                    throw new BusinessException(404, "Inspection tidak ditemukan.");
+
+                if (insp.OrderItem is null)
+                    throw new BusinessException(404, "Data order item insp tidak ditemukan.");
+
+                // Validate insp status
+                if (insp.StatusId != InspectionStatus.AWAITING_APPROVAL)
+                    throw new BusinessException(409, "Inspection status sudah tidak bisa di-approve.");
+
+                // Get scoring waiting for approval
+                var scoring = await inspectionRepo.GetPendingApprovalScoringAsync(insp.Id, ct);
+
+                if (scoring is null)
+                    throw new BusinessException(404, "Scoring tidak ditemukan.");
+
+                if (insp.RptHasGenerate != true)
+                    throw new BusinessException(409, "Silahkan lakukan preview sebelum approval.");
+
+                if (string.IsNullOrWhiteSpace(insp.RptStorageKeyInt))
+                    throw new BusinessException(409, "Inspection report belum tersedia.");
+
+                var now = DateTime.UtcNow;
+                var note = request.Note.Trim();
+
+                // 1. Copy Inspection Report: internal -> publish
+                var reportPublishKey = insp.RptStorageKeyInt.Replace("/internal/","/publish/",StringComparison.Ordinal);
+
+                await objectStorageService.CopyAsync(insp.RptStorageKeyInt,reportPublishKey,ct);
+
+                publishedKeys.Add(reportPublishKey);
+
+                // 2. Copy Certificate if available
+                if (!string.IsNullOrWhiteSpace(insp.CrtStorageKeyInt))
+                {
+                    var certificatePublishKey = insp.CrtStorageKeyInt.Replace("/internal/","/publish/",StringComparison.Ordinal);
+
+                    await objectStorageService.CopyAsync(insp.CrtStorageKeyInt,certificatePublishKey,ct);
+
+                    publishedKeys.Add(certificatePublishKey);
+                }
+
+                // 3. Update scoring round
+                scoring.StatusId = InspectionStatus.APPROVED;
+                scoring.ApprovedBy = username;
+                scoring.ApprovedAt = now;
+                scoring.ApprovalNote = note;
+
+                // 4. Update insp snapshot
+                var fromStatusId = insp.StatusId;
+
+                insp.StatusId = InspectionStatus.APPROVED;
+                insp.ApprovedBy = username;
+                insp.ApprovedAt = now;
+                insp.ApprovalNote = note;
+                insp.UpdatedAt = now;
+                insp.UpdatedBy = username;
+                insp.UpdatedNote = note;
+
+                // 5. Insert status history
+                inspectionRepo.AddHistory(new InspectionStatusHistoryEn
+                {
+                    InspectionId = insp.Id,
+                    FromStatusId = fromStatusId,
+                    ToStatusId = InspectionStatus.APPROVED,
+                    CreatedAt = now,
+                    CreatedBy = username,
+                    CreatedNote = note
+                });
+
+                activityRepo.Add(new ActivityLogEn
+                {
+                    OrderId = insp.OrderItem.OrderId,
+                    OrderItemId = insp.OrderItem.Id,
+                    EntityId = insp.Id,
+                    EntityTypeId = ActivityEntityType.INSPECTION,
+                    ActionCodeId = ActivityActionCode.INSP_APPROVED_SCORING,
+                    Description = "Approved Score",
+                    ActorUsername = username,
+                    CreatedAt = now,
+                    Metadata = null
+                });
+
+                await uow.SaveChangesAsync(ct);
+                await uow.CommitAsync(ct);
+            }
+            catch
+            {
+                await uow.RollbackAsync(CancellationToken.None);
+
+                // Cleanup published files if approval fails
+                foreach (var key in publishedKeys)
+                {
+                    try
+                    {
+                        await objectStorageService.DeleteAsync(
+                            key,
+                            CancellationToken.None);
+                    }
+                    catch (Exception)
+                    {
+                        // Log cleanup failure.
+                    }
+                }
+
+                throw;
+            }
+        }
+
         public async Task RejectScoring(long id, InspectionApprovalScoringRequest request, string username, CancellationToken ct = default)
         {
+            ArgumentNullException.ThrowIfNull(request);
+
             await uow.BeginTransactionAsync(ct);
 
             try
             {
-                // Lock inspection
-                var inspection = await inspectionRepo.GetInspectionForUpdateAsync(id, ct);
+                // Lock insp
+                var insp = await inspectionRepo.GetInspForUpdateAsync(id, ct);
 
-                if (inspection is null)
+                if (insp is null)
                 {
                     throw new BusinessException(404, "Inspection tidak ditemukan.");
                 }
 
-                // Validate inspection status
-                if (inspection.StatusId != InspectionStatus.AWAITING_APPROVAL)
+                if (insp.OrderItem is null)
+                    throw new BusinessException(404, "Data order item insp tidak ditemukan.");
+
+                // Validate insp status
+                if (insp.StatusId != InspectionStatus.AWAITING_APPROVAL)
                 {
                     throw new BusinessException(409,"Inspection status sudah tidak bisa di reject.");
                 }
 
                 // Get scoring waiting for approval
-                var scoring = await inspectionRepo.GetPendingApprovalScoringAsync(inspection.Id, ct);
+                var scoring = await inspectionRepo.GetPendingApprovalScoringAsync(insp.Id, ct);
 
                 if (scoring is null)
                 {
                     throw new BusinessException(404, "Scoring tidak ditemukan.");
                 }
 
-                var fromStatusId = inspection.StatusId;
+                var fromStatusId = insp.StatusId;
                 var now = DateTime.UtcNow;
                 var note = request.Note.Trim();
 
@@ -740,24 +846,91 @@ namespace RahilCore.Application.Features.Inspections
                 scoring.ApprovedAt = now;
                 scoring.ApprovalNote = note;
 
-                // Update inspection snapshot
-                inspection.StatusId = InspectionStatus.REJECTED;
-                inspection.ApprovedBy = username;
-                inspection.ApprovedAt = now;
-                inspection.ApprovalNote = note;
-                inspection.UpdatedAt = now;
-                inspection.UpdatedBy = username;
-                inspection.UpdatedNote = note;
+                // Update insp snapshot
+                insp.StatusId = InspectionStatus.REJECTED;
+                insp.ApprovedBy = username;
+                insp.ApprovedAt = now;
+                insp.ApprovalNote = note;
+                insp.UpdatedAt = now;
+                insp.UpdatedBy = username;
+                insp.UpdatedNote = note;
 
                 // Insert status history
                 inspectionRepo.AddHistory(new InspectionStatusHistoryEn
                 {
-                    InspectionId = inspection.Id,
+                    InspectionId = insp.Id,
                     FromStatusId = fromStatusId,
                     ToStatusId = InspectionStatus.REJECTED,
                     CreatedAt = now,
                     CreatedBy = username,
                     CreatedNote = note
+                });
+
+                activityRepo.Add(new ActivityLogEn
+                {
+                    OrderId = insp.OrderItem.OrderId,
+                    OrderItemId = insp.OrderItem.Id,
+                    EntityId = insp.Id,
+                    EntityTypeId = ActivityEntityType.INSPECTION,
+                    ActionCodeId = ActivityActionCode.INSP_REJECTED_SCORING,
+                    Description = "Reject Score",
+                    ActorUsername = username,
+                    CreatedAt = now,
+                    Metadata = null
+                });
+
+                await uow.SaveChangesAsync(ct);
+                await uow.CommitAsync(ct);
+            }
+            catch
+            {
+                await uow.RollbackAsync(CancellationToken.None);
+                throw;
+            }
+        }
+
+        public async Task ItemUpdate(long id, long itemId, string username, InspectionItemUpdateRequest request, CancellationToken ct = default)
+        {
+            ArgumentNullException.ThrowIfNull(request);
+
+            await uow.BeginTransactionAsync(ct);
+
+            try
+            {
+                var item = await inspectionRepo.GetInspItemForUpdateAsync(id, itemId, ct);
+
+                if (item is null)
+                    throw new BusinessException(404, "Item tidak ditemukan.");
+
+                if (item.Inspection is null)
+                    throw new BusinessException(404, "Inspection tidak ditemukan.");
+
+                if (item.Inspection.OrderItem is null)
+                    throw new BusinessException(404, "Data order tidak ditemukan.");
+
+                if (item.Inspection.StatusId != InspectionStatus.UNDER_SCORING)
+                    throw new BusinessException(409, "Inspection sudah tidak bisa di edit.");
+
+                var now = DateTime.UtcNow;
+                var note = request.Note?.Trim();
+
+                item.UpdatedAt = now;
+                item.UpdatedNote = note;
+                item.UpdatedBy = username;
+                item.Value = request.Value;
+                item.Note = note;
+
+                activityRepo.Add(new ActivityLogEn
+                {
+                    OrderId = item.Inspection.OrderItem.OrderId,
+                    OrderItemId = item.Inspection.OrderItem.Id,
+                    EntityId = item.Inspection.Id,
+                    EntityTypeId = ActivityEntityType.INSPECTION,
+                    ActionCodeId = ActivityActionCode.INSP_ITEM_UPDATE,
+                    Description = "Item updated",
+                    ActorUsername = username,
+                    CreatedAt = now,
+                    Metadata = null
                 });
 
                 await uow.SaveChangesAsync(ct);

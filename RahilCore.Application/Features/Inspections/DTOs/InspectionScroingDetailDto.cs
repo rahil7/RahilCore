@@ -1,4 +1,5 @@
 ﻿using RahilCore.Application.Common.DTOs;
+using System.Globalization;
 
 namespace RahilCore.Application.Features.Inspections.DTOs
 {
@@ -31,6 +32,8 @@ namespace RahilCore.Application.Features.Inspections.DTOs
         public DateTime? ApprovedAt { get; set; }
         public string? ApprovedBy { get; set; }
         public string? ApprovalNote { get; set; }
+        public bool RptHasGenerate { get; set; }
+        public string? ReportNote { get; set; }
 
         public BaseVehicleDto? Vehicle { get; set; }
     }

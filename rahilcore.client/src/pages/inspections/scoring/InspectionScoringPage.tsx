@@ -8,6 +8,7 @@ import { PageDetailHeader } from "../../../components/layout/PageDetailHeader";
 import type {
     InspectionScoringResponse,
     InspectionScoringResult,
+    PreviewDocument,
 } from "../../../types/inspection";
 
 import { useAuth } from "../../../contexts/useAuth";
@@ -25,6 +26,9 @@ import InspectionOverallAssessment, {
     type ScoringMode,
 } from "./components/InspectionOverallAssessment";
 import InspectionResultInformation from "./components/InspectionResultInformation";
+import { Dialog, DialogContent } from "../../../components/ui/dialog";
+import { FileSearch, LoaderCircle } from "lucide-react";
+import { Button } from "../../../components/ui/button";
 
 export default function InspectionScoringPage() {
     const navigate = useNavigate();
@@ -261,6 +265,58 @@ export default function InspectionScoringPage() {
 
     const mode = getScoringMode();
 
+    const [previewLoading, setPreviewLoading] = useState(false);
+    const [previewDocuments, setPreviewDocuments] = useState<PreviewDocument[]>([]);
+    const [previewDialogOpen, setPreviewDialogOpen] = useState(false);
+
+    const handlePreviewReport = async () => {
+        if (!id || previewLoading) return;
+
+        setPreviewLoading(true);
+        setPreviewDialogOpen(false);
+
+        try {
+            const response = await inspectionService.previewReport(Number(id));
+
+            if (!response.success || !response.data) {
+                throw new Error(
+                    response.message || "Failed to generate report preview."
+                );
+            }
+
+            if (!response.data.documents?.length) {
+                throw new Error("Preview berhasil diproses, tetapi dokumen tidak ditemukan.");
+            }
+
+            setPreviewDocuments(response.data.documents);
+
+            // Refresh flag RptHasGenerate dari backend.
+            // Jika refresh gagal, dokumen yang sudah berhasil dibuat tetap bisa dibuka.
+            try {
+                const scoringResponse =
+                    await inspectionService.getScoring(Number(id));
+
+                if (scoringResponse.success && scoringResponse.data) {
+                    setScoring(scoringResponse.data);
+                }
+            } catch (refreshError) {
+                console.error("Failed to refresh scoring after preview:", refreshError);
+            }
+
+            setPreviewDialogOpen(true);
+        } catch (err) {
+            console.error("Failed to generate report preview:", err);
+
+            toast.error(
+                err instanceof Error
+                    ? err.message
+                    : "Failed to generate report preview."
+            );
+        } finally {
+            setPreviewLoading(false);
+        }
+    };
+
     // Loading State
     if (loading) {
         return (
@@ -300,6 +356,8 @@ export default function InspectionScoringPage() {
         );
     }
 
+    const reportGenerated = scoring.rptHasGenerate;
+
     const vehicleId = scoring.vehicle.vehicleId;
 
     const vehiclePhotoUrl =
@@ -338,55 +396,45 @@ export default function InspectionScoringPage() {
             {/* Overall Assessment */}
             {scoring.statusId !== InspectionStatus.APPROVED && (
                 <InspectionOverallAssessment
+                    key={JSON.stringify(scoring)}
                     scoring={scoring}
                     mode={mode}
+                    reportGenerated={reportGenerated}
+                    previewLoading={previewLoading}
+                    onPreviewReport={handlePreviewReport}
                     onSubmit={async (request) => {
-                        try {
-                            const response = await inspectionService.submitScoring(
-                                Number(id),
-                                {
-                                    grade: request.grade,
-                                    engineGrade: request.engineGrade,
-                                    interiorGrade: request.interiorGrade,
-                                    exteriorGrade: request.exteriorGrade,
-                                    note: request.note,
-                                    reportNote: request.reportNote,
-                                    isMajorAccidentFree: request.isMajorAccidentFree,
-                                    isFloodFree: request.isFloodFree,
-                                }
-                            );
-
-                            if (!response.success) {
-                                throw new Error(
-                                    response.message || "Failed to submit scoring."
-                                );
+                        const response = await inspectionService.submitScoring(
+                            Number(id),
+                            {
+                                grade: request.grade,
+                                engineGrade: request.engineGrade,
+                                interiorGrade: request.interiorGrade,
+                                exteriorGrade: request.exteriorGrade,
+                                note: request.note,
+                                reportNote: request.reportNote,
+                                isMajorAccidentFree: request.isMajorAccidentFree,
+                                isFloodFree: request.isFloodFree,
                             }
+                        );
 
-                            toast.success(
-                                response.message || "Scoring submitted successfully."
-                            );
-
-                            const scoringResponse = await inspectionService.getScoring(
-                                Number(id)
-                            );
-
-                            if (!scoringResponse.success || !scoringResponse.data) {
-                                throw new Error(
-                                    scoringResponse.message ||
-                                    "Failed to refresh scoring information."
-                                );
-                            }
-
-                            setScoring(scoringResponse.data);
-                        } catch (err) {
-                            console.error("Failed to submit scoring:", err);
-
-                            toast.error(
-                                err instanceof Error
-                                    ? err.message
-                                    : "Failed to submit scoring."
+                        if (!response.success) {
+                            throw new Error(
+                                response.message || "Failed to submit scoring."
                             );
                         }
+
+                        const scoringResponse = await inspectionService.getScoring(
+                            Number(id)
+                        );
+
+                        if (!scoringResponse.success || !scoringResponse.data) {
+                            throw new Error(
+                                scoringResponse.message ||
+                                "Failed to refresh scoring information."
+                            );
+                        }
+
+                        setScoring(scoringResponse.data);
                     }}
 
                     onApprove={async (note) => {
@@ -400,10 +448,6 @@ export default function InspectionScoringPage() {
                                 response.message || "Failed to approve scoring."
                             );
                         }
-
-                        toast.success(
-                            response.message || "Scoring approved successfully."
-                        );
 
                         const scoringResponse = await inspectionService.getScoring(
                             Number(id)
@@ -431,10 +475,6 @@ export default function InspectionScoringPage() {
                             );
                         }
 
-                        toast.success(
-                            response.message || "Scoring rejection requested successfully."
-                        );
-
                         navigate(backTo);
                     }}
 
@@ -450,6 +490,86 @@ export default function InspectionScoringPage() {
                 onRefresh={handleRefreshResults}
                 readOnly={mode !== "SCORING"}
             />
+
+            {/* Loading Dialog: stays open while the preview endpoint is running. */}
+            <Dialog
+                open={previewLoading}
+                onOpenChange={() => undefined}
+            >
+                <DialogContent
+                    className="sm:max-w-sm"
+                    showCloseButton={false}
+                >
+                    <div className="flex flex-col items-center gap-4 py-5 text-center">
+                        <LoaderCircle className="h-10 w-10 animate-spin text-primary" />
+
+                        <div className="space-y-1">
+                            <h3 className="font-semibold">
+                                Generating Preview
+                            </h3>
+
+                            <p className="text-sm text-muted-foreground">
+                                Please wait while we generate the inspection documents.
+                            </p>
+                        </div>
+                    </div>
+                </DialogContent>
+            </Dialog>
+
+            {/* Generated Documents Dialog */}
+            <Dialog
+                open={previewDialogOpen}
+                onOpenChange={setPreviewDialogOpen}
+            >
+                <DialogContent className="sm:max-w-lg">
+                    <div className="space-y-1">
+                        <h3 className="text-lg font-semibold">
+                            Preview Documents
+                        </h3>
+                        <p className="text-sm text-muted-foreground">
+                            Dokumen berhasil dibuat. Silakan periksa sebelum melakukan approval.
+                        </p>
+                    </div>
+
+                    <div className="space-y-3">
+                        {previewDocuments.map((document) => (
+                            <div
+                                key={document.type}
+                                className="flex items-center justify-between gap-3 rounded-lg border p-3"
+                            >
+                                <div className="min-w-0">
+                                    <p className="text-sm font-medium">
+                                        {document.type === "REPORT"
+                                            ? "Inspection Report"
+                                            : "Inspection Certificate"}
+                                    </p>
+                                    <p className="truncate text-xs text-muted-foreground">
+                                        {document.fileName}
+                                    </p>
+                                    <p className="text-xs text-muted-foreground">
+                                        {(document.fileSize / 1024 / 1024).toFixed(2)} MB
+                                    </p>
+                                </div>
+
+                                <Button
+                                    size="sm"
+                                    variant="outline"
+                                    onClick={() =>
+                                        window.open(
+                                            document.previewUrl,
+                                            "_blank",
+                                            "noopener,noreferrer"
+                                        )
+                                    }
+                                >
+                                    <FileSearch className="mr-2 h-4 w-4" />
+                                    Open
+                                </Button>
+                            </div>
+                        ))}
+                    </div>
+                </DialogContent>
+            </Dialog>
         </div>
     );
 }

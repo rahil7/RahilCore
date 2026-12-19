@@ -60,5 +60,6 @@ namespace RahilCore.Domain.Entities.Inspections
         public DateTime? RptGeneratedAt { set; get; }
         public string? RptGeneratedBy { set; get; }
         public bool? HaveSertificate { set; get; }
+        public bool? CanRevision { set; get; }
     }
 }

@@ -442,19 +442,69 @@ namespace RahilCore.Infrastructure.Reports.Inspection
             return await pdfRenderer.RenderAsync(html, null, false, ct);
         }
 
-        public async Task<byte[]> GenerateReport(long inspectionId, string username, CancellationToken ct = default)
+        public async Task<InspectionReportPreviewResponse> ReportPreview(long inspectionId, string username, CancellationToken ct = default)
         {
             var insp = await inspectionRepo.GetInspectionById(inspectionId, ct);
 
             if (insp is null)
+            {
                 throw new BusinessException(404, "Inspection tidak ditemukan.");
+            }
+
+            var documents = new List<PreviewDocumentDto>();
+
+            if (insp.RptHasGenerate == true)
+            {
+                if (string.IsNullOrWhiteSpace(insp.RptStorageKeyInt))
+                {
+                    throw new BusinessException(500, "Inspection report storage key tidak ditemukan.");
+                }
+
+                // Report
+                var reportUrl = await objectStorageService.GetPresignedUrlAsync(insp.RptStorageKeyInt, 15);
+
+                documents.Add(new PreviewDocumentDto
+                {
+                    Type = "REPORT",
+                    FileName = insp.RptFileName!,
+                    FileSize = insp.RptFileSize ?? 0,
+                    PreviewUrl = reportUrl,
+                    DownloadUrl = reportUrl
+                });
+
+                // Certificate
+                if (!string.IsNullOrWhiteSpace(insp.CrtStorageKeyInt))
+                {
+                    var certificateUrl = await objectStorageService.GetPresignedUrlAsync(
+                        insp.CrtStorageKeyInt, 15);
+
+                    documents.Add(new PreviewDocumentDto
+                    {
+                        Type = "CERTIFICATE",
+                        FileName = insp.CrtFileName!,
+                        FileSize = insp.CrtFileSize ?? 0,
+                        PreviewUrl = certificateUrl,
+                        DownloadUrl = certificateUrl
+                    });
+                }
+
+                return new InspectionReportPreviewResponse
+                {
+                    Documents = documents,
+                    InspectionId = insp.Id,
+                    InspectionNo = insp.InspectionNo,
+                    GeneratedAt = insp.RptGeneratedAt
+                };
+            }
 
             var now = DateTime.UtcNow;
-
             var prefix = $"inspections/{inspectionId}/{now:yyyy/MM}";
 
             var reportKey = $"{prefix}/internal/inspection-report.pdf";
             var certificateKey = $"{prefix}/internal/inspection-certificate.pdf";
+
+            var reportFileName = $"Inspection Report - {insp.InspectionNo}.pdf";
+            var crtFileName = $"Inspection Certificate - {insp.InspectionNo}.pdf";
 
             var uploadedKeys = new List<string>();
 
@@ -462,59 +512,99 @@ namespace RahilCore.Infrastructure.Reports.Inspection
             {
                 // 1. Generate Inspection Report
                 var reportPdf = await GenerateReportInspectionAsync(inspectionId, ct);
-                var reportFileSize = reportPdf.Length;
+                var reportFileSize = reportPdf.LongLength;
 
                 // 2. Upload Inspection Report to S3 /internal
                 await using (var stream = new MemoryStream(reportPdf))
                 {
-                    await objectStorageService.UploadAsync(stream,reportKey,"application/pdf",ct);
+                    await objectStorageService.UploadAsync(
+                        stream, reportKey, "application/pdf", ct);
                 }
 
                 uploadedKeys.Add(reportKey);
 
                 // 3. Generate Certificate if applicable
                 string? generatedCertificateKey = null;
-                long? certificateFileSize = null;
+                long certificateFileSize = 0;
 
                 if (insp.HaveSertificate == true)
                 {
-                    var certificatePdf = await GenerateSertificateAsync(inspectionId,ct);
-                    certificateFileSize = certificatePdf.Length;
+                    var certificatePdf = await GenerateSertificateAsync(inspectionId, ct);
+                    certificateFileSize = certificatePdf.LongLength;
 
-                    await using var stream = new MemoryStream(certificatePdf);
-
-                    await objectStorageService.UploadAsync(stream,certificateKey,"application/pdf",ct);
+                    await using (var stream = new MemoryStream(certificatePdf))
+                    {
+                        await objectStorageService.UploadAsync(
+                            stream, certificateKey, "application/pdf", ct);
+                    }
 
                     uploadedKeys.Add(certificateKey);
-
                     generatedCertificateKey = certificateKey;
+
+                    insp.CrtFileSize = certificateFileSize;
+                    insp.CrtFileName = crtFileName;
+                    insp.CrtStorageKeyInt = certificateKey;
+                }
+                else
+                {
+                    insp.CrtFileSize = null;
+                    insp.CrtFileName = null;
+                    insp.CrtStorageKeyInt = null;
                 }
 
-                // 4. Save generated document keys to database
+                // 4. Save generated document information
                 insp.RptHasGenerate = true;
                 insp.RptGeneratedAt = now;
                 insp.RptGeneratedBy = username;
-
                 insp.RptFileSize = reportFileSize;
-                insp.RptFileName = $"Inspection Report – {insp.InspectionNo}.pdf";
+                insp.RptFileName = reportFileName;
                 insp.RptStorageKeyInt = reportKey;
-
-                insp.CrtFileSize = certificateFileSize;
-                insp.CrtFileName = $"Inspection Report – {insp.InspectionNo}.pdf";
-                insp.CrtStorageKeyInt = generatedCertificateKey;
 
                 await uow.SaveChangesAsync(ct);
 
-                return reportPdf;
+                // 5. Generate Preview URLs
+                var reportUrl = await objectStorageService.GetPresignedUrlAsync(
+                    reportKey, 15);
+
+                documents.Add(new PreviewDocumentDto
+                {
+                    Type = "REPORT",
+                    FileName = reportFileName,
+                    FileSize = reportFileSize,
+                    PreviewUrl = reportUrl,
+                    DownloadUrl = reportUrl
+                });
+
+                if (generatedCertificateKey is not null)
+                {
+                    var certificateUrl = await objectStorageService.GetPresignedUrlAsync(
+                        generatedCertificateKey, 15);
+
+                    documents.Add(new PreviewDocumentDto
+                    {
+                        Type = "CERTIFICATE",
+                        FileName = crtFileName,
+                        FileSize = certificateFileSize,
+                        PreviewUrl = certificateUrl,
+                        DownloadUrl = certificateUrl
+                    });
+                }
+
+                return new InspectionReportPreviewResponse
+                {
+                    Documents = documents,
+                    InspectionId = insp.Id,
+                    InspectionNo = insp.InspectionNo,
+                    GeneratedAt = now
+                };
             }
             catch
             {
-                // Cleanup uploaded objects if generation fails
                 foreach (var key in uploadedKeys)
                 {
                     try
                     {
-                        await objectStorageService.DeleteAsync(key,CancellationToken.None);
+                        await objectStorageService.DeleteAsync(key, CancellationToken.None);
                     }
                     catch (Exception)
                     {

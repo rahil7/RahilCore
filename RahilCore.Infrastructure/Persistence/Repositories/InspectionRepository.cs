@@ -332,6 +332,7 @@ namespace RahilCore.Infrastructure.Persistence.Repositories
 
             return await context.MasterInspectionFormItems
                 .AsNoTracking()
+                .AsSplitQuery()
                 .Where(x => x.FormId == formId && x.IsActive)
                 .Include(x => x.Group)
                 .Include(x => x.Section)
@@ -651,7 +652,7 @@ namespace RahilCore.Infrastructure.Persistence.Repositories
                 .FirstOrDefaultAsync(ct);
         }
 
-        public async Task<InspectionEn?> GetInspectionForUpdateAsync(long id, CancellationToken ct = default)
+        public async Task<InspectionEn?> GetInspForUpdateAsync(long id, CancellationToken ct = default)
         {
             var connection = context.Database.GetDbConnection();
 
@@ -675,6 +676,7 @@ namespace RahilCore.Infrastructure.Persistence.Repositories
                 return null;
 
             return await context.Inspections
+                .Include(x => x.OrderItem!)
                 .FirstOrDefaultAsync(x => x.Id == id, ct);
         }
 
@@ -908,6 +910,44 @@ namespace RahilCore.Infrastructure.Persistence.Repositories
                 .Where(x => x.StorageKey != null && x.StorageKey != string.Empty)
                 .OrderBy(x => x.SortOrder)
                 .ToListAsync(ct);
+        }
+
+        public async Task<InspectionResultEn?> GetInspItemForUpdateAsync(long id, long itemId, CancellationToken ct)
+        {
+            var connection = context.Database.GetDbConnection();
+
+            await using var command = connection.CreateCommand();
+
+            command.Transaction = context.Database
+                .CurrentTransaction!
+                .GetDbTransaction();
+
+            command.CommandText = """
+                SELECT id
+                FROM inspection_results
+                WHERE inspection_id = @id
+                  AND id = @itemId
+                FOR UPDATE
+                """;
+
+            var inspectionParam = command.CreateParameter();
+            inspectionParam.ParameterName = "id";
+            inspectionParam.Value = id;
+            command.Parameters.Add(inspectionParam);
+
+            var itemParam = command.CreateParameter();
+            itemParam.ParameterName = "itemId";
+            itemParam.Value = itemId;
+            command.Parameters.Add(itemParam);
+
+            var result = await command.ExecuteScalarAsync(ct);
+
+            if (result is null)
+                return null;
+
+            return await context.InspectionResults
+                .Include(x => x.Inspection).ThenInclude(x => x!.OrderItem)
+                .FirstOrDefaultAsync(x => x.Id == itemId && x.InspectionId == id,ct);
         }
     }
 }

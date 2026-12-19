@@ -1,8 +1,10 @@
-﻿namespace RahilCore.Application.Features.Inspections
+﻿using RahilCore.Application.Features.Inspections.Reports;
+
+namespace RahilCore.Application.Features.Inspections
 {
     public interface IInspectionReportService
     {
-        Task<byte[]> GenerateReport(long inspectionId, string username, CancellationToken ct = default);
+        Task<InspectionReportPreviewResponse> ReportPreview(long inspectionId, string username, CancellationToken ct = default);
         Task<byte[]> GenerateReportInspectionAsync(long inspectionId,CancellationToken ct = default);
         Task<byte[]> GenerateSertificateAsync(long inspectionId, CancellationToken ct = default);
     }

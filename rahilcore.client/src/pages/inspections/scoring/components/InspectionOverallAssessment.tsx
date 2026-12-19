@@ -3,6 +3,7 @@ import { useState } from "react";
 import {
     ChartNoAxesColumnIncreasing,
     ClipboardCheck,
+    FileSearch,
 } from "lucide-react";
 
 import { Button } from "../../../../components/ui/button";
@@ -26,6 +27,9 @@ interface InspectionOverallAssessmentProps {
     onSubmit: (request: OverallAssessmentRequest) => Promise<void>;
     onApprove?: (note: string) => Promise<void>;
     onReject?: (note: string) => Promise<void>;
+    reportGenerated: boolean;
+    previewLoading: boolean;
+    onPreviewReport: () => Promise<void>;
 }
 
 export interface OverallAssessmentRequest {
@@ -49,6 +53,9 @@ export default function InspectionOverallAssessment({
     onSubmit,
     onApprove,
     onReject,
+    reportGenerated,
+    previewLoading,
+    onPreviewReport
 }: InspectionOverallAssessmentProps) {
     // Vehicle Scoring
     const [grade, setGrade] = useState(scoring.currentGrade ?? "");
@@ -83,6 +90,8 @@ export default function InspectionOverallAssessment({
     const [approvalNote, setApprovalNote] = useState("");
 
     const isReadOnly = mode !== "SCORING";
+
+    const isApprove = approvalAction === "APPROVE";
 
     const openApprovalDialog = (action: ApprovalAction) => {
         setApprovalAction(action);
@@ -195,8 +204,6 @@ export default function InspectionOverallAssessment({
             setSubmitting(false);
         }
     };
-
-    const isApprove = approvalAction === "APPROVE";
 
     return (
         <>
@@ -369,6 +376,16 @@ export default function InspectionOverallAssessment({
                             <Button
                                 type="button"
                                 variant="outline"
+                                disabled={submitting || previewLoading}
+                                onClick={() => void onPreviewReport()}
+                            >
+                                <FileSearch className="mr-2 h-4 w-4" />
+                                {reportGenerated ? "Preview Documents" : "Preview Report"}
+                            </Button>
+
+                            <Button
+                                type="button"
+                                variant="outline"
                                 disabled={submitting}
                                 onClick={() => openApprovalDialog("REJECT")}
                             >
@@ -377,7 +394,7 @@ export default function InspectionOverallAssessment({
 
                             <Button
                                 type="button"
-                                disabled={submitting}
+                                disabled={submitting || !reportGenerated || previewLoading}
                                 onClick={() => openApprovalDialog("APPROVE")}
                             >
                                 Approve
