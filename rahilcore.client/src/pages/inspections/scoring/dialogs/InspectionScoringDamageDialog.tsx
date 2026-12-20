@@ -227,7 +227,18 @@ function DamageDialogForm({
     };
 
     return (
-        <Dialog open={open} onOpenChange={handleOpenChange}>
+        <Dialog
+            open={open}
+            disablePointerDismissal
+            onOpenChange={(nextOpen, eventDetails) => {
+                if (!nextOpen && eventDetails.reason === "escape-key") {
+                    eventDetails.cancel();
+                    return;
+                }
+
+                handleOpenChange(nextOpen);
+            }}
+        >
             <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-xl">
                 <DialogHeader>
                     <DialogTitle>

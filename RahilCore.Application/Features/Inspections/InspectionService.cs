@@ -1356,18 +1356,6 @@ namespace RahilCore.Application.Features.Inspections
                 uploadedObjectKey = objectKey;
 
                 // Save damage file metadata
-                inspectionRepo.AddDamageFile(new InspectionDamageResultFileEn
-                {
-                    ResultId = damage.Id,
-                    ObjectKey = objectKey,
-                    FileName = newFileName,
-                    FileSize = fileSize,
-                    ContentType = FileContentTypes.Webp,
-                    CreatedAt = now,
-                    CreatedBy = username
-                });
-
-                // Save damage file metadata
                 var localFileId = Guid.NewGuid();
 
                 inspectionRepo.AddDamageFile(new InspectionDamageResultFileEn

@@ -1057,7 +1057,7 @@ namespace RahilCore.Infrastructure.Persistence.Repositories
                 .AnyAsync(x =>
                     x.FormId == formId &&
                     x.IsActive &&
-                    x.ItemId == damageItemId &&
+                    x.Id == damageItemId &&
                     x.Item!.DamageAreaId == damageAreaId,
                     ct);
         }
@@ -1084,10 +1084,7 @@ namespace RahilCore.Infrastructure.Persistence.Repositories
             context.inspectionSubmissionFiles.Add(inspectionSubmissionFileEn);
         }
 
-        public async Task<InspectionDamageResultEn?> GetDamageForUpdate(
-            long id,
-            long damageId,
-            CancellationToken ct = default)
+        public async Task<InspectionDamageResultEn?> GetDamageForUpdate(long id,long damageId,CancellationToken ct = default)
         {
             var connection = context.Database.GetDbConnection();
 
@@ -1120,6 +1117,7 @@ namespace RahilCore.Infrastructure.Persistence.Repositories
 
             return await context.InspectionDamageResults
                 .Include(x => x.Inspection)
+                    .ThenInclude(x => x!.OrderItem)
                 .Include(x => x.Files)
                 .FirstOrDefaultAsync(
                     x => x.Id == damageId && x.InspectionId == id,
