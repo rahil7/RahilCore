@@ -27,6 +27,17 @@ const sourceTypeConfig: Record<
     },
 };
 
+const statusConfig = {
+    active: {
+        label: "Active",
+        className: "border-amber-200 bg-amber-50 text-amber-700",
+    },
+    repaired: {
+        label: "Repaired",
+        className: "border-green-200 bg-green-50 text-green-700",
+    },
+};
+
 export default function InspectionScoringDamageList({
     damages,
     readOnly = false,
@@ -52,6 +63,10 @@ export default function InspectionScoringDamageList({
         <>
             <div className="overflow-hidden rounded-lg border">
                 {damages.map((damage, index) => {
+                    const status = damage.isActive
+                        ? statusConfig.active
+                        : statusConfig.repaired;
+
                     const source =
                         sourceTypeConfig[damage.sourceType] ?? {
                             label: damage.sourceType,
@@ -86,10 +101,12 @@ export default function InspectionScoringDamageList({
                                         {damage.formItemName || "Unnamed Item"}
                                     </h4>
 
-                                    <span
-                                        className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-medium ${source.className}`}
-                                    >
+                                    <span className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-medium ${source.className}`}>
                                         {source.label}
+                                    </span>
+
+                                    <span className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-medium ${status.className}`}>
+                                        {status.label}
                                     </span>
                                 </div>
 

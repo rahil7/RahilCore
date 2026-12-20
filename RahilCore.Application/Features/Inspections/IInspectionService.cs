@@ -8,15 +8,19 @@ namespace RahilCore.Application.Features.Inspections
     public interface IInspectionService
     {
         Task ApprovalScoring(long id, InspectionApprovalScoringRequest request, string username, CancellationToken ct = default);
+        Task DamageAdd(long id, string username, DamageAddRequest request, CancellationToken ct = default);
+        Task DamageUpdate(long id, long damageId, string username, DamageUpdateRequest request, CancellationToken ct = default);
+        Task<IReadOnlyList<FilterOptionDto>> GetDamageAreaItems(long id,long areaId, CancellationToken ct = default);
+        Task<DamageOptions?> GetDamageOptions(CancellationToken ct = default);
         Task<InspectionDetailDto?> GetDetail(long id, CancellationToken ct = default);
-        Task<InspectionFilterOptions?> GetFilterOptionsAsync(CancellationToken ct = default);
+        Task<InspectionFilterOptions?> GetFilterOptions(CancellationToken ct = default);
         Task<FileDownloadDto?> GetItemPhoto(long id, long itemId, CancellationToken ct);
         Task<(IReadOnlyList<InspectionListDto> items, int totalItems)> GetPagedAsync(InspectionListQuery query, CancellationToken ct=default);
         Task<InspectionScroingDetailDto?> GetScoring(long id, CancellationToken ct = default);
         Task<IReadOnlyList<InspectionScoringDamageDto>?> GetScoringDamages(long id, CancellationToken ct = default);
         Task<IReadOnlyList<FileAccessDto>?> GetScoringPhotos(long id, long itemId, CancellationToken ct = default);
         Task<InspectionScoringResultDto?> GetScoringResults(long id, CancellationToken ct = default);
-        Task<TireOptions?> GetTierOptionsAsync(CancellationToken ct = default);
+        Task<TireOptions?> GetTierOptions(CancellationToken ct = default);
         Task<FileAccessDto> GetVehicleImage(long vehicleId, CancellationToken ct = default);
         Task ItemPhotoUpdate(long id, string username, long itemId, InspectionPhotoUpdateRequest request, CancellationToken ct = default);
         Task ItemUpdate(long id, long itemId, string username, InspectionItemUpdateRequest request, CancellationToken ct = default);

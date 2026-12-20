@@ -12,5 +12,6 @@
         public const string INSPECTION_DISCLAIMER = "INSPECTION_DISCLAIMER";
         public const string INSPECTION_INFO_SCORE = "INSPECTION_INFO_SCORE";
         public const string VELG_TYPE = "VELG_TYPE";
+        public const string DAMAGE_AREA = "DAMAGE_AREA";
     }
 }

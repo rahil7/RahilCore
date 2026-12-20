@@ -7,6 +7,7 @@ namespace RahilCore.Domain.Entities.Inspections
     public sealed class InspectionDamageResultEn : BaseMasterEntity
     {
         public long InspectionId { get; set; }
+        public InspectionEn? Inspection { get; set; }
         public long FormItemId { get; set; }
         public MasterInspectionFormItemEn? FormItem { get; set; }
         public string SourceType { get; set; } = null!;

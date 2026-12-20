@@ -1,4 +1,5 @@
-﻿using RahilCore.Application.Abstractions.Persistence;
+﻿using Microsoft.AspNetCore.Identity.Data;
+using RahilCore.Application.Abstractions.Persistence;
 using RahilCore.Application.Abstractions.Storage;
 using RahilCore.Application.Common.Constants;
 using RahilCore.Application.Common.DTOs;
@@ -32,7 +33,7 @@ namespace RahilCore.Application.Features.Inspections
         ) : IInspectionService
     {
         // options
-        public async Task<InspectionFilterOptions?> GetFilterOptionsAsync(CancellationToken ct = default)
+        public async Task<InspectionFilterOptions?> GetFilterOptions(CancellationToken ct = default)
         {
             var customerTypes = await masterParamRepo
                 .GetFilterOptionsAsync(MasterParameterTypes.CUST_TYPE, ct);
@@ -69,6 +70,40 @@ namespace RahilCore.Application.Features.Inspections
                 SortFields = sortFields
             };
         }
+        
+        public async Task<TireOptions?> GetTierOptions(CancellationToken ct = default)
+        {
+            var velgTypes = await masterParamRepo
+                .GetFilterOptionsAsync(MasterParameterTypes.VELG_TYPE, ct);
+
+            var tierBrands = await masterParamRepo.GetFilterTireBrands(ct);
+
+            return new TireOptions
+            {
+                VelgTypes = velgTypes,
+                TierBrands = tierBrands
+            };
+        }
+        
+        public async Task<DamageOptions?> GetDamageOptions(CancellationToken ct = default)
+        {
+            var DamageAreas = await masterParamRepo
+                .GetFilterOptionsAsync(MasterParameterTypes.DAMAGE_AREA, ct);
+
+            var DamageNotes = await inspectionRepo.GetDamageNotes(ct);
+
+            return new DamageOptions
+            {
+                DamageAreas = DamageAreas,
+                DamageNotes = DamageNotes
+            };
+        }
+        
+        public async Task<IReadOnlyList<FilterOptionDto>> GetDamageAreaItems(long id,long areaId, CancellationToken ct = default)
+        {
+            return await inspectionRepo.GetDamageAreaItems(id, areaId, ct);
+        }
+
 
         // queries
         public async Task<(IReadOnlyList<InspectionListDto> items, int totalItems)> GetPagedAsync(InspectionListQuery query, CancellationToken ct = default)
@@ -501,7 +536,8 @@ namespace RahilCore.Application.Features.Inspections
                             : string.Empty
                         ),
                     Note = damage.Note,
-                    Photos = photos
+                    Photos = photos,
+                    IsActive = damage.IsActive
                 });
             }
 
@@ -515,7 +551,7 @@ namespace RahilCore.Application.Features.Inspections
             try
             {
                 // Lock insp
-                var insp = await inspectionRepo.GetInspForUpdateAsync(id, ct);
+                var insp = await inspectionRepo.GetInspForUpdate(id, ct);
 
                 if (insp is null)
                 {
@@ -536,7 +572,7 @@ namespace RahilCore.Application.Features.Inspections
                 var now = DateTime.UtcNow;
 
                 // Create new scoring round
-                await inspectionRepo.CreateScoringAsync(insp.Id, username, ct);
+                await inspectionRepo.CreateScoring(insp.Id, username, ct);
 
                 // Update insp status
                 insp.StatusId = InspectionStatus.UNDER_SCORING;
@@ -587,7 +623,7 @@ namespace RahilCore.Application.Features.Inspections
             try
             {
                 // Lock insp
-                var insp = await inspectionRepo.GetInspForUpdateAsync(id, ct);
+                var insp = await inspectionRepo.GetInspForUpdate(id, ct);
 
                 if (insp is null)
                 {
@@ -606,7 +642,7 @@ namespace RahilCore.Application.Features.Inspections
                 }
 
                 // Get active scoring round
-                var scoring = await inspectionRepo.GetActiveScoringAsync(insp.Id, ct);
+                var scoring = await inspectionRepo.GetActiveScoring(insp.Id, ct);
 
                 if (scoring is null)
                 {
@@ -693,7 +729,7 @@ namespace RahilCore.Application.Features.Inspections
             try
             {
                 // Lock insp
-                var insp = await inspectionRepo.GetInspForUpdateAsync(id, ct);
+                var insp = await inspectionRepo.GetInspForUpdate(id, ct);
 
                 if (insp is null)
                     throw new BusinessException(404, "Inspection tidak ditemukan.");
@@ -706,7 +742,7 @@ namespace RahilCore.Application.Features.Inspections
                     throw new BusinessException(409, "Inspection status sudah tidak bisa di-approve.");
 
                 // Get scoring waiting for approval
-                var scoring = await inspectionRepo.GetPendingApprovalScoringAsync(insp.Id, ct);
+                var scoring = await inspectionRepo.GetPendingApprovalScoring(insp.Id, ct);
 
                 if (scoring is null)
                     throw new BusinessException(404, "Scoring tidak ditemukan.");
@@ -813,7 +849,7 @@ namespace RahilCore.Application.Features.Inspections
             try
             {
                 // Lock insp
-                var insp = await inspectionRepo.GetInspForUpdateAsync(id, ct);
+                var insp = await inspectionRepo.GetInspForUpdate(id, ct);
 
                 if (insp is null)
                 {
@@ -830,7 +866,7 @@ namespace RahilCore.Application.Features.Inspections
                 }
 
                 // Get scoring waiting for approval
-                var scoring = await inspectionRepo.GetPendingApprovalScoringAsync(insp.Id, ct);
+                var scoring = await inspectionRepo.GetPendingApprovalScoring(insp.Id, ct);
 
                 if (scoring is null)
                 {
@@ -898,7 +934,7 @@ namespace RahilCore.Application.Features.Inspections
 
             try
             {
-                var item = await inspectionRepo.GetInspItemForUpdateAsync(id, itemId, ct);
+                var item = await inspectionRepo.GetInspItemForUpdate(id, itemId, ct);
 
                 if (item is null)
                     throw new BusinessException(404, "Item tidak ditemukan.");
@@ -914,6 +950,10 @@ namespace RahilCore.Application.Features.Inspections
 
                 var now = DateTime.UtcNow;
                 var note = request.Note?.Trim();
+
+                item.Inspection.UpdatedAt = now;
+                item.Inspection.UpdatedBy = username;
+                item.Inspection.UpdatedNote = note;
 
                 item.UpdatedAt = now;
                 item.UpdatedNote = note;
@@ -947,20 +987,6 @@ namespace RahilCore.Application.Features.Inspections
             }
         }
 
-        public async Task<TireOptions?> GetTierOptionsAsync(CancellationToken ct = default)
-        {
-            var velgTypes = await masterParamRepo
-                .GetFilterOptionsAsync(MasterParameterTypes.VELG_TYPE, ct);
-
-            var tierBrands = await masterParamRepo.GetFilterTireBrands(ct);
-
-            return new TireOptions
-            {
-                VelgTypes = velgTypes,
-                TierBrands = tierBrands
-            };
-        }
-
         public async Task TireUpdate(long id, string username, InspectionTireRequest request, CancellationToken ct = default)
         {
             ArgumentNullException.ThrowIfNull(request);
@@ -986,7 +1012,7 @@ namespace RahilCore.Application.Features.Inspections
                 // Validate all items first
                 foreach (var detail in request.Items)
                 {
-                    var item = await inspectionRepo.GetInspItemForUpdateAsync(id, detail.ResultId, ct);
+                    var item = await inspectionRepo.GetInspItemForUpdate(id, detail.ResultId, ct);
 
                     if (item is null)
                         throw new BusinessException(404, "Item tidak ditemukan.");
@@ -1017,6 +1043,13 @@ namespace RahilCore.Application.Features.Inspections
                     item.Value = detail.Request.Value;
                     item.Note = note;
                 }
+
+                // Update inspection once
+                var inspection = items[0].Inspection!;
+
+                inspection.UpdatedAt = now;
+                inspection.UpdatedBy = username;
+                inspection.UpdatedNote = "Tire items updated";
 
                 // Create activity log
                 var firstItem = items[0];
@@ -1059,7 +1092,7 @@ namespace RahilCore.Application.Features.Inspections
 
             try
             {
-                var item = await inspectionRepo.GetInspItemPhotoForUpdateAsync(
+                var item = await inspectionRepo.GetInspItemPhotoForUpdate(
                     id, itemId, ct);
 
                 if (item is null)
@@ -1095,8 +1128,7 @@ namespace RahilCore.Application.Features.Inspections
                     [".webp"] = ["image/webp"]
                 };
 
-                var extension = Path.GetExtension(upload.FileName)
-                    .ToLowerInvariant();
+                var extension = Path.GetExtension(upload.FileName).ToLowerInvariant();
 
                 if (!allowedTypes.TryGetValue(extension, out var mimeTypes))
                     throw new BusinessException(
@@ -1214,6 +1246,345 @@ namespace RahilCore.Application.Features.Inspections
                 FileName = photo.FileName,
                 ContentType = photo.ContentType!
             };
+        }
+
+        public async Task DamageAdd(long id,string username,DamageAddRequest request,CancellationToken ct = default)
+        {
+            ArgumentNullException.ThrowIfNull(request);
+
+            await uow.BeginTransactionAsync(ct);
+
+            string? uploadedObjectKey = null;
+
+            try
+            {
+                var insp = await inspectionRepo.GetInspForUpdate(id, ct);
+
+                if (insp is null)
+                    throw new BusinessException(404, "Inspection tidak ditemukan.");
+
+                if (insp.OrderItem is null)
+                    throw new BusinessException(404, "Data order item insp tidak ditemukan.");
+
+                if (insp.StatusId != InspectionStatus.UNDER_SCORING)
+                    throw new BusinessException(409, "Inspection sudah tidak bisa di edit.");
+
+                if (!await masterParamRepo.ExistsAsync(
+                        request.DamageAreaId,
+                        MasterParameterTypes.DAMAGE_AREA,
+                        ct))
+                    throw new BusinessException(400, "Area tidak valid.");
+
+                if (!await inspectionRepo.ExistsDamageItem(
+                        insp.Id,
+                        insp.OrderItem.InspectionFormId,
+                        request.DamageAreaId,
+                        request.FormItemId,
+                        ct))
+                    throw new BusinessException(400, "Item tidak valid.");
+
+                if (!await inspectionRepo.ExistsDamageNote(request.DamageNoteId, ct))
+                    throw new BusinessException(400, "Damage note tidak valid.");
+
+                var upload = request.File;
+
+                if (upload is null || upload.Length <= 0)
+                    throw new BusinessException(400, "File tidak boleh kosong.");
+
+                if (upload.Length > 3 * 1024 * 1024)
+                    throw new BusinessException(400, "Ukuran file maksimal 3 MB.");
+
+                var allowedTypes = new Dictionary<string, string[]>
+                {
+                    [".jpg"] = ["image/jpeg"],
+                    [".jpeg"] = ["image/jpeg"],
+                    [".png"] = ["image/png"],
+                    [".webp"] = ["image/webp"]
+                };
+
+                var extension = Path.GetExtension(upload.FileName)
+                    .ToLowerInvariant();
+
+                if (!allowedTypes.TryGetValue(extension, out var mimeTypes))
+                    throw new BusinessException(
+                        400,
+                        "Format file harus JPG, JPEG, PNG, atau WebP.");
+
+                if (!mimeTypes.Contains(upload.ContentType,StringComparer.OrdinalIgnoreCase))
+                    throw new BusinessException(400, "Tipe file tidak valid.");
+
+                var now = DateTime.UtcNow;
+                var note = request.Note?.Trim();
+
+                // Create damage result
+                var damage = new InspectionDamageResultEn
+                {
+                    InspectionId = insp.Id,
+                    FormItemId = request.FormItemId,
+                    SourceType = DamageSourceType.INSPECTION_ITEM,
+                    NoteId = request.DamageNoteId,
+                    Note = note,
+                    CreatedAt = now,
+                    CreatedBy = username
+                };
+
+                inspectionRepo.AddDamageResult(damage);
+
+                // Save to get generated damage ID
+                await uow.SaveChangesAsync(ct);
+
+                // Convert image to WebP
+                await using var sourceStream = upload.OpenReadStream();
+
+                await using var webpStream =
+                    await ImageWebpConverter.ConvertForStorageAsync(
+                        sourceStream,
+                        maxDimension: 1200,
+                        quality: 75,
+                        ct: ct);
+
+                var newFileName = $"{Path.GetFileNameWithoutExtension(upload.FileName)}.webp";
+
+                var objectKey = $"inspections/{insp.Id}/{now:yyyy/MM}/{Guid.NewGuid():N}.webp";
+
+                var fileSize = webpStream.Length;
+                webpStream.Position = 0;
+
+                // Upload to S3
+                await objectStorageService.UploadAsync(webpStream,objectKey,FileContentTypes.Webp,ct);
+
+                uploadedObjectKey = objectKey;
+
+                // Save damage file metadata
+                inspectionRepo.AddDamageFile(new InspectionDamageResultFileEn
+                {
+                    ResultId = damage.Id,
+                    ObjectKey = objectKey,
+                    FileName = newFileName,
+                    FileSize = fileSize,
+                    ContentType = FileContentTypes.Webp,
+                    CreatedAt = now,
+                    CreatedBy = username
+                });
+
+                // Save damage file metadata
+                var localFileId = Guid.NewGuid();
+
+                inspectionRepo.AddDamageFile(new InspectionDamageResultFileEn
+                {
+                    ResultId = damage.Id,
+                    LocalFileId = localFileId,
+                    ObjectKey = objectKey,
+                    FileName = newFileName,
+                    FileSize = fileSize,
+                    ContentType = FileContentTypes.Webp,
+                    SortNo = 1,
+                    UploadedAt = now,
+                    CreatedAt = now,
+                    CreatedBy = username
+                });
+
+                // Save submission file metadata
+                inspectionRepo.AddSubmissionFile(new InspectionSubmissionFileEn
+                {
+                    InspectionId = insp.Id,
+                    LocalFileId = localFileId,
+                    FileCategory = InspectionFileCategory.DAMAGE_RESULT,
+                    FileName = newFileName,
+                    ObjectKey = objectKey,
+                    ContentType = FileContentTypes.Webp,
+                    FileSize = fileSize,
+                    UploadStatus = "UPLOADED",
+                    UploadedAt = now,
+                    CreatedAt = now,
+                    CreatedBy = username
+                });
+
+                // Update inspection result
+                insp.UpdatedAt = now;
+                insp.UpdatedNote = note;
+                insp.UpdatedBy = username;
+
+                activityRepo.Add(new ActivityLogEn
+                {
+                    OrderId = insp.OrderItem.OrderId,
+                    OrderItemId = insp.OrderItem.Id,
+                    EntityId = insp.Id,
+                    EntityTypeId = ActivityEntityType.INSPECTION,
+                    ActionCodeId = ActivityActionCode.INSP_DAMAGE_ADD,
+                    Description = "Add damage",
+                    ActorUsername = username,
+                    CreatedAt = now,
+                    Metadata = null
+                });
+
+                await uow.SaveChangesAsync(ct);
+                await uow.CommitAsync(ct);
+            }
+            catch
+            {
+                await uow.RollbackAsync(CancellationToken.None);
+
+                // Cleanup uploaded object if DB transaction fails
+                if (!string.IsNullOrWhiteSpace(uploadedObjectKey))
+                {
+                    try
+                    {
+                        await objectStorageService.DeleteAsync(
+                            uploadedObjectKey,
+                            CancellationToken.None);
+                    }
+                    catch
+                    {
+                        // Preserve the original exception.
+                        // Log cleanup failure if logging is available.
+                    }
+                }
+
+                throw;
+            }
+        }
+
+        public async Task DamageUpdate(long id, long damageId, string username, DamageUpdateRequest request, CancellationToken ct = default)
+        {
+            ArgumentNullException.ThrowIfNull(request);
+
+            await uow.BeginTransactionAsync(ct);
+
+            try
+            {
+                var damage = await inspectionRepo.GetDamageForUpdate(id, damageId, ct);
+
+                if (damage is null)
+                    throw new BusinessException(404, "Damage tidak ditemukan.");
+
+                var inspection = damage.Inspection;
+
+                if (inspection is null)
+                    throw new BusinessException(404, "Inspection tidak ditemukan.");
+
+
+                if (inspection.OrderItem is null)
+                    throw new BusinessException(404, "Data order tidak ditemukan.");
+
+                if (inspection.StatusId != InspectionStatus.UNDER_SCORING)
+                    throw new BusinessException(400, "Inspection tidak dalam status scoring.");
+
+                var now = DateTime.UtcNow;
+
+                string? oldFileName = null;
+                string? newFileName = null;
+
+                // Update form item
+                if (request.FormItemId.HasValue)
+                {
+                    // Validasi FormItemId jika diperlukan.
+                    damage.FormItemId = request.FormItemId.Value;
+                }
+
+                // Update damage note
+                if (request.DamageNoteId.HasValue)
+                {
+                    // Validasi DamageNoteId jika diperlukan.
+                    damage.NoteId = request.DamageNoteId.Value;
+                }
+
+                // Update description
+                if (request.Note is not null)
+                {
+                    damage.Note = request.Note.Trim();
+                }
+
+                if (request.isActive.HasValue)
+                {
+                    damage.IsActive = request.isActive.Value;
+                }
+
+                // Update photo jika ada file baru
+                if (request.File is { Length: > 0 } upload)
+                {
+                    // Validasi file: extension, content type, maksimal 3 MB.
+
+                    var file = damage.Files.FirstOrDefault();
+
+                    if (file is null)
+                        throw new BusinessException(404, "Damage photo tidak ditemukan.");
+
+                    if (string.IsNullOrWhiteSpace(file.ObjectKey))
+                        throw new BusinessException(400, "Damage photo belum memiliki storage key.");
+
+                    oldFileName = file.FileName;
+
+                    await using var sourceStream = upload.OpenReadStream();
+
+                    await using var webpStream =
+                        await ImageWebpConverter.ConvertForStorageAsync(
+                            sourceStream,
+                            maxDimension: 1200,
+                            quality: 75,
+                            ct: ct);
+
+                    newFileName =
+                        $"{Path.GetFileNameWithoutExtension(upload.FileName)}.webp";
+
+                    var fileSize = webpStream.Length;
+                    webpStream.Position = 0;
+
+                    // Replace photo menggunakan ObjectKey yang sama.
+                    await objectStorageService.UploadAsync(
+                        webpStream,
+                        file.ObjectKey,
+                        FileContentTypes.Webp,
+                        ct);
+
+                    file.FileName = newFileName;
+                    file.FileSize = fileSize;
+                    file.ContentType = FileContentTypes.Webp;
+                    file.UploadedAt = now;
+
+                    // Update submission file metadata jika menggunakan LocalFileId.
+                    var submissionFile = await inspectionRepo.GetSubmissinFile(id, file.ObjectKey, ct);
+
+                    if (submissionFile is not null)
+                    {
+                        submissionFile.FileName = newFileName;
+                        submissionFile.FileSize = fileSize;
+                        submissionFile.ContentType = FileContentTypes.Webp;
+                        submissionFile.UploadedAt = now;
+                    }
+                }
+
+                // Update damage result
+                damage.UpdatedAt = now;
+                damage.UpdatedBy = username;
+
+                // Activity log
+                activityRepo.Add(new ActivityLogEn
+                {
+                    OrderId = inspection.OrderItem.OrderId,
+                    OrderItemId = inspection.OrderItem.Id,
+                    EntityId = damage.InspectionId,
+                    EntityTypeId = ActivityEntityType.INSPECTION,
+                    ActionCodeId = ActivityActionCode.INSP_DAMAGE_UPDATE,
+                    Description = "Damage updated",
+                    ActorUsername = username,
+                    CreatedAt = now,
+                    Metadata = JsonSerializer.Serialize(new
+                    {
+                        DamageId = damageId,
+                        OldFileName = oldFileName,
+                        NewFileName = newFileName
+                    })
+                });
+
+                await uow.SaveChangesAsync(ct);
+                await uow.CommitAsync(ct);
+            }
+            catch
+            {
+                await uow.RollbackAsync(CancellationToken.None);
+                throw;
+            }
         }
     }
 }

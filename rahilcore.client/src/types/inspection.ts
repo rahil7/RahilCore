@@ -237,11 +237,12 @@ export interface InspectionScoringDamage {
     formItemName: string | null;
     sourceType: string;
     damageAreaId: number | null;
-    damageAreaName: number | null;
+    damageAreaName: string | null;
     noteId: number;
     noteName: string | null;
     note: string | null;
     photos: FileAccess[] | null;
+    isActive: boolean;
 }
 
 export interface InspectionSubmitScoringRequest {
@@ -303,4 +304,32 @@ export interface InspectionTireItemRequest {
 export interface InspectionPhotoUpdateRequest {
     file: File;
     note: string;
+}
+
+export interface DamageOptions {
+    damageAreas: FilterOption[];
+    damageNotes: DamageNote[];
+}
+
+export interface DamageNote {
+    id: number;
+    name: string;
+    sizeCode: string;
+    description: string | null;
+}
+
+export interface DamageAddRequest {
+    damageAreaId: number;
+    formItemId: number;
+    damageNoteId: number;
+    note: string;
+    file: File;
+}
+
+export interface DamageUpdateRequest {
+    formItemId: number;
+    damageNoteId: number;
+    note: string;
+    file?: File;
+    isActive: boolean;
 }

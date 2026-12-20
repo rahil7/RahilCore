@@ -14,6 +14,11 @@ namespace RahilCore.Infrastructure.Persistence.Configurations.Inspections
             builder.ToTable("inspection_damage_results", "public");
 
             builder.Property(x => x.InspectionId).HasColumnName("inspection_id");
+            builder.HasOne(x => x.Inspection)
+                .WithMany()
+                .HasForeignKey(x => x.InspectionId)
+                .OnDelete(DeleteBehavior.Restrict);
+
             builder.Property(x => x.SourceType).HasColumnName("source_type");
 
             builder.Property(x => x.FormItemId).HasColumnName("form_item_id");

@@ -19,6 +19,8 @@
         public const long INSP_APPROVED_SCORING = 109;
         public const long INSP_REJECTED_SCORING = 110;
         public const long INSP_REVISION_SCORING = 111;
-        public const long INSP_ITEM_UPDATE = 112;
+        public const long INSP_ITEM_UPDATE = 113;
+        public const long INSP_DAMAGE_ADD = 114;
+        public const long INSP_DAMAGE_UPDATE = 115;
     }
 }

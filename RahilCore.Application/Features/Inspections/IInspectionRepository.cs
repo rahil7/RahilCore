@@ -2,6 +2,7 @@
 using RahilCore.Application.Features.Inspections.DTOs;
 using RahilCore.Application.Features.Inspections.Queries;
 using RahilCore.Application.Features.Inspections.Reports;
+using RahilCore.Application.Features.Mastrers;
 using RahilCore.Application.Features.Mobile.Inspections.DTOs;
 using RahilCore.Application.Features.Mobile.Masters.DTOs;
 using RahilCore.Domain.Entities.Inspections;
@@ -36,16 +37,16 @@ namespace RahilCore.Application.Features.Inspections
         void AddResultFileRange(IEnumerable<InspectionResultFileEn> resultFiles, CancellationToken ct = default);
         void AddDamageResultFileRange(IEnumerable<InspectionDamageResultFileEn> damageFiles, CancellationToken ct = default);
         void AddSubmissionFileRange(IEnumerable<InspectionSubmissionFileEn> submissionFiles, CancellationToken ct = default);
-        Task<List<InspectionSubmissionFileEn>> GetSubmissionFilesAsync(long id, List<long> serverFileIds, CancellationToken ct = default);
-        Task<List<InspectionResultFileEn>> GetResultFilesByLocalFileIdsAsync(List<Guid> localFileIds, CancellationToken ct);
+        Task<List<InspectionSubmissionFileEn>> GetSubmissionFiles(long id, List<long> serverFileIds, CancellationToken ct = default);
+        Task<List<InspectionResultFileEn>> GetResultFilesByLocalFileIds(List<Guid> localFileIds, CancellationToken ct);
         Task<List<InspectionDamageResultFileEn>> GetDamageResultFilesByLocalFileIdsAsync(List<Guid> localFileIds, CancellationToken ct);
-        Task<List<InspectionSubmissionFileEn>> GetSubmissionFilesByInspectionIdAsync(long inspectionId, CancellationToken ct = default);
+        Task<List<InspectionSubmissionFileEn>> GetSubmissionFilesByInspectionId(long inspectionId, CancellationToken ct = default);
         Task<IReadOnlyList<InspectionResultFileEn>> GetResultFiles(long id, long itemId, CancellationToken ct = default);
         Task<IReadOnlyList<InspectionDamageResultEn>> GetDamageResults(long id, CancellationToken ct = default);
-        Task<InspectionScoringEn> CreateScoringAsync(long inspectionId,string username,CancellationToken ct = default);
-        Task<InspectionScoringEn?> GetActiveScoringAsync(long inspectionId, CancellationToken ct = default);
-        Task<InspectionScoringEn?> GetPendingApprovalScoringAsync(long inspectionId, CancellationToken ct = default);
-        Task<InspectionEn?> GetInspForUpdateAsync(long id, CancellationToken ct = default);
+        Task<InspectionScoringEn> CreateScoring(long inspectionId,string username,CancellationToken ct = default);
+        Task<InspectionScoringEn?> GetActiveScoring(long inspectionId, CancellationToken ct = default);
+        Task<InspectionScoringEn?> GetPendingApprovalScoring(long inspectionId, CancellationToken ct = default);
+        Task<InspectionEn?> GetInspForUpdate(long id, CancellationToken ct = default);
         Task<IReadOnlyList<InspectionHistoryDto>> GetHistories(long inspectionId, CancellationToken ct=default);
         Task<InspectionEn?> GetInspectionReport(long inspectionId, CancellationToken ct = default);
         Task<InspectionReportDocument> GetReportDocuments(long inspectionId, long formId, CancellationToken ct = default);
@@ -53,9 +54,17 @@ namespace RahilCore.Application.Features.Inspections
         Task<InspectionReportPoints> GetReportPoints(long inspectionId, long formId, CancellationToken ct = default);
         Task<List<InspectionReportPhotoDto>> GetReportVehiclePhotos(long inspectionId, long formId, CancellationToken ct = default);
         Task<List<InspectionReportPhotoDto>> GetReportDamagePhotos(long inspectionId, long formId, CancellationToken ct = default);
-        Task<InspectionResultEn?> GetInspItemForUpdateAsync(long id, long itemId, CancellationToken ct = default);
-        Task<InspectionResultEn?> GetInspItemPhotoForUpdateAsync(long id, long itemId, CancellationToken ct = default);
+        Task<InspectionResultEn?> GetInspItemForUpdate(long id, long itemId, CancellationToken ct = default);
+        Task<InspectionResultEn?> GetInspItemPhotoForUpdate(long id, long itemId, CancellationToken ct = default);
         Task<InspectionSubmissionFileEn?> GetSubmissinFile(long inspectionId, string objectKey, CancellationToken ct = default);
         Task<InspectionResultFileEn?> GetInspItemPhoto(long itemId, CancellationToken ct = default);
+        Task<IReadOnlyList<DamageNoteDto>> GetDamageNotes(CancellationToken ct = default);
+        Task<IReadOnlyList<FilterOptionDto>> GetDamageAreaItems(long id, long areaId, CancellationToken ct = default);
+        Task<InspectionDamageResultEn?> GetDamageForUpdate(long id, long damageId, CancellationToken ct = default);
+        Task<bool> ExistsDamageItem(long id, long formId, long damageAreaId, long damageItemId, CancellationToken ct = default);
+        Task<bool> ExistsDamageNote(long damageNoteId, CancellationToken ct = default);
+        void AddDamageResult(InspectionDamageResultEn inspectionDamageResultEn);
+        void AddDamageFile(InspectionDamageResultFileEn inspectionDamageResultFileEn);
+        void AddSubmissionFile(InspectionSubmissionFileEn inspectionSubmissionFileEn);
     }
 }

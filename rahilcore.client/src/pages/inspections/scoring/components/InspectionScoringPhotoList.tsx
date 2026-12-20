@@ -12,7 +12,12 @@ interface InspectionScoringPhotoListProps {
     item: InspectionScoringItem;
     editRequested: boolean;
     onEditRequestHandled: () => void;
-    onEditPhoto: (photo: FileAccess, resultId: number, itemName: string) => void;
+    onEditPhoto: (
+        photo: FileAccess,
+        itemId: number,
+        resultId: number,
+        itemName: string
+    ) => void;
 }
 
 const MAX_VISIBLE_PHOTOS = 5;
@@ -120,7 +125,12 @@ export default function InspectionScoringPhotoList({
         const photo = photos[0];
 
         if (photo && resultId != null) {
-            onEditPhoto(photo, resultId, item.name);
+            onEditPhoto(
+                photo,
+                item.id,
+                resultId,
+                item.name
+            );
         }
 
         onEditRequestHandled();
@@ -129,6 +139,7 @@ export default function InspectionScoringPhotoList({
         loaded,
         photos,
         resultId,
+        item.id,
         item.name,
         onEditPhoto,
         onEditRequestHandled,

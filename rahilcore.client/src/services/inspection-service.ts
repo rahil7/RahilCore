@@ -1,6 +1,10 @@
 import { apiClient, type ApiResponse } from "../lib/api-client";
+import type { FilterOption } from "../types/common";
 import type { FileAccess } from "../types/file";
 import type {
+    DamageAddRequest,
+    DamageOptions,
+    DamageUpdateRequest,
     GetInspectionsParams,
     InspectionApprovalScoringRequest,
     InspectionDetailResponse,
@@ -78,6 +82,18 @@ export const inspectionService = {
     getTierOptions() {
         return apiClient.get<ApiResponse<InspectionTierOptions>>(
             "/api/inspections/tire-options",
+        );
+    },
+
+    getDamageOptions() {
+        return apiClient.get<ApiResponse<DamageOptions>>(
+            "/api/inspections/damage-options",
+        );
+    },
+
+    getDamageAreaItems(id:number, areaId: number) {
+        return apiClient.get<ApiResponse<FilterOption[]>>(
+            `/api/inspections/${id}/damage/area/${areaId}/items`,
         );
     },
 
@@ -210,6 +226,43 @@ export const inspectionService = {
     downloadItemPhoto(id: number, itemId: number) {
         return apiClient.getBlob(
             `/api/inspections/${id}/items/${itemId}/photo/download`
+        );
+    },
+
+    createDamage(id: number, data: DamageAddRequest) {
+        const formData = new FormData();
+
+        formData.append("damageAreaId", String(data.damageAreaId));
+        formData.append("formItemId", String(data.formItemId));
+        formData.append("damageNoteId", String(data.damageNoteId));
+        formData.append("note", data.note);
+        formData.append("file", data.file);
+
+        return apiClient.post<ApiResponse<void>>(
+            `/api/inspections/${id}/damages`,
+            formData
+        );
+    },
+
+    updateDamage(
+        id: number,
+        damageId: number,
+        data: DamageUpdateRequest
+    ) {
+        const formData = new FormData();
+
+        formData.append("formItemId", String(data.formItemId));
+        formData.append("damageNoteId", String(data.damageNoteId));
+        formData.append("note", data.note);
+        formData.append("isActive", String(data.isActive));
+
+        if (data.file) {
+            formData.append("file", data.file);
+        }
+
+        return apiClient.patch<ApiResponse<void>>(
+            `/api/inspections/${id}/damages/${damageId}`,
+            formData
         );
     },
 

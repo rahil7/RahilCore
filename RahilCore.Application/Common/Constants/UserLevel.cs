@@ -17,6 +17,8 @@
         public const long LEADER_INSPECTOR = 54;
         public const long KADIV_INSPECTOR = 102;
 
+        public const long KADIV_OPERATIONAL = 116;
+
         public static readonly long[] INSPECTOR_LEVEL =
         [
             INSPECTOR,

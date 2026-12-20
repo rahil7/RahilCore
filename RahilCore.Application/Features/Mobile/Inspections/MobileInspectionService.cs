@@ -106,7 +106,7 @@ namespace RahilCore.Application.Features.Mobile.Inspections
                 }
 
                 var existingFiles =
-                    await inspectionRepo.GetSubmissionFilesByInspectionIdAsync(
+                    await inspectionRepo.GetSubmissionFilesByInspectionId(
                         inspection.Id,
                         ct);
 
@@ -178,8 +178,8 @@ namespace RahilCore.Application.Features.Mobile.Inspections
                     throw new BusinessException(400, "Damage form item ID tidak valid.");
 
                 if (request.DamageItems.Any(x =>
-                    x.SourceType != "INSPECTION_ITEM" &&
-                    x.SourceType != "MANUAL"))
+                    x.SourceType != DamageSourceType.INSPECTION_ITEM &&
+                    x.SourceType != DamageSourceType.MANUAL))
                 {
                     throw new BusinessException(400, "Source type damage tidak valid.");
                 }
@@ -642,7 +642,7 @@ namespace RahilCore.Application.Features.Mobile.Inspections
             // 4. Get Submission File Metadata
             // =========================================================
 
-            var submissionFiles = await inspectionRepo.GetSubmissionFilesAsync(id, serverFileIds, ct);
+            var submissionFiles = await inspectionRepo.GetSubmissionFiles(id, serverFileIds, ct);
 
             if (submissionFiles.Count != serverFileIds.Count)
                 throw new BusinessException(400, "Terdapat file yang tidak ditemukan.");
@@ -670,7 +670,7 @@ namespace RahilCore.Application.Features.Mobile.Inspections
 
             var localFileIds = submissionFiles.Select(x => x.LocalFileId).ToList();
 
-            var resultFiles = await inspectionRepo.GetResultFilesByLocalFileIdsAsync(localFileIds, ct);
+            var resultFiles = await inspectionRepo.GetResultFilesByLocalFileIds(localFileIds, ct);
 
             var damageResultFiles = await inspectionRepo.GetDamageResultFilesByLocalFileIdsAsync(localFileIds, ct);
 
@@ -1031,9 +1031,7 @@ namespace RahilCore.Application.Features.Mobile.Inspections
                     {
                         try
                         {
-                            await objectStorageService.DeleteAsync(
-                                objectKey,
-                                CancellationToken.None);
+                            await objectStorageService.DeleteAsync(objectKey,CancellationToken.None);
 
                             logger.LogInformation(
                                 "[UPLOAD] Object Storage cleanup completed after cancellation. ObjectKey: {ObjectKey}",
@@ -1150,7 +1148,7 @@ namespace RahilCore.Application.Features.Mobile.Inspections
                 response.Files.Add(result);
             }
 
-            var allFiles = await inspectionRepo.GetSubmissionFilesByInspectionIdAsync(id, ct);
+            var allFiles = await inspectionRepo.GetSubmissionFilesByInspectionId(id, ct);
 
             var allUploaded = allFiles.Count > 0 && allFiles.All(x => x.UploadStatus == "UPLOADED");
 

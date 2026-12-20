@@ -41,7 +41,7 @@ namespace RahilCore.Server.Controllers
         [HttpGet("filter-options")]
         public async Task<ActionResult<ApiResponse<InspectionFilterOptions>>> GetFilterOptions(CancellationToken ct)
         {
-            var options = await inspectionService.GetFilterOptionsAsync(ct);
+            var options = await inspectionService.GetFilterOptions(ct);
 
             return Ok(
                 new ApiResponse<InspectionFilterOptions>(
@@ -53,7 +53,7 @@ namespace RahilCore.Server.Controllers
         [HttpGet("tire-options")]
         public async Task<ActionResult<ApiResponse<TireOptions>>> GetTireOptions(CancellationToken ct)
         {
-            var options = await inspectionService.GetTierOptionsAsync(ct);
+            var options = await inspectionService.GetTierOptions(ct);
 
             return Ok(
                 new ApiResponse<TireOptions>(
@@ -62,8 +62,32 @@ namespace RahilCore.Server.Controllers
                     Data: options));
         }
 
+        [HttpGet("damage-options")]
+        public async Task<ActionResult<ApiResponse<DamageOptions>>> GetDamageOptions(CancellationToken ct)
+        {
+            var options = await inspectionService.GetDamageOptions(ct);
+
+            return Ok(
+                new ApiResponse<DamageOptions>(
+                    Success: true,
+                    Message: "Damage options retrieved successfully.",
+                    Data: options));
+        }
+
+        [HttpGet("{id:long}/damage/area/{areaId:long}/items")]
+        public async Task<ActionResult<ApiResponse<IReadOnlyList<FilterOptionDto>>>> GetDamageAreaItems([FromRoute] long id, [FromRoute] long areaId, CancellationToken ct)
+        {
+            var options = await inspectionService.GetDamageAreaItems(id,areaId,ct);
+
+            return Ok(
+                new ApiResponse<IReadOnlyList<FilterOptionDto>>(
+                    Success: true,
+                    Message: "Damage items retrieved successfully.",
+                    Data: options));
+        }
+
         [HttpGet("{id:long}")]
-        public async Task<ActionResult<ApiResponse<InspectionDetailDto>>> GetById(long id, CancellationToken ct)
+        public async Task<ActionResult<ApiResponse<InspectionDetailDto>>> GetById([FromRoute] long id, CancellationToken ct)
         {
             var data = await inspectionService.GetDetail(id, ct);
 
@@ -105,7 +129,7 @@ namespace RahilCore.Server.Controllers
         }
 
         [HttpGet("{id:long}/scoring")]
-        public async Task<ActionResult<ApiResponse<InspectionScroingDetailDto>>> GetScoringById(long id, CancellationToken ct)
+        public async Task<ActionResult<ApiResponse<InspectionScroingDetailDto>>> GetScoringById([FromRoute] long id, CancellationToken ct)
         {
             var data = await inspectionService.GetScoring(id, ct);
 
@@ -126,7 +150,7 @@ namespace RahilCore.Server.Controllers
         }
 
         [HttpGet("{id:long}/scoring/results")]
-        public async Task<ActionResult<ApiResponse<InspectionScoringResultDto>>> GetScoringResults(long id, CancellationToken ct)
+        public async Task<ActionResult<ApiResponse<InspectionScoringResultDto>>> GetScoringResults([FromRoute] long id, CancellationToken ct)
         {
             var data = await inspectionService.GetScoringResults(id, ct);
 
@@ -379,7 +403,7 @@ namespace RahilCore.Server.Controllers
         }
 
         [HttpGet("{id:long}/items/{itemId:long}/photo/download")]
-        public async Task<IActionResult> DownloadScoringPhoto(long id, long itemId, CancellationToken ct)
+        public async Task<IActionResult> DownloadScoringPhoto([FromRoute] long id, long itemId, CancellationToken ct)
         {
             var file = await inspectionService.GetItemPhoto(id,itemId,ct);
 
@@ -418,6 +442,59 @@ namespace RahilCore.Server.Controllers
             return Ok(
                 ApiResponse.SuccessResponse(
                     "Tire inspection items updated successfully."));
+        }
+
+        [HttpPost("{id:long}/damages")]
+        [Consumes("multipart/form-data")]
+        public async Task<ActionResult<ApiResponse>> DamageAdd([FromRoute] long id, [FromForm] DamageAddRequest request, CancellationToken ct)
+        {
+            var username = User.FindFirstValue("username");
+
+            if (string.IsNullOrWhiteSpace(username))
+            {
+                return Unauthorized(
+                    new ApiResponse(
+                        Success: false,
+                        Message: "User identity not found."));
+            }
+
+            var userLevel = User.FindFirstValue("userlevel");
+
+            if (!UserLevelCode.ALLOWED_SCORING.Contains(userLevel))
+            {
+                return Forbid();
+            }
+
+            await inspectionService.DamageAdd(id, username, request, ct);
+
+            return Ok(ApiResponse.SuccessResponse("Damage added successfully."));
+        }
+
+
+        [HttpPatch("{id:long}/damages/{damageId:long}")]
+        [Consumes("multipart/form-data")]
+        public async Task<ActionResult<ApiResponse>> DamageUpdate([FromRoute] long id, [FromRoute] long damageId, [FromForm] DamageUpdateRequest request, CancellationToken ct)
+        {
+            var username = User.FindFirstValue("username");
+
+            if (string.IsNullOrWhiteSpace(username))
+            {
+                return Unauthorized(
+                    new ApiResponse(
+                        Success: false,
+                        Message: "User identity not found."));
+            }
+
+            var userLevel = User.FindFirstValue("userlevel");
+
+            if (!UserLevelCode.ALLOWED_SCORING.Contains(userLevel))
+            {
+                return Forbid();
+            }
+
+            await inspectionService.DamageUpdate(id, damageId, username, request, ct);
+
+            return Ok(ApiResponse.SuccessResponse("Damage updated successfully."));
         }
     }
 }

@@ -17,5 +17,6 @@ namespace RahilCore.Application.Features.Inspections.DTOs
         public string? NoteName { get; set; }
         public string? Note { get; set; }
         public List<FileAccessDto>? Photos { get; set; }
+        public bool IsActive { get; set; }
     }
 }

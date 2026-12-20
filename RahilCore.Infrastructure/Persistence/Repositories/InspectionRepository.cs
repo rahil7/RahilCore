@@ -7,6 +7,7 @@ using RahilCore.Application.Features.Inspections;
 using RahilCore.Application.Features.Inspections.DTOs;
 using RahilCore.Application.Features.Inspections.Queries;
 using RahilCore.Application.Features.Inspections.Reports;
+using RahilCore.Application.Features.Mastrers;
 using RahilCore.Application.Features.Mobile.Inspections.DTOs;
 using RahilCore.Application.Features.Mobile.Masters.DTOs;
 using RahilCore.Domain.Entities.Inspections;
@@ -508,7 +509,7 @@ namespace RahilCore.Infrastructure.Persistence.Repositories
             context.inspectionSubmissionFiles.AddRange(submissionFiles);
         }
 
-        public async Task<List<InspectionSubmissionFileEn>> GetSubmissionFilesAsync(long id, List<long> serverFileIds, CancellationToken ct)
+        public async Task<List<InspectionSubmissionFileEn>> GetSubmissionFiles(long id, List<long> serverFileIds, CancellationToken ct)
         {
             return await context.inspectionSubmissionFiles
                 .Where(x =>
@@ -517,7 +518,7 @@ namespace RahilCore.Infrastructure.Persistence.Repositories
                 .ToListAsync(ct);
         }
 
-        public async Task<List<InspectionResultFileEn>> GetResultFilesByLocalFileIdsAsync(List<Guid> localFileIds, CancellationToken ct)
+        public async Task<List<InspectionResultFileEn>> GetResultFilesByLocalFileIds(List<Guid> localFileIds, CancellationToken ct)
         {
             return await context.InspectionResultFiles
                 .Where(x => x.LocalFileId.HasValue && localFileIds.Contains(x.LocalFileId.Value))
@@ -531,7 +532,7 @@ namespace RahilCore.Infrastructure.Persistence.Repositories
                 .ToListAsync(ct);
         }
 
-        public async Task<List<InspectionSubmissionFileEn>> GetSubmissionFilesByInspectionIdAsync(long inspectionId, CancellationToken ct = default)
+        public async Task<List<InspectionSubmissionFileEn>> GetSubmissionFilesByInspectionId(long inspectionId, CancellationToken ct = default)
         {
             return await context.inspectionSubmissionFiles
                 .AsNoTracking()
@@ -570,7 +571,7 @@ namespace RahilCore.Infrastructure.Persistence.Repositories
             return await context.Inspections.FirstOrDefaultAsync(x => x.Id == id, ct);
         }
 
-        public async Task<InspectionScoringEn> CreateScoringAsync(long inspectionId, string username, CancellationToken ct = default)
+        public async Task<InspectionScoringEn> CreateScoring(long inspectionId, string username, CancellationToken ct = default)
         {
             var now = DateTime.UtcNow;
 
@@ -634,7 +635,7 @@ namespace RahilCore.Infrastructure.Persistence.Repositories
             };
         }
 
-        public async Task<InspectionScoringEn?> GetActiveScoringAsync(long inspectionId, CancellationToken ct = default)
+        public async Task<InspectionScoringEn?> GetActiveScoring(long inspectionId, CancellationToken ct = default)
         {
             return await context.InspectionScorings
                 .Where(x =>
@@ -643,7 +644,7 @@ namespace RahilCore.Infrastructure.Persistence.Repositories
                 .FirstOrDefaultAsync(ct);
         }
 
-        public async Task<InspectionScoringEn?> GetPendingApprovalScoringAsync(long inspectionId, CancellationToken ct = default)
+        public async Task<InspectionScoringEn?> GetPendingApprovalScoring(long inspectionId, CancellationToken ct = default)
         {
             return await context.InspectionScorings
                 .Where(x =>
@@ -652,7 +653,7 @@ namespace RahilCore.Infrastructure.Persistence.Repositories
                 .FirstOrDefaultAsync(ct);
         }
 
-        public async Task<InspectionEn?> GetInspForUpdateAsync(long id, CancellationToken ct = default)
+        public async Task<InspectionEn?> GetInspForUpdate(long id, CancellationToken ct = default)
         {
             var connection = context.Database.GetDbConnection();
 
@@ -912,7 +913,7 @@ namespace RahilCore.Infrastructure.Persistence.Repositories
                 .ToListAsync(ct);
         }
 
-        public async Task<InspectionResultEn?> GetInspItemForUpdateAsync(long id, long itemId, CancellationToken ct)
+        public async Task<InspectionResultEn?> GetInspItemForUpdate(long id, long itemId, CancellationToken ct)
         {
             var connection = context.Database.GetDbConnection();
 
@@ -950,7 +951,7 @@ namespace RahilCore.Infrastructure.Persistence.Repositories
                 .FirstOrDefaultAsync(x => x.Id == itemId && x.InspectionId == id,ct);
         }
 
-        public async Task<InspectionResultEn?> GetInspItemPhotoForUpdateAsync(long id, long itemId, CancellationToken ct = default)
+        public async Task<InspectionResultEn?> GetInspItemPhotoForUpdate(long id, long itemId, CancellationToken ct = default)
         {
             var connection = context.Database.GetDbConnection();
 
@@ -1007,6 +1008,122 @@ namespace RahilCore.Infrastructure.Persistence.Repositories
             return await context.InspectionResultFiles
                 .AsNoTracking()
                 .FirstOrDefaultAsync(x => x.ResultId == itemId, ct);
+        }
+
+        public async Task<IReadOnlyList<DamageNoteDto>> GetDamageNotes(CancellationToken ct = default)
+        {
+            return await context.MasterInspectionDamageNotes
+                .AsNoTracking()
+                .Select(x => new DamageNoteDto
+                {
+                    Id = x.Id,
+                    Name = x.Name,
+                    SizeCode = x.SizeCode,
+                    Description = x.Description
+                })
+                .ToListAsync(ct);
+        }
+
+        public async Task<IReadOnlyList<FilterOptionDto>> GetDamageAreaItems(long id, long areaId, CancellationToken ct = default)
+        {
+            var formId = await context.Inspections
+                .AsNoTracking()
+                .Where(x => x.Id == id)
+                .Select(x => x.OrderItem!.InspectionFormId)
+                .FirstOrDefaultAsync(ct);
+
+            return await context.MasterInspectionFormItems
+                .AsNoTracking()
+                .Where(x =>
+                    x.FormId == formId &&
+                    x.IsActive &&
+                    x.Item!.DamageAreaId == areaId)
+                .OrderBy(x => x.GroupSortNo)
+                    .ThenBy(x => x.SectionSortNo)
+                    .ThenBy(x => x.SubsectionSortNo)
+                    .ThenBy(x => x.ItemSortNo)
+                .Select(x => new FilterOptionDto
+                {
+                    Id = x.Id,
+                    Name = x.Item!.Name
+                })
+                .ToListAsync(ct);
+        }
+
+        public async Task<bool> ExistsDamageItem(long id, long formId, long damageAreaId, long damageItemId, CancellationToken ct = default)
+        {
+            return await context.MasterInspectionFormItems
+                .AsNoTracking()
+                .AnyAsync(x =>
+                    x.FormId == formId &&
+                    x.IsActive &&
+                    x.ItemId == damageItemId &&
+                    x.Item!.DamageAreaId == damageAreaId,
+                    ct);
+        }
+
+        public async Task<bool> ExistsDamageNote(long damageNoteId, CancellationToken ct = default)
+        {
+            return await context.MasterInspectionDamageNotes
+                .Where(x => x.Id == damageNoteId)
+                .AnyAsync(ct);
+        }
+
+        public void AddDamageResult(InspectionDamageResultEn inspectionDamageResultEn)
+        {
+            context.InspectionDamageResults.Add(inspectionDamageResultEn);
+        }
+
+        public void AddDamageFile(InspectionDamageResultFileEn inspectionDamageResultFileEn)
+        {
+            context.InspectionDamageResultFiles.Add(inspectionDamageResultFileEn);
+        }
+
+        public void AddSubmissionFile(InspectionSubmissionFileEn inspectionSubmissionFileEn)
+        {
+            context.inspectionSubmissionFiles.Add(inspectionSubmissionFileEn);
+        }
+
+        public async Task<InspectionDamageResultEn?> GetDamageForUpdate(
+            long id,
+            long damageId,
+            CancellationToken ct = default)
+        {
+            var connection = context.Database.GetDbConnection();
+
+            await using var command = connection.CreateCommand();
+
+            command.Transaction = context.Database.CurrentTransaction!.GetDbTransaction();
+
+            command.CommandText = """
+                SELECT id
+                FROM inspection_damage_results
+                WHERE inspection_id = @id
+                  AND id = @damageId
+                FOR UPDATE
+                """;
+
+            var idParam = command.CreateParameter();
+            idParam.ParameterName = "id";
+            idParam.Value = id;
+            command.Parameters.Add(idParam);
+
+            var damageIdParam = command.CreateParameter();
+            damageIdParam.ParameterName = "damageId";
+            damageIdParam.Value = damageId;
+            command.Parameters.Add(damageIdParam);
+
+            var result = await command.ExecuteScalarAsync(ct);
+
+            if (result is null)
+                return null;
+
+            return await context.InspectionDamageResults
+                .Include(x => x.Inspection)
+                .Include(x => x.Files)
+                .FirstOrDefaultAsync(
+                    x => x.Id == damageId && x.InspectionId == id,
+                    ct);
         }
     }
 }

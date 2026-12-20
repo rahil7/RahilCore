@@ -66,6 +66,7 @@ export default function InspectionPointsTab({
 
     const [editingPhoto, setEditingPhoto] = useState<{
         photo: FileAccess;
+        itemId: number;
         resultId: number;
         itemName: string;
     } | null>(null);
@@ -143,13 +144,22 @@ export default function InspectionPointsTab({
     };
 
     const getItemNote = (item: InspectionScoringItem) => {
+        if (item.inputType === "PHOTO") {
+            return editedPhotoNotes[item.id] ?? item.note ?? "";
+        }
+
         if (item.resultId === null) return item.note ?? "";
 
         return editedItems[item.resultId]?.note ?? item.note ?? "";
     };
 
     const handleEditPhoto = useCallback(
-        async (photo: FileAccess, resultId: number, itemName: string) => {
+        async (
+            photo: FileAccess,
+            itemId: number,
+            resultId: number,
+            itemName: string
+        ) => {
             const blob = await inspectionService.downloadItemPhoto(
                 inspectionId,
                 resultId
@@ -158,10 +168,8 @@ export default function InspectionPointsTab({
             const url = URL.createObjectURL(blob);
 
             setEditingPhoto({
-                photo: {
-                    ...photo,
-                    url,
-                },
+                photo: { ...photo, url },
+                itemId,
                 resultId,
                 itemName,
             });
@@ -176,6 +184,9 @@ export default function InspectionPointsTab({
             }
         };
     }, [editingPhoto]);
+
+    const [photoRefreshKeys, setPhotoRefreshKeys] = useState<Record<number, number>>({});
+    const [editedPhotoNotes, setEditedPhotoNotes] = useState<Record<number, string>>({});
 
     return (
         <div className="space-y-4">
@@ -333,6 +344,7 @@ export default function InspectionPointsTab({
 
                                                                         {isPhotoItem && (
                                                                             <InspectionScoringPhotoList
+                                                                                key={`${item.id}-${photoRefreshKeys[item.id] ?? 0}`}
                                                                                 inspectionId={inspectionId}
                                                                                 item={item}
                                                                                 editRequested={editPhotoRequestId === item.id}
@@ -455,6 +467,16 @@ export default function InspectionPointsTab({
                             note,
                         }
                     );
+
+                    setEditedPhotoNotes((prev) => ({
+                        ...prev,
+                        [editingPhoto.itemId]: note,
+                    }));
+
+                    setPhotoRefreshKeys((prev) => ({
+                        ...prev,
+                        [editingPhoto.itemId]: (prev[editingPhoto.itemId] ?? 0) + 1,
+                    }));
 
                     setEditingPhoto(null);
                 }}

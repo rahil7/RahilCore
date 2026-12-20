@@ -1,8 +1,10 @@
 
 import { useState } from "react";
-import { RefreshCw } from "lucide-react";
+import { Plus, RefreshCw } from "lucide-react";
 
 import type {
+    DamageAddRequest,
+    DamageUpdateRequest,
     InspectionScoringDamage,
     InspectionScoringResult,
 } from "../../../../types/inspection";
@@ -12,6 +14,8 @@ import { Button } from "../../../../components/ui/button";
 import { inspectionService } from "../../../../services/inspection-service";
 import InspectionPointsTab from "./InspectionPointsTab";
 import InspectionScoringDamageList from "./InspectionScoringDamageList";
+import type { DamageFormData } from "../dialogs/InspectionScoringDamageDialog";
+import InspectionScoringDamageDialog from "../dialogs/InspectionScoringDamageDialog";
 
 interface InspectionScoringWorkspaceProps {
     inspectionId: number;
@@ -119,6 +123,68 @@ export default function InspectionScoringWorkspace({
         }
     };
 
+    const [damageDialogOpen, setDamageDialogOpen] = useState(false);
+    const [editingDamage, setEditingDamage] = useState<InspectionScoringDamage | null>(null);
+
+    const handleAddDamage = () => {
+        setEditingDamage(null);
+        setDamageDialogOpen(true);
+    };
+
+    const handleEditDamage = (damage: InspectionScoringDamage) => {
+        setEditingDamage(damage);
+        setDamageDialogOpen(true);
+    };
+
+    const handleDamageSubmit = async (data: DamageFormData) => {
+        if (editingDamage) {
+            const request: DamageUpdateRequest = {
+                formItemId: data.formItemId,
+                damageNoteId: data.damageNoteId,
+                note: data.note,
+                isActive: data.isActive,
+                ...(data.file ? { file: data.file } : {}),
+            };
+
+            const response = await inspectionService.updateDamage(
+                inspectionId,
+                editingDamage.id,
+                request
+            );
+
+            if (!response.success) {
+                throw new Error(
+                    response.message || "Failed to update damage."
+                );
+            }
+        } else {
+            if (!data.file) {
+                throw new Error("Damage photo is required.");
+            }
+
+            const request: DamageAddRequest = {
+                damageAreaId: data.damageAreaId,
+                formItemId: data.formItemId,
+                damageNoteId: data.damageNoteId,
+                note: data.note,
+                file: data.file,
+            };
+
+            const response = await inspectionService.createDamage(
+                inspectionId,
+                request
+            );
+
+            if (!response.success) {
+                throw new Error(
+                    response.message || "Failed to add damage."
+                );
+            }
+        }
+
+        await fetchScoringDamages();
+    };
+
     return (
         <div className="mt-4 space-y-5 rounded-xl border bg-card p-5">
             {/* Header / Tabs */}
@@ -211,23 +277,32 @@ export default function InspectionScoringWorkspace({
                                     </p>
                                 </div>
 
-                                <Button
-                                    type="button"
-                                    variant="outline"
-                                    size="sm"
-                                    onClick={() =>
-                                        void fetchScoringDamages()
-                                    }
-                                    disabled={damageLoading}
-                                >
-                                    <RefreshCw
-                                        className={`mr-2 h-3.5 w-3.5 ${damageLoading
-                                            ? "animate-spin"
-                                            : ""
-                                            }`}
-                                    />
-                                    Refresh Damages
-                                </Button>
+                                <div className="flex items-center gap-2">
+                                    {!readOnly && (
+                                        <Button
+                                            type="button"
+                                            size="sm"
+                                            onClick={handleAddDamage}
+                                        >
+                                            <Plus className="mr-2 h-3.5 w-3.5" />
+                                            Add Damage
+                                        </Button>
+                                    )}
+
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        size="sm"
+                                        onClick={() => void fetchScoringDamages()}
+                                        disabled={damageLoading}
+                                    >
+                                        <RefreshCw
+                                            className={`mr-2 h-3.5 w-3.5 ${damageLoading ? "animate-spin" : ""
+                                                }`}
+                                        />
+                                        Refresh
+                                    </Button>
+                                </div>
                             </div>
 
                             {/* Loading */}
@@ -266,9 +341,7 @@ export default function InspectionScoringWorkspace({
                                     <InspectionScoringDamageList
                                         damages={damages}
                                         readOnly={readOnly}
-                                        onEdit={(damage) => {
-                                            console.log("Edit damage:", damage);
-                                        }}
+                                        onEdit={handleEditDamage}
                                     />
                                 )}
 
@@ -291,6 +364,14 @@ export default function InspectionScoringWorkspace({
                     No scoring results available.
                 </div>
             )}
+
+            <InspectionScoringDamageDialog
+                open={damageDialogOpen}
+                onOpenChange={setDamageDialogOpen}
+                inspectionId={inspectionId}
+                damage={editingDamage}
+                onSubmit={handleDamageSubmit}
+            />
         </div>
     );
 }
