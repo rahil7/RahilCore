@@ -79,5 +79,51 @@ namespace RahilCore.Application.Common.Helpers
 
             return encoded.ToArray();
         }
+
+        public static Task<MemoryStream> ConvertForStorageAsync(Stream source, int maxDimension = 1200, int quality = 75, CancellationToken ct = default)
+        {
+            ArgumentNullException.ThrowIfNull(source);
+
+            if (!source.CanRead)
+                throw new ArgumentException(
+                    "Source stream must be readable.",
+                    nameof(source));
+
+            ct.ThrowIfCancellationRequested();
+
+            using var bitmap = SKBitmap.Decode(source)
+                ?? throw new InvalidDataException("File gambar tidak dapat dibaca.");
+
+            var scale = Math.Min(
+                1.0,
+                (double)maxDimension / Math.Max(bitmap.Width, bitmap.Height));
+
+            var width = Math.Max(1, (int)Math.Round(bitmap.Width * scale));
+            var height = Math.Max(1, (int)Math.Round(bitmap.Height * scale));
+
+            using var resized = bitmap.Resize(
+                new SKImageInfo(
+                    width,
+                    height,
+                    SKColorType.Rgb888x,
+                    SKAlphaType.Opaque),
+                new SKSamplingOptions(
+                    SKFilterMode.Linear,
+                    SKMipmapMode.None))
+                ?? throw new InvalidOperationException("Image resize failed.");
+
+            using var image = SKImage.FromBitmap(resized);
+
+            using var encoded = image.Encode(
+                SKEncodedImageFormat.Webp,
+                quality)
+                ?? throw new InvalidOperationException("Image encoding failed.");
+
+            var output = new MemoryStream();
+            encoded.SaveTo(output);
+            output.Position = 0;
+
+            return Task.FromResult(output);
+        }
     }
 }

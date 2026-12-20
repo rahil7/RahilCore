@@ -1,4 +1,4 @@
-
+import { toast } from "sonner";
 import { useState } from "react";
 import type { InspectionScoringItem } from "../../../../types/inspection";
 
@@ -90,6 +90,8 @@ function ChoiceItemDialogForm({
                 value,
                 note: item.haveNote ? note.trim() || null : null,
             });
+
+            toast.success(`${item.name} berhasil diupdate.`);
 
             onOpenChange(false);
         } catch (err) {

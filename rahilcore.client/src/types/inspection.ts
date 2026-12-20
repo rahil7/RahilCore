@@ -285,3 +285,22 @@ export interface InspectionItemUpdateRequest {
     value: string,
     note: string | null;
 }
+
+export interface InspectionTierOptions {
+    velgTypes: FilterOption[];
+    tierBrands: FilterOption[];
+}
+
+export interface InspectionTireRequest {
+    items: InspectionTireItemRequest[];
+}
+
+export interface InspectionTireItemRequest {
+    resultId: number;
+    request: InspectionItemUpdateRequest;
+}
+
+export interface InspectionPhotoUpdateRequest {
+    file: File;
+    note: string;
+}

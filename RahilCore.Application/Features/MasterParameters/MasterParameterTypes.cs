@@ -11,5 +11,6 @@
         public const string USER_LEVEL = "USER_LEVEL";
         public const string INSPECTION_DISCLAIMER = "INSPECTION_DISCLAIMER";
         public const string INSPECTION_INFO_SCORE = "INSPECTION_INFO_SCORE";
+        public const string VELG_TYPE = "VELG_TYPE";
     }
 }

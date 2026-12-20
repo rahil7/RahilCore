@@ -722,13 +722,13 @@ namespace RahilCore.Application.Features.Orders
                         await objectStorageService.UploadAsync(
                             webpStream,
                             uploadedObjectKey,
-                            "image/webp",
+                            FileContentTypes.Webp,
                             ct);
 
                         payment.StorageKey = uploadedObjectKey;
                         payment.FileName = $"{Path.GetFileNameWithoutExtension(file.FileName)}.webp";
                         payment.FileSize = webpStream.Length;
-                        payment.FileType = "image/webp";
+                        payment.FileType = FileContentTypes.Webp;
                     }
                     else
                     {
@@ -940,12 +940,12 @@ namespace RahilCore.Application.Features.Orders
                         await objectStorageService.UploadAsync(
                             webpStream,
                             uploadedObjectKey,
-                            "image/webp",
+                            FileContentTypes.Webp,
                             ct);
 
                         payment.FileName = $"{Path.GetFileNameWithoutExtension(file.FileName)}.webp";
                         payment.FileSize = webpStream.Length;
-                        payment.FileType = "image/webp";
+                        payment.FileType = FileContentTypes.Webp;
                     }
                     else
                     {

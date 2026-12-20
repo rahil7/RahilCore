@@ -10,6 +10,7 @@ namespace RahilCore.Application.Features.MasterParameters
         Task<bool> ExistsAsync(long id, string paramType, CancellationToken ct = default);
         Task<MasterParameterEn?> GetByIdAsync(long id,string paramType,CancellationToken ct = default);
         Task<IReadOnlyList<FilterOptionDto>> GetFilterOptionsAsync(string paramType,CancellationToken ct = default);
+        Task<IReadOnlyList<FilterOptionDto>> GetFilterTireBrands(CancellationToken ct = default);
         Task<IReadOnlyList<MobileMasterParamDto>> GetMobileMasterParams(CancellationToken ct = default);
         Task<IReadOnlyList<MobileMasterTireDto>> GetMobileMasterTires(CancellationToken  ct = default);
     }

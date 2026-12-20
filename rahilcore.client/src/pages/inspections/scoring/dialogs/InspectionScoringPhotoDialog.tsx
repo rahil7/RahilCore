@@ -6,7 +6,7 @@ import {
     ZoomOut,
     RotateCcw,
     RotateCw,
-    X,
+    X
 } from "lucide-react";
 
 import {
@@ -21,6 +21,7 @@ import type { FileAccess } from "../../../../types/file";
 interface InspectionScoringPhotoDialogProps {
     open: boolean;
     photo: FileAccess | null;
+    itemName: string;
     onOpenChange: (open: boolean) => void;
 }
 
@@ -37,7 +38,8 @@ function formatFileSize(size: number) {
 export default function InspectionScoringPhotoDialog({
     open,
     photo,
-    onOpenChange,
+    itemName,
+    onOpenChange
 }: InspectionScoringPhotoDialogProps) {
     const [zoom, setZoom] = useState(1);
     const [rotation, setRotation] = useState(0);
@@ -98,11 +100,11 @@ export default function InspectionScoringPhotoDialog({
                         <div className="flex shrink-0 items-start justify-between gap-4">
                             <div className="min-w-0 flex-1">
                                 <DialogTitle className="truncate text-sm font-medium">
-                                    {photo.fileName}
+                                    {itemName}
                                 </DialogTitle>
 
-                                <p className="text-xs text-muted-foreground">
-                                    {formatFileSize(photo.fileSize)}
+                                <p className="truncate text-xs text-muted-foreground">
+                                    {photo.fileName} · {formatFileSize(photo.fileSize)}
                                 </p>
                             </div>
 

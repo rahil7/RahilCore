@@ -10,6 +10,9 @@ import InspectionScoringPhotoDialog from "../dialogs/InspectionScoringPhotoDialo
 interface InspectionScoringPhotoListProps {
     inspectionId: number;
     item: InspectionScoringItem;
+    editRequested: boolean;
+    onEditRequestHandled: () => void;
+    onEditPhoto: (photo: FileAccess, resultId: number, itemName: string) => void;
 }
 
 const MAX_VISIBLE_PHOTOS = 5;
@@ -17,6 +20,9 @@ const MAX_VISIBLE_PHOTOS = 5;
 export default function InspectionScoringPhotoList({
     inspectionId,
     item,
+    editRequested,
+    onEditRequestHandled,
+    onEditPhoto,
 }: InspectionScoringPhotoListProps) {
     const containerRef = useRef<HTMLDivElement>(null);
 
@@ -26,10 +32,9 @@ export default function InspectionScoringPhotoList({
     const [loaded, setLoaded] = useState(false);
     const [retryKey, setRetryKey] = useState(0);
 
-    const [selectedPhoto, setSelectedPhoto] =
-        useState<FileAccess | null>(null);
-
     const resultId = item.resultId;
+
+    const [selectedPhoto, setSelectedPhoto] = useState<FileAccess | null>(null);
 
     // Lazy load photos when the item approaches the viewport.
     useEffect(() => {
@@ -107,6 +112,26 @@ export default function InspectionScoringPhotoList({
         item.inputType,
         loaded,
         retryKey,
+    ]);
+
+    useEffect(() => {
+        if (!editRequested || !loaded) return;
+
+        const photo = photos[0];
+
+        if (photo && resultId != null) {
+            onEditPhoto(photo, resultId, item.name);
+        }
+
+        onEditRequestHandled();
+    }, [
+        editRequested,
+        loaded,
+        photos,
+        resultId,
+        item.name,
+        onEditPhoto,
+        onEditRequestHandled,
     ]);
 
     const handleRetry = () => {
@@ -224,6 +249,7 @@ export default function InspectionScoringPhotoList({
                 key={selectedPhoto?.url ?? "closed"}
                 open={!!selectedPhoto}
                 photo={selectedPhoto}
+                itemName={item.name}
                 onOpenChange={(open) => {
                     if (!open) {
                         setSelectedPhoto(null);

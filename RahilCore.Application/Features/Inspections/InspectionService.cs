@@ -3,6 +3,7 @@ using RahilCore.Application.Abstractions.Storage;
 using RahilCore.Application.Common.Constants;
 using RahilCore.Application.Common.DTOs;
 using RahilCore.Application.Common.Exceptions;
+using RahilCore.Application.Common.Helpers;
 using RahilCore.Application.Features.Customers;
 using RahilCore.Application.Features.Inspections.DTOs;
 using RahilCore.Application.Features.Inspections.Queries;
@@ -23,7 +24,7 @@ namespace RahilCore.Application.Features.Inspections
             IInspectionRepository inspectionRepo,
             IOrderRepository orderRepo,
             IUserRepository userRepo,
-            IMasterParameterRepository masterParameterRepo,
+            IMasterParameterRepository masterParamRepo,
             IVehicleRepository vehicleRepo,
             IObjectStorageService objectStorageService,
             IUnitOfWork uow,
@@ -33,10 +34,10 @@ namespace RahilCore.Application.Features.Inspections
         // options
         public async Task<InspectionFilterOptions?> GetFilterOptionsAsync(CancellationToken ct = default)
         {
-            var customerTypes = await masterParameterRepo
+            var customerTypes = await masterParamRepo
                 .GetFilterOptionsAsync(MasterParameterTypes.CUST_TYPE, ct);
 
-            var inspectionStatus = await masterParameterRepo
+            var inspectionStatus = await masterParamRepo
                 .GetFilterOptionsAsync(MasterParameterTypes.INSPECTION_STATUS, ct);
 
             var inspectorLookup = await userRepo.GetInspectorLookup(ct);
@@ -237,13 +238,13 @@ namespace RahilCore.Application.Features.Inspections
                 Vehicle = inspectionVehicle,
                 Score = new InspectionScoreDto
                 {
-                     CurrentGrade = inspection.CurrentGrade,
-                     ScoredAt = inspection.ScoredAt,
-                     ScoredBy = inspection.ScoredBy,
-                     ScoredNote = inspection.ScoredNote,
-                     ApprovedBy = inspection.ApprovedBy,
-                     ApprovedAt = inspection.ApprovedAt,
-                     ApprovalNote = inspection.ApprovalNote
+                    CurrentGrade = inspection.CurrentGrade,
+                    ScoredAt = inspection.ScoredAt,
+                    ScoredBy = inspection.ScoredBy,
+                    ScoredNote = inspection.ScoredNote,
+                    ApprovedBy = inspection.ApprovedBy,
+                    ApprovedAt = inspection.ApprovedAt,
+                    ApprovalNote = inspection.ApprovalNote
                 }
             };
         }
@@ -451,7 +452,7 @@ namespace RahilCore.Application.Features.Inspections
                 photos.Add(new FileAccessDto(
                     Url: url,
                     FileName: file.FileName,
-                    FileType: file.ContentType ?? "image/webp",
+                    FileType: file.ContentType ?? FileContentTypes.Webp,
                     FileSize: file.FileSize
                 ));
             }
@@ -479,7 +480,7 @@ namespace RahilCore.Application.Features.Inspections
                     photos.Add(new FileAccessDto(
                         Url: url,
                         FileName: file.FileName,
-                        FileType: file.ContentType ?? "image/webp",
+                        FileType: file.ContentType ?? FileContentTypes.Webp,
                         FileSize: file.FileSize
                     ));
                 }
@@ -681,7 +682,7 @@ namespace RahilCore.Application.Features.Inspections
             }
         }
 
-        public async Task ApprovalScoring(long id,InspectionApprovalScoringRequest request,string username,CancellationToken ct = default)
+        public async Task ApprovalScoring(long id, InspectionApprovalScoringRequest request, string username, CancellationToken ct = default)
         {
             ArgumentNullException.ThrowIfNull(request);
 
@@ -720,18 +721,18 @@ namespace RahilCore.Application.Features.Inspections
                 var note = request.Note.Trim();
 
                 // 1. Copy Inspection Report: internal -> publish
-                var reportPublishKey = insp.RptStorageKeyInt.Replace("/internal/","/publish/",StringComparison.Ordinal);
+                var reportPublishKey = insp.RptStorageKeyInt.Replace("/internal/", "/publish/", StringComparison.Ordinal);
 
-                await objectStorageService.CopyAsync(insp.RptStorageKeyInt,reportPublishKey,ct);
+                await objectStorageService.CopyAsync(insp.RptStorageKeyInt, reportPublishKey, ct);
 
                 publishedKeys.Add(reportPublishKey);
 
                 // 2. Copy Certificate if available
                 if (!string.IsNullOrWhiteSpace(insp.CrtStorageKeyInt))
                 {
-                    var certificatePublishKey = insp.CrtStorageKeyInt.Replace("/internal/","/publish/",StringComparison.Ordinal);
+                    var certificatePublishKey = insp.CrtStorageKeyInt.Replace("/internal/", "/publish/", StringComparison.Ordinal);
 
-                    await objectStorageService.CopyAsync(insp.CrtStorageKeyInt,certificatePublishKey,ct);
+                    await objectStorageService.CopyAsync(insp.CrtStorageKeyInt, certificatePublishKey, ct);
 
                     publishedKeys.Add(certificatePublishKey);
                 }
@@ -825,7 +826,7 @@ namespace RahilCore.Application.Features.Inspections
                 // Validate insp status
                 if (insp.StatusId != InspectionStatus.AWAITING_APPROVAL)
                 {
-                    throw new BusinessException(409,"Inspection status sudah tidak bisa di reject.");
+                    throw new BusinessException(409, "Inspection status sudah tidak bisa di reject.");
                 }
 
                 // Get scoring waiting for approval
@@ -924,13 +925,16 @@ namespace RahilCore.Application.Features.Inspections
                 {
                     OrderId = item.Inspection.OrderItem.OrderId,
                     OrderItemId = item.Inspection.OrderItem.Id,
-                    EntityId = item.Inspection.Id,
+                    EntityId = item.InspectionId,
                     EntityTypeId = ActivityEntityType.INSPECTION,
                     ActionCodeId = ActivityActionCode.INSP_ITEM_UPDATE,
                     Description = "Item updated",
                     ActorUsername = username,
                     CreatedAt = now,
-                    Metadata = null
+                    Metadata = JsonSerializer.Serialize(new
+                    {
+                        ResultId = itemId
+                    })
                 });
 
                 await uow.SaveChangesAsync(ct);
@@ -941,6 +945,275 @@ namespace RahilCore.Application.Features.Inspections
                 await uow.RollbackAsync(CancellationToken.None);
                 throw;
             }
+        }
+
+        public async Task<TireOptions?> GetTierOptionsAsync(CancellationToken ct = default)
+        {
+            var velgTypes = await masterParamRepo
+                .GetFilterOptionsAsync(MasterParameterTypes.VELG_TYPE, ct);
+
+            var tierBrands = await masterParamRepo.GetFilterTireBrands(ct);
+
+            return new TireOptions
+            {
+                VelgTypes = velgTypes,
+                TierBrands = tierBrands
+            };
+        }
+
+        public async Task TireUpdate(long id, string username, InspectionTireRequest request, CancellationToken ct = default)
+        {
+            ArgumentNullException.ThrowIfNull(request);
+
+            if (request.Items is null || request.Items.Count == 0)
+                throw new BusinessException(400, "Data item ban tidak boleh kosong.");
+
+            if (request.Items.Any(x => x.ResultId <= 0))
+                throw new BusinessException(400, "Result ID tidak valid.");
+
+            if (request.Items.Select(x => x.ResultId).Distinct().Count() != request.Items.Count)
+                throw new BusinessException(400, "Terdapat Result ID duplikat.");
+
+            if (request.Items.Any(x => x.Request is null))
+                throw new BusinessException(400, "Request item tidak valid.");
+
+            await uow.BeginTransactionAsync(ct);
+
+            try
+            {
+                var items = new List<InspectionResultEn>();
+
+                // Validate all items first
+                foreach (var detail in request.Items)
+                {
+                    var item = await inspectionRepo.GetInspItemForUpdateAsync(id, detail.ResultId, ct);
+
+                    if (item is null)
+                        throw new BusinessException(404, "Item tidak ditemukan.");
+
+                    if (item.Inspection is null)
+                        throw new BusinessException(404, "Inspection tidak ditemukan.");
+
+                    if (item.Inspection.OrderItem is null)
+                        throw new BusinessException(404, "Data order tidak ditemukan.");
+
+                    if (item.Inspection.StatusId != InspectionStatus.UNDER_SCORING)
+                        throw new BusinessException(409, "Inspection sudah tidak bisa di edit.");
+
+                    items.Add(item);
+                }
+
+                var now = DateTime.UtcNow;
+
+                // Update all items
+                foreach (var detail in request.Items)
+                {
+                    var item = items.First(x => x.Id == detail.ResultId);
+                    var note = detail.Request.Note?.Trim();
+
+                    item.UpdatedAt = now;
+                    item.UpdatedNote = note;
+                    item.UpdatedBy = username;
+                    item.Value = detail.Request.Value;
+                    item.Note = note;
+                }
+
+                // Create activity log
+                var firstItem = items[0];
+
+                var metadata = JsonSerializer.Serialize(new
+                {
+                    ResultIds = request.Items
+                        .Select(x => x.ResultId)
+                        .ToList()
+                });
+
+                activityRepo.Add(new ActivityLogEn
+                {
+                    OrderId = firstItem.Inspection!.OrderItem!.OrderId,
+                    OrderItemId = firstItem.Inspection.OrderItem.Id,
+                    EntityId = firstItem.Inspection.Id,
+                    EntityTypeId = ActivityEntityType.INSPECTION,
+                    ActionCodeId = ActivityActionCode.INSP_ITEM_UPDATE,
+                    Description = "Tire items updated",
+                    ActorUsername = username,
+                    CreatedAt = now,
+                    Metadata = metadata
+                });
+
+                await uow.SaveChangesAsync(ct);
+                await uow.CommitAsync(ct);
+            }
+            catch
+            {
+                await uow.RollbackAsync(CancellationToken.None);
+                throw;
+            }
+        }
+
+        public async Task ItemPhotoUpdate(long id, string username, long itemId, InspectionPhotoUpdateRequest request, CancellationToken ct = default)
+        {
+            ArgumentNullException.ThrowIfNull(request);
+
+            await uow.BeginTransactionAsync(ct);
+
+            try
+            {
+                var item = await inspectionRepo.GetInspItemPhotoForUpdateAsync(
+                    id, itemId, ct);
+
+                if (item is null)
+                    throw new BusinessException(404, "Item tidak ditemukan.");
+
+                var file = item.Files.FirstOrDefault();
+
+                if (file is null)
+                    throw new BusinessException(404, "File tidak ditemukan.");
+
+                if (item.Inspection is null)
+                    throw new BusinessException(404, "Inspection tidak ditemukan.");
+
+                if (item.Inspection.OrderItem is null)
+                    throw new BusinessException(404, "Data order tidak ditemukan.");
+
+                if (item.Inspection.StatusId != InspectionStatus.UNDER_SCORING)
+                    throw new BusinessException(409, "Inspection sudah tidak bisa di edit.");
+
+                var upload = request.File;
+
+                if (upload is null || upload.Length <= 0)
+                    throw new BusinessException(400, "File tidak boleh kosong.");
+
+                if (upload.Length > 3 * 1024 * 1024)
+                    throw new BusinessException(400, "Ukuran file maksimal 3 MB.");
+
+                var allowedTypes = new Dictionary<string, string[]>
+                {
+                    [".jpg"] = ["image/jpeg"],
+                    [".jpeg"] = ["image/jpeg"],
+                    [".png"] = ["image/png"],
+                    [".webp"] = ["image/webp"]
+                };
+
+                var extension = Path.GetExtension(upload.FileName)
+                    .ToLowerInvariant();
+
+                if (!allowedTypes.TryGetValue(extension, out var mimeTypes))
+                    throw new BusinessException(
+                        400,
+                        "Format file harus JPG, JPEG, PNG, atau WebP.");
+
+                if (!mimeTypes.Contains(
+                        upload.ContentType,
+                        StringComparer.OrdinalIgnoreCase))
+                {
+                    throw new BusinessException(400, "Tipe file tidak valid.");
+                }
+
+                if (string.IsNullOrWhiteSpace(file.ObjectKey))
+                    throw new BusinessException(400, "Object key file tidak valid.");
+
+                var submissionFile = await inspectionRepo.GetSubmissinFile(
+                    item.InspectionId,
+                    file.ObjectKey,
+                    ct);
+
+                if (submissionFile is null)
+                    throw new BusinessException(400, "Submission file tidak ditemukan.");
+
+                var now = DateTime.UtcNow;
+                var note = request.Note?.Trim();
+                var oldFileName = file.FileName;
+
+                // Prepare image stream
+                await using var sourceStream = upload.OpenReadStream();
+
+                await using var webpStream =
+                    await ImageWebpConverter.ConvertForStorageAsync(
+                        sourceStream,
+                        maxDimension: 1200,
+                        quality: 75,
+                        ct: ct);
+
+                var newFileName = $"{Path.GetFileNameWithoutExtension(upload.FileName)}.webp";
+
+                var fileSize = webpStream.Length;
+                webpStream.Position = 0;
+
+                // Replace existing S3 object using the same ObjectKey
+                await objectStorageService.UploadAsync(
+                    webpStream,
+                    file.ObjectKey,
+                    FileContentTypes.Webp,
+                    ct);
+
+                // Update inspection file metadata
+                file.FileName = newFileName;
+                file.FileSize = fileSize;
+                file.ContentType = FileContentTypes.Webp;
+                file.UpdatedAt = now;
+                file.UpdatedBy = username;
+                file.UpdatedNote = note;
+
+                // Update submission file metadata
+                submissionFile.FileName = newFileName;
+                submissionFile.FileSize = fileSize;
+                submissionFile.ContentType = FileContentTypes.Webp;
+
+                // Update inspection result
+                item.UpdatedAt = now;
+                item.UpdatedNote = note;
+                item.UpdatedBy = username;
+                item.Note = note;
+
+                activityRepo.Add(new ActivityLogEn
+                {
+                    OrderId = item.Inspection.OrderItem.OrderId,
+                    OrderItemId = item.Inspection.OrderItem.Id,
+                    EntityId = item.InspectionId,
+                    EntityTypeId = ActivityEntityType.INSPECTION,
+                    ActionCodeId = ActivityActionCode.INSP_ITEM_UPDATE,
+                    Description = "Item photo updated",
+                    ActorUsername = username,
+                    CreatedAt = now,
+                    Metadata = JsonSerializer.Serialize(new
+                    {
+                        ResultId = itemId,
+                        OldFileName = oldFileName,
+                        NewFileName = newFileName
+                    })
+                });
+
+                await uow.SaveChangesAsync(ct);
+                await uow.CommitAsync(ct);
+            }
+            catch
+            {
+                await uow.RollbackAsync(CancellationToken.None);
+                throw;
+            }
+        }
+
+        public async Task<FileDownloadDto?> GetItemPhoto(long id, long itemId, CancellationToken ct)
+        {
+            var photo = await inspectionRepo.GetInspItemPhoto(itemId, ct);
+
+            if (photo is null) return null;
+
+            if (string.IsNullOrWhiteSpace(photo.ObjectKey))
+                throw new BusinessException(400, "Object key error.");
+
+            if (string.IsNullOrWhiteSpace(photo.ContentType))
+                throw new BusinessException(400, "Content type file tidak valid.");
+
+            var stream = await objectStorageService.DownloadStreamAsync(photo.ObjectKey, ct);
+
+            return new FileDownloadDto
+            {
+                Stream = stream,
+                FileName = photo.FileName,
+                ContentType = photo.ContentType!
+            };
         }
     }
 }

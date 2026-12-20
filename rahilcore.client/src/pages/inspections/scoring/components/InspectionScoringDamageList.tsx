@@ -1,11 +1,8 @@
 
-import { useState } from "react";
 import { ImageIcon, Pencil } from "lucide-react";
 
 import type { InspectionScoringDamage } from "../../../../types/inspection";
-import type { FileAccess } from "../../../../types/file";
 
-import InspectionScoringPhotoDialog from "../dialogs/InspectionScoringPhotoDialog";
 import { Button } from "../../../../components/ui/button";
 
 interface InspectionScoringDamageListProps {
@@ -35,9 +32,6 @@ export default function InspectionScoringDamageList({
     readOnly = false,
     onEdit,
 }: InspectionScoringDamageListProps) {
-    const [selectedPhoto, setSelectedPhoto] =
-        useState<FileAccess | null>(null);
-
     if (damages.length === 0) {
         return (
             <div className="rounded-lg border border-dashed py-12 text-center">
@@ -159,7 +153,7 @@ export default function InspectionScoringDamageList({
                                                     key={`${photo.fileName}-${photoIndex}`}
                                                     type="button"
                                                     onClick={() =>
-                                                        setSelectedPhoto(photo)
+                                                        console.log("")
                                                     }
                                                     title={photo.fileName}
                                                     className="
@@ -212,18 +206,6 @@ export default function InspectionScoringDamageList({
                     );
                 })}
             </div>
-
-            {/* Photo Preview */}
-            <InspectionScoringPhotoDialog
-                key={selectedPhoto?.url ?? "closed"}
-                open={!!selectedPhoto}
-                photo={selectedPhoto}
-                onOpenChange={(open) => {
-                    if (!open) {
-                        setSelectedPhoto(null);
-                    }
-                }}
-            />
         </>
     );
 }

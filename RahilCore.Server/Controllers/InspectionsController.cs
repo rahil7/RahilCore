@@ -50,6 +50,18 @@ namespace RahilCore.Server.Controllers
                     Data: options));
         }
 
+        [HttpGet("tire-options")]
+        public async Task<ActionResult<ApiResponse<TireOptions>>> GetTireOptions(CancellationToken ct)
+        {
+            var options = await inspectionService.GetTierOptionsAsync(ct);
+
+            return Ok(
+                new ApiResponse<TireOptions>(
+                    Success: true,
+                    Message: "Tier options retrieved successfully.",
+                    Data: options));
+        }
+
         [HttpGet("{id:long}")]
         public async Task<ActionResult<ApiResponse<InspectionDetailDto>>> GetById(long id, CancellationToken ct)
         {
@@ -337,6 +349,75 @@ namespace RahilCore.Server.Controllers
             await inspectionService.ItemUpdate(id, itemId, username, request, ct);
 
             return Ok(ApiResponse.SuccessResponse("Inspection item updated successfully."));
+        }
+
+        [HttpPut("{id:long}/tires")]
+        public async Task<ActionResult<ApiResponse>> TireUpdate([FromRoute] long id, [FromBody] InspectionTireRequest request,CancellationToken ct)
+        {
+            var username = User.FindFirstValue("username");
+
+            if (string.IsNullOrWhiteSpace(username))
+            {
+                return Unauthorized(
+                    new ApiResponse(
+                        Success: false,
+                        Message: "User identity not found."));
+            }
+
+            var userLevel = User.FindFirstValue("userlevel");
+
+            if (!UserLevelCode.ALLOWED_SCORING.Contains(userLevel))
+            {
+                return Forbid();
+            }
+
+            await inspectionService.TireUpdate(id, username, request, ct);
+
+            return Ok(
+                ApiResponse.SuccessResponse(
+                    "Tire inspection items updated successfully."));
+        }
+
+        [HttpGet("{id:long}/items/{itemId:long}/photo/download")]
+        public async Task<IActionResult> DownloadScoringPhoto(long id, long itemId, CancellationToken ct)
+        {
+            var file = await inspectionService.GetItemPhoto(id,itemId,ct);
+
+            if (file is null)
+                return NotFound();
+
+            return File(
+                file.Stream,
+                file.ContentType,
+                file.FileName);
+        }
+
+        [HttpPut("{id:long}/items/{itemId:long}/photo")]
+        [Consumes("multipart/form-data")]
+        public async Task<ActionResult<ApiResponse>> ItemPhotoUpdate([FromRoute] long id, [FromRoute] long itemId, [FromForm] InspectionPhotoUpdateRequest request, CancellationToken ct)
+        {
+            var username = User.FindFirstValue("username");
+
+            if (string.IsNullOrWhiteSpace(username))
+            {
+                return Unauthorized(
+                    new ApiResponse(
+                        Success: false,
+                        Message: "User identity not found."));
+            }
+
+            var userLevel = User.FindFirstValue("userlevel");
+
+            if (!UserLevelCode.ALLOWED_SCORING.Contains(userLevel))
+            {
+                return Forbid();
+            }
+
+            await inspectionService.ItemPhotoUpdate(id, username, itemId, request, ct);
+
+            return Ok(
+                ApiResponse.SuccessResponse(
+                    "Tire inspection items updated successfully."));
         }
     }
 }

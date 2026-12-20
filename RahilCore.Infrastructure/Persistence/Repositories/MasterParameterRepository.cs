@@ -36,6 +36,19 @@ namespace RahilCore.Infrastructure.Persistence.Repositories
                 .ToListAsync(ct);
         }
 
+        public async Task<IReadOnlyList<FilterOptionDto>> GetFilterTireBrands(CancellationToken ct = default)
+        {
+            return await context.MasterTires
+                .AsNoTracking()
+                .Where(x => x.IsActive)
+                .Select(x => new FilterOptionDto
+                {
+                    Id = x.Id,
+                    Name = x.Name
+                })
+                .ToListAsync(ct);
+        }
+
         public async Task<IReadOnlyList<MobileMasterParamDto>> GetMobileMasterParams(CancellationToken ct)
         {
             return await context.MasterParameters

@@ -96,5 +96,18 @@ namespace RahilCore.Infrastructure.Storage
 
             await s3Client.CopyObjectAsync(request, ct);
         }
+
+        public async Task<Stream> DownloadStreamAsync(string objectKey, CancellationToken ct = default)
+        {
+            var response = await s3Client.GetObjectAsync(
+                new GetObjectRequest
+                {
+                    BucketName = _options.BucketName,
+                    Key = objectKey
+                },
+                ct);
+
+            return new S3ResponseStream(response);
+        }
     }
 }

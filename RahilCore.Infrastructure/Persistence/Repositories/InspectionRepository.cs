@@ -949,5 +949,64 @@ namespace RahilCore.Infrastructure.Persistence.Repositories
                 .Include(x => x.Inspection).ThenInclude(x => x!.OrderItem)
                 .FirstOrDefaultAsync(x => x.Id == itemId && x.InspectionId == id,ct);
         }
+
+        public async Task<InspectionResultEn?> GetInspItemPhotoForUpdateAsync(long id, long itemId, CancellationToken ct = default)
+        {
+            var connection = context.Database.GetDbConnection();
+
+            await using var command = connection.CreateCommand();
+
+            command.Transaction = context.Database
+                .CurrentTransaction!
+                .GetDbTransaction();
+
+            command.CommandText = """
+                SELECT id
+                FROM inspection_results
+                WHERE inspection_id = @id
+                  AND id = @itemId
+                FOR UPDATE
+                """;
+
+            var inspectionParam = command.CreateParameter();
+            inspectionParam.ParameterName = "id";
+            inspectionParam.Value = id;
+            command.Parameters.Add(inspectionParam);
+
+            var itemParam = command.CreateParameter();
+            itemParam.ParameterName = "itemId";
+            itemParam.Value = itemId;
+            command.Parameters.Add(itemParam);
+
+            var result = await command.ExecuteScalarAsync(ct);
+
+            if (result is null)
+                return null;
+
+            return await context.InspectionResults
+                .Include(x => x.Inspection)
+                    .ThenInclude(x => x!.OrderItem)
+                .Include(x => x.Files
+                    .OrderBy(f => f.SortNo)
+                    .Take(1))
+                .FirstOrDefaultAsync(
+                    x => x.Id == itemId && x.InspectionId == id,
+                    ct);
+        }
+
+        public async Task<InspectionSubmissionFileEn?> GetSubmissinFile(long inspectionId, string objectKey, CancellationToken ct = default)
+        {
+            return await context.inspectionSubmissionFiles
+                .FirstOrDefaultAsync(x => 
+                    x.InspectionId == inspectionId && x.ObjectKey == objectKey, 
+                    ct);
+        }
+
+        public async Task<InspectionResultFileEn?> GetInspItemPhoto(long itemId, CancellationToken ct = default)
+        {
+            return await context.InspectionResultFiles
+                .AsNoTracking()
+                .FirstOrDefaultAsync(x => x.ResultId == itemId, ct);
+        }
     }
 }

@@ -85,8 +85,6 @@ export default function InspectionScoringPage() {
                     );
                 }
 
-                console.log(response);
-
                 if (!cancelled) {
                     setScoring(response.data);
                 }

@@ -7,11 +7,14 @@ import type {
     InspectionFilterOptions,
     InspectionItemUpdateRequest,
     InspectionListItem,
+    InspectionPhotoUpdateRequest,
     InspectionReportPreviewResponse,
     InspectionScoringDamage,
     InspectionScoringResponse,
     InspectionScoringResult,
-    InspectionSubmitScoringRequest
+    InspectionSubmitScoringRequest,
+    InspectionTierOptions,
+    InspectionTireRequest
 } from "../types/inspection";
 import type { PagedResponse } from "../types/pagination";
 
@@ -69,6 +72,12 @@ export const inspectionService = {
     getFilterOptions() {
         return apiClient.get<ApiResponse<InspectionFilterOptions>>(
             "/api/inspections/filter-options",
+        );
+    },
+
+    getTierOptions() {
+        return apiClient.get<ApiResponse<InspectionTierOptions>>(
+            "/api/inspections/tire-options",
         );
     },
 
@@ -161,7 +170,7 @@ export const inspectionService = {
         );
     },
 
-    UpdateItem(
+    updateItem(
         id: number,
         itemId: number,
         payload: InspectionItemUpdateRequest
@@ -169,6 +178,38 @@ export const inspectionService = {
         return apiClient.put<ApiResponse<void>>(
             `/api/inspections/${id}/items/${itemId}`,
             payload
+        );
+    },
+
+    tireUpdate(
+        id: number,
+        payload: InspectionTireRequest
+    ) {
+        return apiClient.put<ApiResponse<void>>(
+            `/api/inspections/${id}/tires`,
+            payload
+        );
+    },
+
+    updateItemPhoto(
+        id: number,
+        itemId: number,
+        data: InspectionPhotoUpdateRequest
+    ) {
+        const formData = new FormData();
+
+        formData.append("file", data.file);
+        formData.append("note", data.note);
+
+        return apiClient.put<ApiResponse<void>>(
+            `/api/inspections/${id}/items/${itemId}/photo`,
+            formData
+        );
+    },
+
+    downloadItemPhoto(id: number, itemId: number) {
+        return apiClient.getBlob(
+            `/api/inspections/${id}/items/${itemId}/photo/download`
         );
     },
 

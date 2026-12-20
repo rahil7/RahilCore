@@ -1,13 +1,11 @@
 ﻿using RahilCore.Application.Common.DTOs;
 using RahilCore.Application.Features.Customers;
 using RahilCore.Application.Features.Inspections;
-using RahilCore.Application.Features.Inspections.DTOs;
 using RahilCore.Application.Features.MasterParameters;
 using RahilCore.Application.Features.Mobile.Inspections.DTOs;
 using RahilCore.Application.Features.Mobile.Inspections.Response;
 using RahilCore.Application.Features.Mobile.Masters.DTOs;
 using RahilCore.Application.Features.Vehicles;
-using RahilCore.Infrastructure.Persistence.Configurations.MasterData;
 using System.Text.Json;
 
 namespace RahilCore.Application.Features.Mobile.Inspections

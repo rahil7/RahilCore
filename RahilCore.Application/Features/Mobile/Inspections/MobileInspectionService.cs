@@ -370,7 +370,7 @@ namespace RahilCore.Application.Features.Mobile.Inspections
                                 LocalFileId = photo.LocalFileId,
                                 FileName = photo.FileName,
                                 ObjectKey = string.Empty,
-                                ContentType = photo.ContentType,
+                                ContentType = FileContentTypes.Webp,
                                 FileSize = photo.FileSize,
                                 SortNo = index + 1,
                                 CreatedAt = now,
@@ -407,7 +407,7 @@ namespace RahilCore.Application.Features.Mobile.Inspections
                                     LocalFileId = photo.LocalFileId,
                                     FileName = photo.FileName,
                                     ObjectKey = null,
-                                    ContentType = photo.ContentType,
+                                    ContentType = FileContentTypes.Webp,
                                     FileSize = photo.FileSize,
                                     SortNo = index + 1,
                                     CreatedAt = now,
@@ -436,7 +436,7 @@ namespace RahilCore.Application.Features.Mobile.Inspections
                         LocalFileId = request.Signature.LocalFileId,
                         FileCategory = InspectionFileCategory.SIGNATURE,
                         FileName = request.Signature.FileName,
-                        ContentType = request.Signature.ContentType,
+                        ContentType = FileContentTypes.Webp,
                         FileSize = request.Signature.FileSize,
                         UploadStatus = "PENDING",
                         CreatedAt = now,
@@ -453,7 +453,7 @@ namespace RahilCore.Application.Features.Mobile.Inspections
                         LocalFileId = request.VehiclePhoto.LocalFileId,
                         FileCategory = InspectionFileCategory.VEHICLE_PHOTO,
                         FileName = request.VehiclePhoto.FileName,
-                        ContentType = request.VehiclePhoto.ContentType,
+                        ContentType = FileContentTypes.Webp,
                         FileSize = request.VehiclePhoto.FileSize,
                         UploadStatus = "PENDING",
                         CreatedAt = now,
@@ -469,7 +469,7 @@ namespace RahilCore.Application.Features.Mobile.Inspections
                         LocalFileId = photo.LocalFileId,
                         FileCategory = InspectionFileCategory.INSPECTION_RESULT,
                         FileName = photo.FileName,
-                        ContentType = photo.ContentType,
+                        ContentType = FileContentTypes.Webp,
                         FileSize = photo.FileSize,
                         UploadStatus = "PENDING",
                         CreatedAt = now,
@@ -484,7 +484,7 @@ namespace RahilCore.Application.Features.Mobile.Inspections
                         LocalFileId = photo.LocalFileId,
                         FileCategory = InspectionFileCategory.DAMAGE_RESULT,
                         FileName = photo.FileName,
-                        ContentType = photo.ContentType,
+                        ContentType = FileContentTypes.Webp,
                         FileSize = photo.FileSize,
                         UploadStatus = "PENDING",
                         CreatedAt = now,
@@ -831,7 +831,7 @@ namespace RahilCore.Application.Features.Mobile.Inspections
                 }
                 else if (!string.Equals(
                     file.ContentType,
-                    "image/webp",
+                    FileContentTypes.Webp,
                     StringComparison.OrdinalIgnoreCase))
                 {
                     validationMessage = "Content type file harus image/webp.";
@@ -913,7 +913,7 @@ namespace RahilCore.Application.Features.Mobile.Inspections
 
                     await using var fileStream = file.OpenReadStream();
                     var uploadedFileName = Path.GetFileName(file.FileName);
-                    var uploadedContentType = file.ContentType;
+                    var uploadedContentType = FileContentTypes.Webp;
                     var uploadedFileSize = file.Length;
 
                     logger.LogInformation(

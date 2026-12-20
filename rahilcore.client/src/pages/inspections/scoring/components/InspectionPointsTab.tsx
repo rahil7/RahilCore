@@ -1,5 +1,5 @@
 
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
     ChevronDown,
     ChevronUp,
@@ -22,7 +22,9 @@ import {
 import InspectionScoringItemDialog, { type InspectionItemUpdateRequest } from "../dialogs/InspectionScoringItemDialog";
 import InspectionScoringPhotoList from "./InspectionScoringPhotoList";
 import { inspectionService } from "../../../../services/inspection-service";
-import InspectionScoringTireDialog from "./InspectionScoringTireDialog";
+import type { FileAccess } from "../../../../types/file";
+import InspectionScoringTireDialog from "../dialogs/InspectionScoringTireDialog";
+import InspectionScoringPhotoEditDialog from "../dialogs/InspectionScoringPhotoEditDialog";
 
 interface InspectionPointsTabProps {
     inspectionId: number;
@@ -61,6 +63,14 @@ export default function InspectionPointsTab({
     const [editedItems, setEditedItems] = useState<Record<number, InspectionItemUpdateRequest>>({});
 
     const [editingTire, setEditingTire] = useState<InspectionScoringSubsection | null>(null);
+
+    const [editingPhoto, setEditingPhoto] = useState<{
+        photo: FileAccess;
+        resultId: number;
+        itemName: string;
+    } | null>(null);
+
+    const [editPhotoRequestId, setEditPhotoRequestId] = useState<number | null>(null);
 
     // Calculate group progress
     const progress = useMemo(() => {
@@ -137,6 +147,35 @@ export default function InspectionPointsTab({
 
         return editedItems[item.resultId]?.note ?? item.note ?? "";
     };
+
+    const handleEditPhoto = useCallback(
+        async (photo: FileAccess, resultId: number, itemName: string) => {
+            const blob = await inspectionService.downloadItemPhoto(
+                inspectionId,
+                resultId
+            );
+
+            const url = URL.createObjectURL(blob);
+
+            setEditingPhoto({
+                photo: {
+                    ...photo,
+                    url,
+                },
+                resultId,
+                itemName,
+            });
+        },
+        [inspectionId]
+    );
+
+    useEffect(() => {
+        return () => {
+            if (editingPhoto?.photo.url.startsWith("blob:")) {
+                URL.revokeObjectURL(editingPhoto.photo.url);
+            }
+        };
+    }, [editingPhoto]);
 
     return (
         <div className="space-y-4">
@@ -240,99 +279,96 @@ export default function InspectionPointsTab({
                                                 </div>
 
                                                 {/* Inspection Items */}
-                                                <div className="divide-y">
-                                                    {subsection.items.map((item) => {
-                                                        const currentValue = getItemValue(item);
-                                                        const currentNote = getItemNote(item);
+                                                {!isTireSection && (
+                                                    <div className="divide-y">
+                                                        {subsection.items.map((item) => {
+                                                            const currentValue = getItemValue(item);
+                                                            const currentNote = getItemNote(item);
 
-                                                        const resultLabel =
-                                                            item.options?.find(
-                                                                (option) =>
-                                                                    option.value ===
-                                                                    currentValue
-                                                            )?.label ??
-                                                            (currentValue ||
-                                                                "Not scored");
+                                                            const resultLabel =
+                                                                item.options?.find(
+                                                                    (option) => option.value === currentValue
+                                                                )?.label ??
+                                                                (currentValue || "Not scored");
 
-                                                        const isPhotoItem =
-                                                            item.inputType === "PHOTO";
+                                                            const isPhotoItem = item.inputType === "PHOTO";
 
-                                                        const badgeClass = isPhotoItem
-                                                            ? inspectionItemTypeBadgeConfig.PHOTO
-                                                            : inspectionItemBadgeConfig[
-                                                            currentValue
-                                                            ] ??
-                                                            "border-muted bg-muted text-muted-foreground";
+                                                            const badgeClass = isPhotoItem
+                                                                ? inspectionItemTypeBadgeConfig.PHOTO
+                                                                : inspectionItemBadgeConfig[currentValue] ??
+                                                                "border-muted bg-muted text-muted-foreground";
 
-                                                        return (
-                                                            <div
-                                                                key={item.id}
-                                                                className="flex items-start justify-between gap-4 p-4 transition-colors hover:bg-muted/20"
-                                                            >
-                                                                <div className="min-w-0 flex-1 space-y-2">
-                                                                    {/* Item Name & Result */}
-                                                                    <div className="flex flex-wrap items-center gap-2">
-                                                                        <p className="text-sm font-medium">
-                                                                            {item.name}
-                                                                        </p>
+                                                            return (
+                                                                <div
+                                                                    key={item.id}
+                                                                    className="flex items-start justify-between gap-4 p-4 transition-colors hover:bg-muted/20"
+                                                                >
+                                                                    <div className="min-w-0 flex-1 space-y-2">
+                                                                        <div className="flex flex-wrap items-center gap-2">
+                                                                            <p className="text-sm font-medium">
+                                                                                {item.name}
+                                                                            </p>
 
-                                                                        <span
-                                                                            className={`inline-flex items-center rounded-full border px-2 py-0.5 text-xs font-medium ${badgeClass}`}
-                                                                        >
-                                                                            {isPhotoItem
-                                                                                ? "PHOTO"
-                                                                                : resultLabel}
-                                                                        </span>
+                                                                            <span
+                                                                                className={`inline-flex items-center rounded-full border px-2 py-0.5 text-xs font-medium ${badgeClass}`}
+                                                                            >
+                                                                                {isPhotoItem ? "PHOTO" : resultLabel}
+                                                                            </span>
+                                                                        </div>
+
+                                                                        {item.description && (
+                                                                            <p className="break-words text-sm text-muted-foreground">
+                                                                                {item.description}
+                                                                            </p>
+                                                                        )}
+
+                                                                        {currentNote && (
+                                                                            <p
+                                                                                className="truncate text-xs text-muted-foreground"
+                                                                                title={currentNote}
+                                                                            >
+                                                                                {currentNote}
+                                                                            </p>
+                                                                        )}
+
+                                                                        {isPhotoItem && (
+                                                                            <InspectionScoringPhotoList
+                                                                                inspectionId={inspectionId}
+                                                                                item={item}
+                                                                                editRequested={editPhotoRequestId === item.id}
+                                                                                onEditRequestHandled={() => setEditPhotoRequestId(null)}
+                                                                                onEditPhoto={handleEditPhoto}
+                                                                            />
+                                                                        )}
                                                                     </div>
 
-                                                                    {/* Description */}
-                                                                    {item.description && (
-                                                                        <p className="break-words text-sm text-muted-foreground">
-                                                                            {item.description}
-                                                                        </p>
-                                                                    )}
+                                                                    {!readOnly && (
+                                                                        <Button
+                                                                            type="button"
+                                                                            variant="outline"
+                                                                            size="sm"
+                                                                            onClick={() => {
+                                                                                if (isPhotoItem) {
+                                                                                    setEditPhotoRequestId(item.id);
+                                                                                    return;
+                                                                                }
 
-                                                                    {/* Note */}
-                                                                    {currentNote && (
-                                                                        <p
-                                                                            className="truncate text-xs text-muted-foreground"
-                                                                            title={currentNote}
+                                                                                setEditingItem({
+                                                                                    ...item,
+                                                                                    value: currentValue,
+                                                                                    note: currentNote,
+                                                                                });
+                                                                            }}
                                                                         >
-                                                                            {currentNote}
-                                                                        </p>
-                                                                    )}
-
-                                                                    {/* Photo List */}
-                                                                    {isPhotoItem && (
-                                                                        <InspectionScoringPhotoList
-                                                                            inspectionId={inspectionId}
-                                                                            item={item}
-                                                                        />
+                                                                            <Pencil className="h-3.5 w-3.5" />
+                                                                            Edit
+                                                                        </Button>
                                                                     )}
                                                                 </div>
-
-                                                                {/* Edit Button */}
-                                                                {!readOnly && !isTireSection && (
-                                                                    <Button
-                                                                        type="button"
-                                                                        variant="outline"
-                                                                        size="sm"
-                                                                        onClick={() => {
-                                                                            setEditingItem({
-                                                                                ...item,
-                                                                                value: getItemValue(item),
-                                                                                note: getItemNote(item),
-                                                                            });
-                                                                        }}
-                                                                    >
-                                                                        <Pencil className="h-3.5 w-3.5" />
-                                                                        Edit
-                                                                    </Button>
-                                                                )}
-                                                            </div>
-                                                        );
-                                                    })}
-                                                </div>
+                                                            );
+                                                        })}
+                                                    </div>
+                                                )}
                                             </div>
                                         );
                                     })}
@@ -359,7 +395,7 @@ export default function InspectionPointsTab({
                         note: request.note,
                     };
 
-                    await inspectionService.UpdateItem(
+                    await inspectionService.updateItem(
                         inspectionId,
                         resultId,
                         payload
@@ -383,13 +419,9 @@ export default function InspectionPointsTab({
                 subsection={editingTire}
                 editedItems={editedItems}
                 onSubmit={async (updates) => {
-                    for (const update of updates) {
-                        await inspectionService.UpdateItem(
-                            inspectionId,
-                            update.resultId,
-                            update.request
-                        );
-                    }
+                    await inspectionService.tireUpdate(inspectionId, {
+                        items: updates,
+                    });
 
                     setEditedItems((prev) => ({
                         ...prev,
@@ -402,6 +434,29 @@ export default function InspectionPointsTab({
                     }));
 
                     setEditingTire(null);
+                }}
+            />
+
+            <InspectionScoringPhotoEditDialog
+                open={!!editingPhoto}
+                photo={editingPhoto?.photo ?? null}
+                itemName={editingPhoto?.itemName ?? ""}
+                onOpenChange={(open) => {
+                    if (!open) setEditingPhoto(null);
+                }}
+                onSave={async (file, note) => {
+                    if (!editingPhoto) return;
+
+                    await inspectionService.updateItemPhoto(
+                        inspectionId,
+                        editingPhoto.resultId,
+                        {
+                            file,
+                            note,
+                        }
+                    );
+
+                    setEditingPhoto(null);
                 }}
             />
         </div>

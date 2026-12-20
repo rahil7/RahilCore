@@ -31,6 +31,7 @@ async function readError(response: Response): Promise<string> {
 async function request<T>(
     url: string,
     options: RequestInit = {},
+    responseType: "json" | "blob" = "json",
 ): Promise<T> {
     const isFormData = options.body instanceof FormData;
 
@@ -56,6 +57,10 @@ async function request<T>(
         return undefined as T;
     }
 
+    if (responseType === "blob") {
+        return await response.blob() as T;
+    }
+
     return response.json() as Promise<T>;
 }
 
@@ -64,6 +69,14 @@ export const apiClient = {
         return request<T>(url, {
             method: "GET",
         });
+    },
+
+    getBlob(url: string): Promise<Blob> {
+        return request<Blob>(
+            url,
+            { method: "GET" },
+            "blob"
+        );
     },
 
     post<T>(url: string, data?: unknown): Promise<T> {
@@ -94,7 +107,9 @@ export const apiClient = {
         return request<T>(url, {
             method: "PUT",
             ...(data !== undefined && {
-                body: JSON.stringify(data),
+                body: data instanceof FormData
+                    ? data
+                    : JSON.stringify(data),
             }),
         });
     },
