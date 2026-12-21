@@ -15,7 +15,9 @@ namespace RahilCore.Server.Controllers
     [ApiController]
     [Route("api/[controller]")]
     [Authorize]
-    public class InspectionsController(IInspectionService inspectionService, IInspectionReportService inspectionReportService) : ControllerBase
+    public class InspectionsController(
+        IInspectionService inspectionService, 
+        IInspectionReportService inspectionReportService) : ControllerBase
     {
         [HttpGet]
         public async Task<ActionResult<PagedResponse<InspectionListDto>>> GetPaged([FromQuery] InspectionListQuery query, CancellationToken ct)

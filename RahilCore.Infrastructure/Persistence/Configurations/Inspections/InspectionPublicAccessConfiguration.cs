@@ -26,11 +26,6 @@ namespace RahilCore.Infrastructure.Persistence.Configurations.Inspections
                 .HasMaxLength(64)
                 .IsRequired();
 
-            builder.Property(x => x.IsActive)
-                .HasColumnName("is_active")
-                .HasDefaultValue(true)
-                .IsRequired();
-
             builder.Property(x => x.ExpiresAt)
                 .HasColumnName("expires_at");
 

@@ -686,6 +686,36 @@ namespace RahilCore.Infrastructure.Persistence.Repositories
                 .FirstOrDefaultAsync(x => x.Id == id, ct);
         }
 
+        public async Task<InspectionEn?> GetInspForApproval(long id, CancellationToken ct = default)
+        {
+            var connection = context.Database.GetDbConnection();
+
+            await using var command = connection.CreateCommand();
+
+            command.Transaction = context.Database
+                .CurrentTransaction!
+                .GetDbTransaction();
+
+            command.CommandText = """ SELECT id FROM inspections WHERE id = @id FOR UPDATE """;
+
+            var parameter = command.CreateParameter();
+            parameter.ParameterName = "id";
+            parameter.Value = id;
+
+            command.Parameters.Add(parameter);
+
+            var result = await command.ExecuteScalarAsync(ct);
+
+            if (result is null)
+                return null;
+
+            return await context.Inspections
+                .Include(x => x.OrderItem)
+                    .ThenInclude(x => x!.Order)
+                        .ThenInclude(x => x!.Customer)
+                .FirstOrDefaultAsync(x => x.Id == id, ct);
+        }
+
         public async Task<IReadOnlyList<InspectionHistoryDto>> GetHistories(long inspectionId, CancellationToken ct = default)
         {
             return await context.InspectionStatusHistories

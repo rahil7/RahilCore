@@ -48,6 +48,7 @@ namespace RahilCore.Application.Features.Inspections
         Task<InspectionScoringEn?> GetActiveScoring(long inspectionId, CancellationToken ct = default);
         Task<InspectionScoringEn?> GetPendingApprovalScoring(long inspectionId, CancellationToken ct = default);
         Task<InspectionEn?> GetInspForUpdate(long id, CancellationToken ct = default);
+        Task<InspectionEn?> GetInspForApproval(long id, CancellationToken ct = default);
         Task<IReadOnlyList<InspectionHistoryDto>> GetHistories(long inspectionId, CancellationToken ct = default);
         Task<InspectionEn?> GetInspectionReport(long inspectionId, CancellationToken ct = default);
         Task<InspectionReportDocument> GetReportDocuments(long inspectionId, long formId, CancellationToken ct = default);
@@ -70,7 +71,6 @@ namespace RahilCore.Application.Features.Inspections
         void AddSubmissionFile(InspectionSubmissionFileEn inspectionSubmissionFileEn);
         Task<InspectionEn?> GetInspVehicleForUpdate(long id, long vehicleId, CancellationToken ct);
         Task<VehicleEn?> GetInspVehiclePhoto(long id, long vehicleId, CancellationToken ct);
-
         Task<InspectionEmailLogEn?> GetEmailLogForUpdate(long inspectionId, CancellationToken ct = default);
         void AddEmailAttempt(InspectionEmailAttemptEn entity);
         Task ResetEmailLog(long inspectionId, string username, string recipientEmail, CancellationToken ct = default);

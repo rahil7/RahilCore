@@ -419,7 +419,7 @@ export default function InspectionVehicleEditDialog({
     };
 
     const createRotatedFile = async (): Promise<File> => {
-        if (!previewUrl) {
+        if (!currentPhotoUrl) {
             throw new Error("Vehicle photo is unavailable.");
         }
 
@@ -434,7 +434,7 @@ export default function InspectionVehicleEditDialog({
                         new Error("Failed to load vehicle photo.")
                     );
 
-                element.src = previewUrl;
+                element.src = currentPhotoUrl;
             }
         );
 
@@ -589,6 +589,8 @@ export default function InspectionVehicleEditDialog({
     // --------------------------------------------------
     // Build PATCH payload
     // --------------------------------------------------
+
+    const currentPhotoUrl = previewUrl || photoUrl || "";
 
     const handleSubmit = async () => {
         if (saving) return;
@@ -769,19 +771,17 @@ export default function InspectionVehicleEditDialog({
                 }
             }}
         >
-            <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-3xl">
-                <DialogHeader>
-                    <DialogTitle>
-                        Edit Vehicle
-                    </DialogTitle>
-
+            <DialogContent
+                className="flex max-h-[90dvh] w-[calc(100%-2rem)] flex-col gap-0 overflow-hidden p-0 sm:max-w-3xl"
+            >
+                <DialogHeader className="shrink-0 border-b px-5 py-4">
+                    <DialogTitle>Edit Vehicle</DialogTitle>
                     <DialogDescription>
-                        Update vehicle information and provide
-                        a reason for the changes.
+                        Update vehicle information and provide a reason for the changes.
                     </DialogDescription>
                 </DialogHeader>
 
-                <div className="space-y-6">
+                <div className="min-h-0 flex-[0_1_auto] overflow-y-auto overscroll-contain px-5 py-5">
 
                     {/* Vehicle Information */}
 
@@ -1081,18 +1081,25 @@ export default function InspectionVehicleEditDialog({
                             Vehicle Photo
                         </h3>
 
-                        {previewUrl && (
-                            <div className="flex min-h-48 items-center justify-center overflow-hidden rounded-lg border bg-muted p-3">
+                        <div className="flex min-h-48 items-center justify-center overflow-hidden rounded-lg border bg-muted p-3">
+                            {currentPhotoUrl ? (
                                 <img
-                                    src={previewUrl}
+                                    src={currentPhotoUrl}
                                     alt="Vehicle preview"
                                     className="max-h-64 max-w-full object-contain"
                                     style={{
                                         transform: `rotate(${rotation}deg)`,
                                     }}
                                 />
-                            </div>
-                        )}
+                            ) : (
+                                <div className="flex flex-col items-center gap-2 text-muted-foreground">
+                                    <ImagePlus className="h-8 w-8" />
+                                    <span className="text-sm">
+                                        No vehicle photo available
+                                    </span>
+                                </div>
+                            )}
+                        </div>
 
                         <div className="flex flex-wrap gap-2">
                             <Button
@@ -1100,12 +1107,8 @@ export default function InspectionVehicleEditDialog({
                                 size="icon"
                                 variant="outline"
                                 title="Rotate left"
-                                disabled={
-                                    disabled || !previewUrl
-                                }
-                                onClick={() =>
-                                    handleRotate("left")
-                                }
+                                disabled={disabled || !currentPhotoUrl}
+                                onClick={() => handleRotate("left")}
                             >
                                 <RotateCcw className="h-4 w-4" />
                             </Button>
@@ -1115,12 +1118,8 @@ export default function InspectionVehicleEditDialog({
                                 size="icon"
                                 variant="outline"
                                 title="Rotate right"
-                                disabled={
-                                    disabled || !previewUrl
-                                }
-                                onClick={() =>
-                                    handleRotate("right")
-                                }
+                                disabled={disabled || !currentPhotoUrl}
+                                onClick={() => handleRotate("right")}
                             >
                                 <RotateCw className="h-4 w-4" />
                             </Button>
@@ -1129,9 +1128,7 @@ export default function InspectionVehicleEditDialog({
                                 type="button"
                                 variant="outline"
                                 disabled={disabled}
-                                onClick={() =>
-                                    fileInputRef.current?.click()
-                                }
+                                onClick={() => fileInputRef.current?.click()}
                             >
                                 <ImagePlus className="mr-2 h-4 w-4" />
                                 Replace Photo
@@ -1177,7 +1174,7 @@ export default function InspectionVehicleEditDialog({
                     )}
                 </div>
 
-                <DialogFooter>
+                <DialogFooter className="mx-0 mb-0 flex-row justify-end border-t bg-muted/30 px-5 py-3">
                     <Button
                         type="button"
                         variant="outline"
@@ -1198,9 +1195,7 @@ export default function InspectionVehicleEditDialog({
                             <Check className="mr-2 h-4 w-4" />
                         )}
 
-                        {saving
-                            ? "Saving..."
-                            : "Save Changes"}
+                        {saving ? "Saving..." : "Save Changes"}
                     </Button>
                 </DialogFooter>
             </DialogContent>

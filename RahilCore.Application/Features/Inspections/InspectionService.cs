@@ -18,6 +18,7 @@ using RahilCore.Application.Features.Users;
 using RahilCore.Application.Features.Vehicles;
 using RahilCore.Application.Options;
 using RahilCore.Domain.Entities;
+using RahilCore.Domain.Entities.Customers;
 using RahilCore.Domain.Entities.Inspections;
 using RahilCore.Infrastructure.Persistence.Configurations.Inspections;
 using RahilCore.Infrastructure.Persistence.Configurations.MasterData;
@@ -796,13 +797,22 @@ namespace RahilCore.Application.Features.Inspections
             try
             {
                 // Lock insp
-                var insp = await inspectionRepo.GetInspForUpdate(id, ct);
+                var insp = await inspectionRepo.GetInspForApproval(id, ct);
 
                 if (insp is null)
                     throw new BusinessException(404, "Inspection tidak ditemukan.");
 
                 if (insp.OrderItem is null)
-                    throw new BusinessException(404, "Data order item insp tidak ditemukan.");
+                    throw new BusinessException(404, "Data order item tidak ditemukan.");
+
+                if (insp.OrderItem.Order is null)
+                    throw new BusinessException(404, "Data order tidak ditemukan.");
+
+                if (insp.OrderItem.Order.Customer is null)
+                    throw new BusinessException(404, "Data customer tidak ditemukan.");
+
+                if (string.IsNullOrWhiteSpace(insp.OrderItem.Order.Customer.Email))
+                    throw new BusinessException(409, "Email customer tidak ditemukan.");
 
                 // Validate insp status
                 if (insp.StatusId != InspectionStatus.AWAITING_APPROVAL)
@@ -828,6 +838,8 @@ namespace RahilCore.Application.Features.Inspections
 
                 await objectStorageService.CopyAsync(insp.RptStorageKeyInt, reportPublishKey, ct);
 
+                insp.CrtStorageKeyPub = reportPublishKey;
+
                 publishedKeys.Add(reportPublishKey);
 
                 // 2. Copy Certificate if available
@@ -836,6 +848,8 @@ namespace RahilCore.Application.Features.Inspections
                     var certificatePublishKey = insp.CrtStorageKeyInt.Replace("/internal/", "/publish/", StringComparison.Ordinal);
 
                     await objectStorageService.CopyAsync(insp.CrtStorageKeyInt, certificatePublishKey, ct);
+
+                    insp.CrtStorageKeyPub = certificatePublishKey;
 
                     publishedKeys.Add(certificatePublishKey);
                 }
@@ -880,6 +894,8 @@ namespace RahilCore.Application.Features.Inspections
                     CreatedAt = now,
                     Metadata = null
                 });
+
+                await inspectionRepo.ResetEmailLog(insp.Id, username, insp.OrderItem.Order.Customer.Email, ct);
 
                 await uow.SaveChangesAsync(ct);
                 await uow.CommitAsync(ct);
@@ -1978,11 +1994,25 @@ namespace RahilCore.Application.Features.Inspections
 
                     inspectionRepo.AddEmailAttempt(attempt);
 
+                    activityRepo.Add(new ActivityLogEn
+                    {
+                        OrderId = orderItem.OrderId,
+                        OrderItemId = orderItem.Id,
+                        EntityId = inspection.Id,
+                        EntityTypeId = ActivityEntityType.INSPECTION,
+                        ActionCodeId = ActivityActionCode.INSP_SEND_REPORT,
+                        Description = "Send Report",
+                        ActorUsername = username,
+                        CreatedAt = now,
+                        Metadata = null
+                    });
+
                     await uow.SaveChangesAsync(ct);
 
                     attemptId = attempt.Id;
                 }
 
+                await uow.SaveChangesAsync(ct);
                 await uow.CommitAsync(ct);
             }
             catch
