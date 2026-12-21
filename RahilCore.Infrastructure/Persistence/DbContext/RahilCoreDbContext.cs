@@ -47,6 +47,11 @@ namespace RahilCore.Infrastructure.Persistence.DbContext
         public DbSet<InspectionDamageResultEn> InspectionDamageResults => Set<InspectionDamageResultEn>();
         public DbSet<InspectionDamageResultFileEn> InspectionDamageResultFiles => Set<InspectionDamageResultFileEn>();
 
+        public DbSet<InspectionEmailLogEn> InspectionEmailLogs => Set<InspectionEmailLogEn>();
+        public DbSet<InspectionEmailAttemptEn> InspectionEmailAttempts => Set<InspectionEmailAttemptEn>();
+
+        public DbSet<InspectionPublicAccessEn> InspectionPublicAccesses => Set<InspectionPublicAccessEn>();
+
         public DbSet<ActivityLogEn> ActivityLogs => Set<ActivityLogEn>();
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)

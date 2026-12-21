@@ -1,4 +1,4 @@
-﻿namespace RahilCore.Application.Features.Customers
+﻿namespace RahilCore.Application.Features.Customers.DTOs
 {
     public class QueryFieldOptionDto
     {

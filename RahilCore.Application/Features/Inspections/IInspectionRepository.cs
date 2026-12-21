@@ -5,6 +5,7 @@ using RahilCore.Application.Features.Inspections.Reports;
 using RahilCore.Application.Features.Mastrers;
 using RahilCore.Application.Features.Mobile.Inspections.DTOs;
 using RahilCore.Application.Features.Mobile.Masters.DTOs;
+using RahilCore.Domain.Entities;
 using RahilCore.Domain.Entities.Inspections;
 using RahilCore.Domain.Entities.Orders;
 using RahilCore.Infrastructure.Persistence.Configurations.Inspections;
@@ -43,11 +44,11 @@ namespace RahilCore.Application.Features.Inspections
         Task<List<InspectionSubmissionFileEn>> GetSubmissionFilesByInspectionId(long inspectionId, CancellationToken ct = default);
         Task<IReadOnlyList<InspectionResultFileEn>> GetResultFiles(long id, long itemId, CancellationToken ct = default);
         Task<IReadOnlyList<InspectionDamageResultEn>> GetDamageResults(long id, CancellationToken ct = default);
-        Task<InspectionScoringEn> CreateScoring(long inspectionId,string username,CancellationToken ct = default);
+        Task<InspectionScoringEn> CreateScoring(long inspectionId, string username, CancellationToken ct = default);
         Task<InspectionScoringEn?> GetActiveScoring(long inspectionId, CancellationToken ct = default);
         Task<InspectionScoringEn?> GetPendingApprovalScoring(long inspectionId, CancellationToken ct = default);
         Task<InspectionEn?> GetInspForUpdate(long id, CancellationToken ct = default);
-        Task<IReadOnlyList<InspectionHistoryDto>> GetHistories(long inspectionId, CancellationToken ct=default);
+        Task<IReadOnlyList<InspectionHistoryDto>> GetHistories(long inspectionId, CancellationToken ct = default);
         Task<InspectionEn?> GetInspectionReport(long inspectionId, CancellationToken ct = default);
         Task<InspectionReportDocument> GetReportDocuments(long inspectionId, long formId, CancellationToken ct = default);
         Task<InspectionReportTires> GetReportTires(long inspectionId, long formId, CancellationToken ct = default);
@@ -67,5 +68,16 @@ namespace RahilCore.Application.Features.Inspections
         void AddDamageResult(InspectionDamageResultEn inspectionDamageResultEn);
         void AddDamageFile(InspectionDamageResultFileEn inspectionDamageResultFileEn);
         void AddSubmissionFile(InspectionSubmissionFileEn inspectionSubmissionFileEn);
+        Task<InspectionEn?> GetInspVehicleForUpdate(long id, long vehicleId, CancellationToken ct);
+        Task<VehicleEn?> GetInspVehiclePhoto(long id, long vehicleId, CancellationToken ct);
+
+        Task<InspectionEmailLogEn?> GetEmailLogForUpdate(long inspectionId, CancellationToken ct = default);
+        void AddEmailAttempt(InspectionEmailAttemptEn entity);
+        Task ResetEmailLog(long inspectionId, string username, string recipientEmail, CancellationToken ct = default);
+        Task<InspectionEn?> GetInspectionForSendReport(long id, CancellationToken ct = default);
+        Task<InspectionEmailAttemptEn?> GetEmailAttempt(long id, CancellationToken ct = default);
+        Task<string> CreatePublicAccessToken(long inspectionId, string username, CancellationToken ct = default);
+        Task ActivatePublicAccessToken(long inspectionId, string token, string username, CancellationToken ct = default);
+        Task<InspectionPublicAccessEn?> GetPublicAccessByTokenHash(string tokenHash, CancellationToken ct = default);
     }
 }

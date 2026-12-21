@@ -8,11 +8,14 @@ using RahilCore.Application.Abstractions.Storage;
 using RahilCore.Application.Features;
 using RahilCore.Application.Features.City;
 using RahilCore.Application.Features.Customers;
+using RahilCore.Application.Features.Emails;
 using RahilCore.Application.Features.Inspections;
 using RahilCore.Application.Features.MasterParameters;
 using RahilCore.Application.Features.Orders;
 using RahilCore.Application.Features.Users;
 using RahilCore.Application.Features.Vehicles;
+using RahilCore.Application.Options;
+using RahilCore.Infrastructure.Email;
 using RahilCore.Infrastructure.Persistence;
 using RahilCore.Infrastructure.Persistence.DbContext;
 using RahilCore.Infrastructure.Persistence.Repositories;
@@ -58,8 +61,10 @@ public static class InfrastructureServiceCollectionExtensions
 
             return new AmazonS3Client(credentials, config);
         });
-        services.AddScoped<IObjectStorageService, ObjectStorageService>();
+        services.Configure<EmailOptions>(configuration.GetSection(EmailOptions.SectionName));
+        services.Configure<AppOptions>(configuration.GetSection(AppOptions.SectionName));
 
+        services.AddScoped<IObjectStorageService, ObjectStorageService>();
         services.AddScoped<IUserRepository, UserRepository>();
         services.AddScoped<IPasswordHasherService, PasswordHasherService>();
         services.AddScoped<ICustomerRepository, CustomerRepository>();
@@ -69,11 +74,13 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddScoped<IVehicleRepository, VehicleRepository>();
         services.AddScoped<IInspectionRepository, InspectionRepository>();
         services.AddScoped<IInspectionReportService, InspectionReportService>();
-
         services.AddScoped<IActivityRepository, ActivityRepository>();
         services.AddScoped<IUnitOfWork, UnitOfWork>();
 
         services.AddSingleton<IHtmlPdfRenderer, PlaywrightPdfRenderer>();
+
+        services.AddTransient<IEmailService, SmtpEmailService>();
+        services.AddTransient<IEmailTemplateService, EmailTemplateService>();
 
         return services;
     }

@@ -2,6 +2,7 @@
 using Microsoft.EntityFrameworkCore.Storage;
 using RahilCore.Application.Common.Constants;
 using RahilCore.Application.Common.DTOs;
+using RahilCore.Application.Common.Exceptions;
 using RahilCore.Application.Common.Helpers;
 using RahilCore.Application.Features.Inspections;
 using RahilCore.Application.Features.Inspections.DTOs;
@@ -10,11 +11,15 @@ using RahilCore.Application.Features.Inspections.Reports;
 using RahilCore.Application.Features.Mastrers;
 using RahilCore.Application.Features.Mobile.Inspections.DTOs;
 using RahilCore.Application.Features.Mobile.Masters.DTOs;
+using RahilCore.Domain.Entities;
 using RahilCore.Domain.Entities.Inspections;
 using RahilCore.Domain.Entities.Orders;
 using RahilCore.Infrastructure.Persistence.Configurations.Inspections;
 using RahilCore.Infrastructure.Persistence.Configurations.MasterData;
 using RahilCore.Infrastructure.Persistence.DbContext;
+using System.Runtime.InteropServices;
+using System.Security.Cryptography;
+using System.Text;
 
 namespace RahilCore.Infrastructure.Persistence.Repositories
 {
@@ -1128,6 +1133,219 @@ namespace RahilCore.Infrastructure.Persistence.Repositories
                 .Include(x => x.Files)
                 .FirstOrDefaultAsync(
                     x => x.Id == damageId && x.InspectionId == id,
+                    ct);
+        }
+
+        public async Task<InspectionEn?> GetInspVehicleForUpdate(long id,long vehicleId, CancellationToken ct = default)
+        {
+            var connection = context.Database.GetDbConnection();
+
+            await using var command = connection.CreateCommand();
+
+            command.Transaction = context.Database.CurrentTransaction!.GetDbTransaction();
+
+            command.CommandText = """
+                SELECT id
+                FROM inspections
+                WHERE id = @id
+                  AND order_item_id IN (
+                      SELECT id
+                      FROM inspection_order_items
+                      WHERE vehicle_id = @vehicleId
+                  )
+                FOR UPDATE
+                """;
+
+            var idParam = command.CreateParameter();
+            idParam.ParameterName = "id";
+            idParam.Value = id;
+            command.Parameters.Add(idParam);
+
+            var vehicleIdParam = command.CreateParameter();
+            vehicleIdParam.ParameterName = "vehicleId";
+            vehicleIdParam.Value = vehicleId;
+            command.Parameters.Add(vehicleIdParam);
+
+            var result = await command.ExecuteScalarAsync(ct);
+
+            if (result is null)
+                return null;
+
+            return await context.Inspections
+                .Include(x => x.OrderItem)
+                    .ThenInclude(x => x!.Vehicle)
+                .FirstOrDefaultAsync(x => x.Id == id, ct);
+        }
+
+        public async Task<VehicleEn?> GetInspVehiclePhoto(long id, long vehicleId, CancellationToken ct)
+        {
+            return await context.Inspections
+                .AsNoTracking()
+                .Where(x =>
+                    x.Id == id &&
+                    x.OrderItem != null &&
+                    x.OrderItem.VehicleId == vehicleId)
+                .Select(x => x.OrderItem!.Vehicle)
+                .FirstOrDefaultAsync(ct);
+        }
+
+        public async Task<InspectionEmailLogEn?> GetEmailLogForUpdate(long inspectionId, CancellationToken ct = default)
+        {
+            var connection = context.Database.GetDbConnection();
+
+            await using var command = connection.CreateCommand();
+
+            command.Transaction = context.Database.CurrentTransaction!.GetDbTransaction();
+
+            command.CommandText = """
+                SELECT id
+                FROM inspection_email_logs
+                WHERE inspection_id = @inspectionId
+                FOR UPDATE
+                """;
+
+            var parameter = command.CreateParameter();
+            parameter.ParameterName = "inspectionId";
+            parameter.Value = inspectionId;
+            command.Parameters.Add(parameter);
+
+            var result = await command.ExecuteScalarAsync(ct);
+
+            if (result is null)
+                return null;
+
+            var id = Convert.ToInt64(result);
+
+            return await context.InspectionEmailLogs
+                .FirstOrDefaultAsync(x => x.Id == id, ct);
+        }
+
+        public void AddEmailAttempt(InspectionEmailAttemptEn entity)
+        {
+            context.InspectionEmailAttempts.Add(entity);
+        }
+
+        public async Task ResetEmailLog(long inspectionId,string username,string recipientEmail,CancellationToken ct = default)
+        {
+            var now = DateTime.UtcNow;
+
+            var emailLog = await context.InspectionEmailLogs
+                .FirstOrDefaultAsync(x => x.InspectionId == inspectionId, ct);
+
+            if (emailLog is null)
+            {
+                emailLog = new InspectionEmailLogEn
+                {
+                    InspectionId = inspectionId,
+                    RecipientEmail = recipientEmail,
+                    Status = EmailStatus.READY,
+                    AttemptCount = 0,
+                    MaxAttempts = 3,
+                    CycleNo = 1,
+                    ResetAt = now,
+                    ResetBy = username,
+                    CreatedAt = now
+                };
+
+                context.InspectionEmailLogs.Add(emailLog);
+                return;
+            }
+
+            emailLog.RecipientEmail = recipientEmail;
+            emailLog.Status = EmailStatus.READY;
+            emailLog.AttemptCount = 0;
+            emailLog.CycleNo++;
+            emailLog.LastAttemptAt = null;
+            emailLog.SentAt = null;
+            emailLog.LastError = null;
+            emailLog.ResetAt = now;
+            emailLog.ResetBy = username;
+            emailLog.UpdatedAt = now;
+        }
+
+        public async Task<InspectionEn?> GetInspectionForSendReport(long id, CancellationToken ct = default)
+        {
+            return await context.Inspections
+                .AsNoTracking()
+                .Include(x => x.OrderItem)
+                    .ThenInclude(x => x!.Vehicle)
+                        .ThenInclude(x => x!.Brand)
+                .Include(x => x.OrderItem)
+                    .ThenInclude(x => x!.Vehicle)
+                        .ThenInclude(x => x!.Model)
+                .Include(x => x.OrderItem)
+                    .ThenInclude(x => x!.Order)
+                        .ThenInclude(x => x!.Customer)
+                .FirstOrDefaultAsync(x => x.Id == id, ct);
+        }
+
+        public async Task<InspectionEmailAttemptEn?> GetEmailAttempt(long id,CancellationToken ct = default)
+        {
+            return await context.InspectionEmailAttempts.FirstOrDefaultAsync(x => x.Id == id, ct);
+        }
+
+        public async Task<string> CreatePublicAccessToken(long inspectionId,string username,CancellationToken ct = default)
+        {
+            var token = Convert.ToHexString(
+                RandomNumberGenerator.GetBytes(32)).ToLowerInvariant();
+
+            var tokenHash = Convert.ToHexString(
+                SHA256.HashData(Encoding.UTF8.GetBytes(token))).ToLowerInvariant();
+
+            context.InspectionPublicAccesses.Add(new InspectionPublicAccessEn
+            {
+                InspectionId = inspectionId,
+                TokenHash = tokenHash,
+                Status = PublicAccessStatus.PENDING,
+                ExpiresAt = null,
+                CreatedAt = DateTime.UtcNow,
+                CreatedBy = username
+            });
+
+            await context.SaveChangesAsync(ct);
+
+            return token;
+        }
+
+        public async Task ActivatePublicAccessToken(long inspectionId, string token, string username,CancellationToken ct = default)
+        {
+            var tokenHash = Convert.ToHexString(
+                SHA256.HashData(Encoding.UTF8.GetBytes(token))).ToLowerInvariant();
+
+            var now = DateTime.UtcNow;
+
+            var pending = await context.InspectionPublicAccesses
+                .FirstOrDefaultAsync(x =>
+                    x.InspectionId == inspectionId &&
+                    x.TokenHash == tokenHash &&
+                    x.Status == PublicAccessStatus.PENDING, ct);
+
+            if (pending is null)
+                throw new BusinessException(400, "Token akses tidak valid.");
+
+            var activeTokens = await context.InspectionPublicAccesses
+                .Where(x =>
+                    x.InspectionId == inspectionId &&
+                    x.Status == PublicAccessStatus.ACTIVE)
+                .ToListAsync(ct);
+
+            foreach (var access in activeTokens)
+            {
+                access.Status = PublicAccessStatus.REVOKED;
+                access.RevokedAt = now;
+                access.RevokedBy = username;
+            }
+
+            pending.Status = PublicAccessStatus.ACTIVE;
+        }
+
+        public async Task<InspectionPublicAccessEn?> GetPublicAccessByTokenHash(string tokenHash, CancellationToken ct)
+        {
+            return await context.InspectionPublicAccesses
+                .AsNoTracking()
+                .Include(x => x.Inspection)
+                .FirstOrDefaultAsync(
+                    x => x.TokenHash == tokenHash,
                     ct);
         }
     }

@@ -1,6 +1,6 @@
 ﻿using RahilCore.Application.Common.DTOs;
 
-namespace RahilCore.Application.Features.Customers;
+namespace RahilCore.Application.Features.Customers.DTOs;
 
 public sealed class CustomerFilterOptions: BaseFilterOptionDto
 {

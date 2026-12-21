@@ -1,11 +1,14 @@
-﻿using Microsoft.AspNetCore.Identity.Data;
+﻿using Microsoft.Extensions.Options;
 using RahilCore.Application.Abstractions.Persistence;
 using RahilCore.Application.Abstractions.Storage;
 using RahilCore.Application.Common.Constants;
 using RahilCore.Application.Common.DTOs;
 using RahilCore.Application.Common.Exceptions;
 using RahilCore.Application.Common.Helpers;
-using RahilCore.Application.Features.Customers;
+using RahilCore.Application.Features.Customers.DTOs;
+using RahilCore.Application.Features.Emails;
+using RahilCore.Application.Features.Emails.DTOs;
+using RahilCore.Application.Features.Emails.Request;
 using RahilCore.Application.Features.Inspections.DTOs;
 using RahilCore.Application.Features.Inspections.Queries;
 using RahilCore.Application.Features.Inspections.Request;
@@ -13,6 +16,7 @@ using RahilCore.Application.Features.MasterParameters;
 using RahilCore.Application.Features.Orders;
 using RahilCore.Application.Features.Users;
 using RahilCore.Application.Features.Vehicles;
+using RahilCore.Application.Options;
 using RahilCore.Domain.Entities;
 using RahilCore.Domain.Entities.Inspections;
 using RahilCore.Infrastructure.Persistence.Configurations.Inspections;
@@ -29,17 +33,22 @@ namespace RahilCore.Application.Features.Inspections
             IVehicleRepository vehicleRepo,
             IObjectStorageService objectStorageService,
             IUnitOfWork uow,
-            IActivityRepository activityRepo
+            IActivityRepository activityRepo,
+            IEmailTemplateService emailTemplateService,
+            IEmailService emailService,
+            IOptions<AppOptions> appOptions
         ) : IInspectionService
     {
+        private readonly AppOptions _appOptions = appOptions.Value;
+
         // options
         public async Task<InspectionFilterOptions?> GetFilterOptions(CancellationToken ct = default)
         {
             var customerTypes = await masterParamRepo
-                .GetFilterOptionsAsync(MasterParameterTypes.CUST_TYPE, ct);
+                .GetFilterOptions(MasterParameterTypes.CUST_TYPE, ct);
 
             var inspectionStatus = await masterParamRepo
-                .GetFilterOptionsAsync(MasterParameterTypes.INSPECTION_STATUS, ct);
+                .GetFilterOptions(MasterParameterTypes.INSPECTION_STATUS, ct);
 
             var inspectorLookup = await userRepo.GetInspectorLookup(ct);
 
@@ -70,11 +79,11 @@ namespace RahilCore.Application.Features.Inspections
                 SortFields = sortFields
             };
         }
-        
+
         public async Task<TireOptions?> GetTierOptions(CancellationToken ct = default)
         {
             var velgTypes = await masterParamRepo
-                .GetFilterOptionsAsync(MasterParameterTypes.VELG_TYPE, ct);
+                .GetFilterOptions(MasterParameterTypes.VELG_TYPE, ct);
 
             var tierBrands = await masterParamRepo.GetFilterTireBrands(ct);
 
@@ -84,11 +93,11 @@ namespace RahilCore.Application.Features.Inspections
                 TierBrands = tierBrands
             };
         }
-        
+
         public async Task<DamageOptions?> GetDamageOptions(CancellationToken ct = default)
         {
             var DamageAreas = await masterParamRepo
-                .GetFilterOptionsAsync(MasterParameterTypes.DAMAGE_AREA, ct);
+                .GetFilterOptions(MasterParameterTypes.DAMAGE_AREA, ct);
 
             var DamageNotes = await inspectionRepo.GetDamageNotes(ct);
 
@@ -98,10 +107,68 @@ namespace RahilCore.Application.Features.Inspections
                 DamageNotes = DamageNotes
             };
         }
-        
-        public async Task<IReadOnlyList<FilterOptionDto>> GetDamageAreaItems(long id,long areaId, CancellationToken ct = default)
+
+        public async Task<IReadOnlyList<FilterOptionDto>> GetDamageAreaItems(long id, long areaId, CancellationToken ct = default)
         {
             return await inspectionRepo.GetDamageAreaItems(id, areaId, ct);
+        }
+
+        public async Task<InspectionVehicleOptions?> GetVehicleOptions(CancellationToken ct = default)
+        {
+            var colors = await vehicleRepo.GetColorLookup(ct);
+            var brands = await vehicleRepo.GetBrandLookup(ct);
+            var vehicleParams = await masterParamRepo.GetByParamGroups(MasterParameterGroups.VEHICLE, ct);
+
+            return new InspectionVehicleOptions
+            {
+                Colors = colors,
+                Brands = brands,
+
+                BodyTypes = vehicleParams
+                    .Where(x => x.ParamCode == MasterParameterTypes.CAR_BODY_TYPE)
+                    .Select(x => new FilterOptionDto
+                    {
+                        Id = x.Id,
+                        Name = x.ParamName ?? string.Empty
+                    })
+                    .ToList(),
+
+                Materials = vehicleParams
+                    .Where(x => x.ParamCode == MasterParameterTypes.INTERIOR_MATERIAL)
+                    .Select(x => new FilterOptionDto
+                    {
+                        Id = x.Id,
+                        Name = x.ParamName ?? string.Empty
+                    })
+                    .ToList(),
+
+                FuelTypes = vehicleParams
+                    .Where(x => x.ParamCode == MasterParameterTypes.FUEL_TYPE)
+                    .Select(x => new FilterOptionDto
+                    {
+                        Id = x.Id,
+                        Name = x.ParamName ?? string.Empty
+                    })
+                    .ToList(),
+
+                Transmissions = vehicleParams
+                    .Where(x => x.ParamCode == MasterParameterTypes.TRANSMISSION_TYPE)
+                    .Select(x => new FilterOptionDto
+                    {
+                        Id = x.Id,
+                        Name = x.ParamName ?? string.Empty
+                    })
+                    .ToList(),
+
+                OwnershipTypes = vehicleParams
+                    .Where(x => x.ParamCode == MasterParameterTypes.OWNERSHIP_TYPE)
+                    .Select(x => new FilterOptionDto
+                    {
+                        Id = x.Id,
+                        Name = x.ParamName ?? string.Empty
+                    })
+                    .ToList()
+            };
         }
 
 
@@ -1235,6 +1302,9 @@ namespace RahilCore.Application.Features.Inspections
             if (string.IsNullOrWhiteSpace(photo.ObjectKey))
                 throw new BusinessException(400, "Object key error.");
 
+            if (string.IsNullOrWhiteSpace(photo.FileName))
+                throw new BusinessException(400, "Filename error.");
+
             if (string.IsNullOrWhiteSpace(photo.ContentType))
                 throw new BusinessException(400, "Content type file tidak valid.");
 
@@ -1244,11 +1314,11 @@ namespace RahilCore.Application.Features.Inspections
             {
                 Stream = stream,
                 FileName = photo.FileName,
-                ContentType = photo.ContentType!
+                ContentType = photo.ContentType ?? FileContentTypes.Webp
             };
         }
 
-        public async Task DamageAdd(long id,string username,DamageAddRequest request,CancellationToken ct = default)
+        public async Task DamageAdd(long id, string username, DamageAddRequest request, CancellationToken ct = default)
         {
             ArgumentNullException.ThrowIfNull(request);
 
@@ -1310,7 +1380,7 @@ namespace RahilCore.Application.Features.Inspections
                         400,
                         "Format file harus JPG, JPEG, PNG, atau WebP.");
 
-                if (!mimeTypes.Contains(upload.ContentType,StringComparer.OrdinalIgnoreCase))
+                if (!mimeTypes.Contains(upload.ContentType, StringComparer.OrdinalIgnoreCase))
                     throw new BusinessException(400, "Tipe file tidak valid.");
 
                 var now = DateTime.UtcNow;
@@ -1351,7 +1421,7 @@ namespace RahilCore.Application.Features.Inspections
                 webpStream.Position = 0;
 
                 // Upload to S3
-                await objectStorageService.UploadAsync(webpStream,objectKey,FileContentTypes.Webp,ct);
+                await objectStorageService.UploadAsync(webpStream, objectKey, FileContentTypes.Webp, ct);
 
                 uploadedObjectKey = objectKey;
 
@@ -1584,6 +1654,9 @@ namespace RahilCore.Application.Features.Inspections
             if (string.IsNullOrWhiteSpace(photo.ObjectKey))
                 throw new BusinessException(400, "Object key error.");
 
+            if (string.IsNullOrWhiteSpace(photo.FileName))
+                throw new BusinessException(400, "Filename error.");
+
             if (string.IsNullOrWhiteSpace(photo.ContentType))
                 throw new BusinessException(400, "Content type file tidak valid.");
 
@@ -1593,8 +1666,490 @@ namespace RahilCore.Application.Features.Inspections
             {
                 Stream = stream,
                 FileName = photo.FileName,
-                ContentType = photo.ContentType!
+                ContentType = photo.ContentType ?? FileContentTypes.Webp
             };
+        }
+
+        public async Task VehicleUpdate(long id, long vehicleId, string username, VehicleUpdateRequest request, CancellationToken ct = default)
+        {
+            ArgumentNullException.ThrowIfNull(request);
+
+            await uow.BeginTransactionAsync(ct);
+
+            try
+            {
+                var inspection = await inspectionRepo.GetInspVehicleForUpdate(id, vehicleId, ct);
+
+                if (inspection is null)
+                    throw new BusinessException(404, "Inspection tidak ditemukan.");
+
+                if (inspection.OrderItem is null)
+                    throw new BusinessException(404, "Data order tidak ditemukan.");
+
+                var vehicle = inspection.OrderItem.Vehicle;
+
+                if (vehicle is null)
+                    throw new BusinessException(404, "Data kendaraan tidak ditemukan.");
+
+                if (inspection.StatusId != InspectionStatus.UNDER_SCORING)
+                    throw new BusinessException(400, "Inspection tidak dalam status scoring.");
+
+                var now = DateTime.UtcNow;
+                var note = request.Note?.Trim();
+
+                // Basic information
+                if (request.PlateNo is not null)
+                    vehicle.PlateNo = request.PlateNo.Trim();
+
+                if (request.YearOfManufacture.HasValue)
+                    vehicle.YearOfManufacture = request.YearOfManufacture.Value;
+
+                if (request.Vin is not null)
+                    vehicle.Vin = request.Vin.Trim();
+
+                if (request.EngineNo is not null)
+                    vehicle.EngineNo = request.EngineNo.Trim();
+
+                if (request.TaxExpiryDate.HasValue)
+                    vehicle.TaxExpiryDate = request.TaxExpiryDate.Value;
+
+                if (request.Odometer.HasValue)
+                    vehicle.Odometer = request.Odometer.Value;
+
+                if (request.EngineCapacity.HasValue)
+                    vehicle.EngineCapacity = request.EngineCapacity.Value;
+
+                if (request.FirstOwnership.HasValue)
+                    vehicle.FirstOwnership = request.FirstOwnership.Value;
+
+                // Brand, model and variant
+                if (request.BrandId.HasValue ||
+                    request.ModelId.HasValue ||
+                    request.VariantId.HasValue)
+                {
+                    var brandId = request.BrandId ?? vehicle.BrandId;
+                    var modelId = request.ModelId ?? vehicle.ModelId;
+                    var variantId = request.VariantId ?? vehicle.VariantId;
+
+                    if (brandId.HasValue && modelId.HasValue && variantId.HasValue)
+                    {
+                        if (!await vehicleRepo.IsValidBrandModelVariantAsync(
+                                brandId.Value,
+                                modelId.Value,
+                                variantId.Value,
+                                ct))
+                            throw new BusinessException(400, "Brand, model, atau variant tidak valid.");
+                    }
+
+                    vehicle.BrandId = brandId;
+                    vehicle.ModelId = modelId;
+                    vehicle.VariantId = variantId;
+                }
+
+                // Exterior color
+                if (request.ExteriorColorId.HasValue)
+                {
+                    if (!await vehicleRepo.ExistsColorAsync(request.ExteriorColorId.Value, ct))
+                        throw new BusinessException(400, "Warna eksterior tidak valid.");
+
+                    vehicle.ExteriorColorId = request.ExteriorColorId.Value;
+                }
+
+                // Other vehicle parameters
+                if (request.BodyTypeId.HasValue)
+                    vehicle.BodyTypeId = request.BodyTypeId.Value;
+
+                if (request.InteriorColorId.HasValue)
+                {
+                    if (!await vehicleRepo.ExistsColorAsync(
+                            request.InteriorColorId.Value, ct))
+                        throw new BusinessException(400, "Warna interior tidak valid.");
+
+                    vehicle.InteriorColorId = request.InteriorColorId.Value;
+                }
+
+                if (request.InteriorMaterialId.HasValue)
+                    vehicle.InteriorMaterialId = request.InteriorMaterialId.Value;
+
+                if (request.FuelTypeId.HasValue)
+                    vehicle.FuelTypeId = request.FuelTypeId.Value;
+
+                if (request.TransmissionId.HasValue)
+                    vehicle.TransmissionId = request.TransmissionId.Value;
+
+                if (request.OwnershipTypeId.HasValue)
+                    vehicle.OwnershipTypeId = request.OwnershipTypeId.Value;
+
+                // Update vehicle photo
+                if (request.Photo is { Length: > 0 } upload)
+                {
+                    // Validasi extension, content type, dan maksimal 3 MB.
+
+                    await using var sourceStream = upload.OpenReadStream();
+
+                    await using var webpStream =
+                        await ImageWebpConverter.ConvertForStorageAsync(
+                            sourceStream,
+                            maxDimension: 1200,
+                            quality: 75,
+                            ct: ct);
+
+                    var fileName = $"{Path.GetFileNameWithoutExtension(upload.FileName)}.webp";
+
+                    var fileSize = webpStream.Length;
+
+                    // Gunakan key lama jika tersedia.
+                    var objectKey = vehicle.StorageKey;
+
+                    // Jika belum memiliki foto, buat object key baru.
+                    if (string.IsNullOrWhiteSpace(objectKey))
+                    {
+                        objectKey = $"inspections/{id}/{now:yyyy/MM}/vehicles/{Guid.NewGuid():N}.webp";
+                    }
+
+                    var submissionFile = await inspectionRepo.GetSubmissinFile(inspection.Id, objectKey, ct);
+
+                    webpStream.Position = 0;
+
+                    await objectStorageService.UploadAsync(webpStream, objectKey, FileContentTypes.Webp, ct);
+
+                    vehicle.FileName = fileName;
+                    vehicle.StorageKey = objectKey;
+                    vehicle.FileType = FileContentTypes.Webp;
+                    vehicle.FileSize = fileSize;
+
+                    if (submissionFile != null)
+                    {
+                        submissionFile.FileName = fileName;
+                        submissionFile.FileSize = fileSize;
+                        submissionFile.ContentType = FileContentTypes.Webp;
+                    }
+                }
+
+                vehicle.UpdatedAt = now;
+                vehicle.UpdatedBy = username;
+                vehicle.UpdatedNote = note;
+
+                // Update inspection result
+                inspection.UpdatedAt = now;
+                inspection.UpdatedNote = note;
+                inspection.UpdatedBy = username;
+
+                activityRepo.Add(new ActivityLogEn
+                {
+                    OrderId = inspection.OrderItem.OrderId,
+                    OrderItemId = inspection.OrderItem.Id,
+                    EntityId = inspection.Id,
+                    EntityTypeId = ActivityEntityType.INSPECTION,
+                    ActionCodeId = ActivityActionCode.INSP_ITEM_UPDATE,
+                    Description = "Inspetion vehicle updated",
+                    ActorUsername = username,
+                    CreatedAt = now,
+                    Metadata = JsonSerializer.Serialize(new
+                    {
+                        VehicleId = vehicle.Id
+                    })
+                });
+
+
+                await uow.SaveChangesAsync(ct);
+                await uow.CommitAsync(ct);
+            }
+            catch
+            {
+                await uow.RollbackAsync(CancellationToken.None);
+                throw;
+            }
+        }
+
+        public async Task<FileDownloadDto?> DownloadVehiclePhoto(long id, long vehicleId, CancellationToken ct = default)
+        {
+            var photo = await inspectionRepo.GetInspVehiclePhoto(id, vehicleId, ct);
+
+            if (photo is null) return null;
+
+            if (string.IsNullOrWhiteSpace(photo.StorageKey))
+                throw new BusinessException(400, "Object key error.");
+
+            if (string.IsNullOrWhiteSpace(photo.FileName))
+                throw new BusinessException(400, "Filename error.");
+
+            if (string.IsNullOrWhiteSpace(photo.FileType))
+                throw new BusinessException(400, "Content type file tidak valid.");
+
+            var stream = await objectStorageService.DownloadStreamAsync(photo.StorageKey, ct);
+
+            return new FileDownloadDto
+            {
+                Stream = stream,
+                FileName = photo.FileName,
+                ContentType = photo.FileType ?? FileContentTypes.Webp
+            };
+        }
+
+        public async Task SendReport(long id, string username, CancellationToken ct = default)
+        {
+            // 1. Get inspection data
+            var inspection = await inspectionRepo.GetInspectionForSendReport(id, ct);
+
+            if (inspection is null)
+                throw new BusinessException(404, "Inspection tidak ditemukan.");
+
+            if (inspection.StatusId != InspectionStatus.APPROVED)
+                throw new BusinessException(400, "Inspection belum berstatus approved.");
+
+            var orderItem = inspection.OrderItem
+                ?? throw new BusinessException(400, "Data order tidak ditemukan.");
+
+            var vehicle = orderItem.Vehicle
+                ?? throw new BusinessException(400, "Data kendaraan tidak ditemukan.");
+
+            var customer = orderItem.Order?.Customer
+                ?? throw new BusinessException(400, "Data customer tidak ditemukan.");
+
+            var recipientEmail = customer.Email?.Trim();
+
+            if (string.IsNullOrWhiteSpace(recipientEmail))
+                throw new BusinessException(400, "Email customer belum tersedia.");
+
+            if (string.IsNullOrWhiteSpace(inspection.RptStorageKeyPub))
+                throw new BusinessException(400, "Laporan inspeksi belum tersedia.");
+
+            if (string.IsNullOrWhiteSpace(_appOptions.PublicBaseUrl))
+                throw new InvalidOperationException("Public API URL belum dikonfigurasi.");
+
+            // 2. Reserve email attempt
+            long attemptId = 0;
+
+            List<string> ccEmails = [];
+            List<string> bccEmails = [];
+
+            var maxAttemptsReached = false;
+
+            await uow.BeginTransactionAsync(ct);
+
+            try
+            {
+                var emailLog = await inspectionRepo.GetEmailLogForUpdate(id, ct);
+
+                if (emailLog is null)
+                    throw new BusinessException(400, "Data pengiriman email belum tersedia.");
+
+                if (emailLog.Status == EmailStatus.SENT)
+                    throw new BusinessException(400, "Laporan sudah berhasil dikirim.");
+
+                if (emailLog.Status == EmailStatus.SENDING)
+                    throw new BusinessException(409, "Pengiriman email sedang diproses.");
+
+                if (emailLog.AttemptCount >= emailLog.MaxAttempts)
+                {
+                    emailLog.Status = EmailStatus.MAX_ATTEMPTS;
+                    emailLog.UpdatedAt = DateTime.UtcNow;
+
+                    await uow.SaveChangesAsync(ct);
+                    maxAttemptsReached = true;
+                }
+                else
+                {
+                    var now = DateTime.UtcNow;
+
+                    var attemptNo = emailLog.AttemptCount + 1;
+
+                    // Capture CC and BCC before leaving this scope
+                    ccEmails = emailLog.CcEmails?.ToList() ?? [];
+                    bccEmails = emailLog.BccEmails?.ToList() ?? [];
+
+                    emailLog.RecipientEmail = recipientEmail;
+                    emailLog.Status = EmailStatus.SENDING;
+                    emailLog.AttemptCount = attemptNo;
+                    emailLog.LastAttemptAt = now;
+                    emailLog.LastError = null;
+                    emailLog.UpdatedAt = now;
+
+                    var attempt = new InspectionEmailAttemptEn
+                    {
+                        EmailLogId = emailLog.Id,
+                        CycleNo = emailLog.CycleNo,
+                        AttemptNo = attemptNo,
+                        RecipientEmail = recipientEmail,
+                        Status = EmailStatus.SENDING,
+                        AttemptedAt = now
+                    };
+
+                    inspectionRepo.AddEmailAttempt(attempt);
+
+                    await uow.SaveChangesAsync(ct);
+
+                    attemptId = attempt.Id;
+                }
+
+                await uow.CommitAsync(ct);
+            }
+            catch
+            {
+                await uow.RollbackAsync(CancellationToken.None);
+                throw;
+            }
+
+            if (maxAttemptsReached)
+            {
+                throw new BusinessException(
+                    400,
+                    "Batas maksimal pengiriman email sudah tercapai.");
+            }
+
+            if (attemptId == 0)
+                throw new InvalidOperationException("Email attempt tidak berhasil dibuat.");
+
+            // 3. Send email
+            var emailSent = false;
+
+            try
+            {
+                // Create pending public access token
+                var publicToken = await inspectionRepo.CreatePublicAccessToken(
+                    inspection.Id,
+                    username,
+                    ct);
+
+                var baseUrl = _appOptions.PublicBaseUrl.TrimEnd('/');
+
+                var reportUrl =
+                    $"{baseUrl}/api/public/inspections/{publicToken}/report";
+
+                string? certificateUrl = null;
+
+                if (!string.IsNullOrWhiteSpace(inspection.CrtStorageKeyPub))
+                {
+                    certificateUrl =
+                        $"{baseUrl}/api/public/inspections/{publicToken}/certificate";
+                }
+
+                var vehicleName = string.Join(
+                    " ",
+                    new[]
+                    {
+                        vehicle.Brand?.Name,
+                        vehicle.Model?.Name
+                    }.Where(x => !string.IsNullOrWhiteSpace(x)));
+
+                if (string.IsNullOrWhiteSpace(vehicleName))
+                    vehicleName = "Kendaraan";
+
+                var emailBody = await emailTemplateService.RenderInspectionReportAsync(
+                    new InspectionReportEmailDto
+                    {
+                        CustomerName = customer.CustName,
+                        VehicleName = vehicleName,
+                        PlateNo = vehicle.PlateNo ?? "-",
+                        ReportUrl = reportUrl,
+                        CertificateUrl = certificateUrl
+                    },
+                    ct);
+
+                var emailResult = await emailService.SendAsync(
+                    new EmailSendRequest
+                    {
+                        To = recipientEmail,
+                        Cc = ccEmails,
+                        Bcc = bccEmails,
+                        Subject = $"Laporan Hasil Inspeksi - {vehicleName} {vehicle.PlateNo}",
+                        Body = emailBody
+                    },
+                    ct);
+
+                // SMTP has accepted the email.
+                emailSent = true;
+
+                // 4. Activate token and mark email as SENT
+                await uow.BeginTransactionAsync(ct);
+
+                try
+                {
+                    var emailLog = await inspectionRepo.GetEmailLogForUpdate(id, ct);
+
+                    var attempt = await inspectionRepo.GetEmailAttempt(attemptId, ct);
+
+                    if (emailLog is null || attempt is null)
+                        throw new InvalidOperationException(
+                            "Email log atau attempt tidak ditemukan.");
+
+                    var now = DateTime.UtcNow;
+
+                    // Activate new token and revoke previous active tokens
+                    await inspectionRepo.ActivatePublicAccessToken(
+                        inspection.Id,
+                        publicToken,
+                        username,
+                        ct);
+
+                    emailLog.Status = EmailStatus.SENT;
+                    emailLog.SentAt = now;
+                    emailLog.LastError = null;
+                    emailLog.UpdatedAt = now;
+
+                    attempt.Status = EmailStatus.SENT;
+                    attempt.ProviderMessageId = emailResult.MessageId;
+                    attempt.CompletedAt = now;
+
+                    await uow.SaveChangesAsync(ct);
+                    await uow.CommitAsync(ct);
+                }
+                catch
+                {
+                    await uow.RollbackAsync(CancellationToken.None);
+                    throw;
+                }
+            }
+            catch (Exception ex)
+            {
+                // 5. Mark email as FAILED only if SMTP did not accept it.
+                // If SMTP accepted it but database finalization failed,
+                // keep the log as SENDING for manual reconciliation.
+                if (!emailSent)
+                {
+                    try
+                    {
+                        await uow.BeginTransactionAsync(CancellationToken.None);
+
+                        var emailLog = await inspectionRepo.GetEmailLogForUpdate(
+                            id,
+                            CancellationToken.None);
+
+                        var attempt = await inspectionRepo.GetEmailAttempt(
+                            attemptId,
+                            CancellationToken.None);
+
+                        if (emailLog is not null && attempt is not null)
+                        {
+                            var now = DateTime.UtcNow;
+
+                            emailLog.Status =
+                                emailLog.AttemptCount >= emailLog.MaxAttempts
+                                    ? EmailStatus.MAX_ATTEMPTS
+                                    : EmailStatus.FAILED;
+
+                            emailLog.LastError = ex.Message;
+                            emailLog.UpdatedAt = now;
+
+                            attempt.Status = EmailStatus.FAILED;
+                            attempt.ErrorMessage = ex.Message;
+                            attempt.CompletedAt = now;
+
+                            await uow.SaveChangesAsync(CancellationToken.None);
+                        }
+
+                        await uow.CommitAsync(CancellationToken.None);
+                    }
+                    catch
+                    {
+                        await uow.RollbackAsync(CancellationToken.None);
+                        throw;
+                    }
+                }
+
+                throw;
+            }
         }
     }
 }

@@ -152,7 +152,7 @@ namespace RahilCore.Application.Features.Customers
             var cities = await cityRepo.GetForFilter(ct);
 
             var customerTypes = await masterParameterRepo
-                .GetFilterOptionsAsync(MasterParameterTypes.CUST_TYPE,ct);
+                .GetFilterOptions(MasterParameterTypes.CUST_TYPE,ct);
 
             var searchFields = CustomerQueryMetadata.Fields
                 .Where(x => x.CanSearch)

@@ -73,7 +73,6 @@ export default function OrderDetailHeader({
                                 {canEdit && (
                                     <DropdownMenuItem
                                         onClick={() => {
-                                            console.log("Edit clicked");
                                             onEdit();
                                         }}
                                         className="cursor-pointer whitespace-nowrap"
@@ -88,7 +87,6 @@ export default function OrderDetailHeader({
                                 {canCancel && (
                                     <DropdownMenuItem
                                         onClick={() => {
-                                            console.log("Cancel clicked");
                                             onCancel();
                                         }}
                                         className="cursor-pointer whitespace-nowrap text-destructive focus:text-destructive"

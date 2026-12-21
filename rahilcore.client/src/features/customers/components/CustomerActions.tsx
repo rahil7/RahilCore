@@ -45,7 +45,7 @@ export default function CustomerActions({
 
                 <DropdownMenuItem
                     variant="destructive"
-                    onClick={() => console.log("Delete:", customerId)}
+                    onClick={() => console.log("Delete:")}
                 >
                     <Trash2 className="mr-2 h-4 w-4" />
                     Delete

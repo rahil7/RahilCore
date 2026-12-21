@@ -12,6 +12,8 @@ namespace RahilCore.Domain.Entities
 
         public string? ParamName { get; set; }
 
+        public string? ParamGroup { get; set; }
+
         public string? Description { get; set; }
 
         public int SortOrder { get; set; }

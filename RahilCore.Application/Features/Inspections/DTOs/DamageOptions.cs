@@ -1,7 +1,7 @@
 ﻿using RahilCore.Application.Common.DTOs;
 using RahilCore.Application.Features.Mastrers;
 
-namespace RahilCore.Application.Features.Inspections
+namespace RahilCore.Application.Features.Inspections.DTOs
 {
     public sealed class DamageOptions
     {

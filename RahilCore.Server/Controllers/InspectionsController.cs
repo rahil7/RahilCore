@@ -74,6 +74,19 @@ namespace RahilCore.Server.Controllers
                     Data: options));
         }
 
+        [HttpGet("vehicle-options")]
+        public async Task<ActionResult<ApiResponse<InspectionVehicleOptions>>> GetVehicleOptions(CancellationToken ct)
+        {
+            var options = await inspectionService.GetVehicleOptions(ct);
+
+            return Ok(
+                new ApiResponse<InspectionVehicleOptions>(
+                    Success: true,
+                    Message: "Vehicle options retrieved successfully.",
+                    Data: options));
+        }
+
+
         [HttpGet("{id:long}/damage/area/{areaId:long}/items")]
         public async Task<ActionResult<ApiResponse<IReadOnlyList<FilterOptionDto>>>> GetDamageAreaItems([FromRoute] long id, [FromRoute] long areaId, CancellationToken ct)
         {
@@ -508,6 +521,72 @@ namespace RahilCore.Server.Controllers
                 file.Stream,
                 file.ContentType,
                 file.FileName);
+        }
+
+        [HttpGet("{id:long}/vehicle/{vehicleId:long}/photo/download")]
+        public async Task<IActionResult> DownloadVehiclePhoto([FromRoute] long id, long vehicleId, CancellationToken ct)
+        {
+            var file = await inspectionService.DownloadVehiclePhoto(id, vehicleId, ct);
+
+            if (file is null)
+                return NotFound();
+
+            return File(
+                file.Stream,
+                file.ContentType,
+                file.FileName);
+        }
+
+
+        [HttpPatch("{id:long}/vehicle/{vehicleId:long}")]
+        [Consumes("multipart/form-data")]
+        public async Task<ActionResult<ApiResponse>> VehicleUpdate([FromRoute] long id, [FromRoute] long vehicleId, [FromForm] VehicleUpdateRequest request, CancellationToken ct)
+        {
+            var username = User.FindFirstValue("username");
+
+            if (string.IsNullOrWhiteSpace(username))
+            {
+                return Unauthorized(
+                    new ApiResponse(
+                        Success: false,
+                        Message: "User identity not found."));
+            }
+
+            var userLevel = User.FindFirstValue("userlevel");
+
+            if (!UserLevelCode.ALLOWED_SCORING.Contains(userLevel))
+            {
+                return Forbid();
+            }
+
+            await inspectionService.VehicleUpdate(id, vehicleId, username, request, ct);
+
+            return Ok(ApiResponse.SuccessResponse("Damage updated successfully."));
+        }
+
+        [HttpPost("{id:long}/send-report")]
+        public async Task<ActionResult<ApiResponse>> SendReport([FromRoute] long id,CancellationToken ct)
+        {
+            var username = User.FindFirstValue("username");
+
+            if (string.IsNullOrWhiteSpace(username))
+            {
+                return Unauthorized(
+                    new ApiResponse(
+                        Success: false,
+                        Message: "User identity not found."));
+            }
+
+            var userLevel = User.FindFirstValue("userlevel");
+
+            if (!UserLevelCode.ALLOWED_SEND_REPORT.Contains(userLevel))
+            {
+                return Forbid();
+            }
+
+            await inspectionService.SendReport(id, username, ct);
+
+            return Ok(ApiResponse.SuccessResponse("Email laporan inspeksi berhasil dikirim."));
         }
     }
 }

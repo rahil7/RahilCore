@@ -1,0 +1,127 @@
+﻿
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Laporan Hasil Inspeksi</title>
+</head>
+<body style="margin:0;padding:0;background-color:#f3f4f6;font-family:Arial,Helvetica,sans-serif;color:#333333;">
+
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0"
+           style="background-color:#f3f4f6;padding:30px 15px;">
+        <tr>
+            <td align="center">
+
+                <table role="presentation" width="600" cellspacing="0" cellpadding="0"
+                       style="max-width:600px;width:100%;background-color:#ffffff;border-radius:8px;overflow:hidden;">
+
+                    <!-- Header -->
+                    <tr>
+                        <td style="padding:28px 30px 20px;text-align:center;">
+                            <h1 style="margin:0;color:#0b2d5c;font-size:25px;letter-spacing:1px;">
+                                FAST INSPECTION
+                            </h1>
+                            <p style="margin:7px 0 0;color:#777777;font-size:11px;letter-spacing:0.5px;">
+                                AUTOMOTIVE WARRANTY AND INSPECTION SERVICES
+                            </p>
+                            <div style="height:3px;background-color:#f5b51b;margin-top:20px;"></div>
+                        </td>
+                    </tr>
+
+                    <!-- Content -->
+                    <tr>
+                        <td style="padding:10px 30px 30px;">
+
+                            <h2 style="margin:10px 0 24px;color:#0b2d5c;font-size:20px;">
+                                Laporan Hasil Inspeksi
+                            </h2>
+
+                            <p style="font-size:14px;line-height:1.7;">
+                                Yth. Bapak/Ibu <strong>{{ customer_name }}</strong>,
+                            </p>
+
+                            <p style="font-size:14px;line-height:1.7;">
+                                Terima kasih telah menggunakan layanan FAST Inspection.
+                            </p>
+
+                            <p style="font-size:14px;line-height:1.7;">
+                                <strong>Kendaraan:</strong> {{ vehicle_name }}<br>
+                                <strong>Nomor Polisi:</strong> {{ plate_no }}
+                            </p>
+
+                            <p style="font-size:14px;line-height:1.7;">
+                                Laporan hasil inspeksi kendaraan Anda telah tersedia.
+                                Silakan klik tombol berikut untuk melihat dokumen:
+                            </p>
+
+                            <!-- Report Button -->
+                            <table role="presentation" cellspacing="0" cellpadding="0"
+                                   style="margin:22px 0 12px;">
+                                <tr>
+                                    <td bgcolor="#0b2d5c" style="border-radius:5px;">
+                                        <a href="{{ report_url }}"
+                                           target="_blank"
+                                           style="display:inline-block;padding:12px 22px;color:#ffffff;text-decoration:none;font-size:14px;font-weight:bold;">
+                                            Lihat Laporan Inspeksi
+                                        </a>
+                                    </td>
+                                </tr>
+                            </table>
+
+                            <!-- Certificate Button -->
+                            {{ if certificate_url }}
+                            <table role="presentation" cellspacing="0" cellpadding="0"
+                                   style="margin:12px 0 22px;">
+                                <tr>
+                                    <td bgcolor="#f5b51b" style="border-radius:5px;">
+                                        <a href="{{ certificate_url }}"
+                                           target="_blank"
+                                           style="display:inline-block;padding:12px 22px;color:#0b2d5c;text-decoration:none;font-size:14px;font-weight:bold;">
+                                            Lihat Sertifikat
+                                        </a>
+                                    </td>
+                                </tr>
+                            </table>
+                            {{ end }}
+
+                            <p style="font-size:14px;line-height:1.7;">
+                                Untuk informasi lebih lanjut, Customer Service FAST Inspection
+                                siap membantu Anda.
+                            </p>
+
+                            <p style="font-size:14px;line-height:1.7;">
+                                Terima kasih atas kepercayaan Anda.
+                            </p>
+
+                            <p style="font-size:14px;line-height:1.7;margin-top:25px;">
+                                Salam,<br>
+                                <strong style="color:#0b2d5c;">FAST Inspection</strong>
+                            </p>
+
+                        </td>
+                    </tr>
+
+                    <!-- Footer -->
+                    <tr>
+                        <td style="background-color:#f8f9fb;padding:20px 30px;text-align:center;border-top:1px solid #eeeeee;">
+                            <p style="margin:0;color:#777777;font-size:11px;">
+                                Automotive Warranty and Inspection Services
+                            </p>
+                            <p style="margin:8px 0 0;font-size:11px;">
+                                <a href="https://fastwarranty.co.id"
+                                   style="color:#0b2d5c;text-decoration:none;">
+                                    www.fastwarranty.co.id
+                                </a>
+                            </p>
+                        </td>
+                    </tr>
+
+                </table>
+
+            </td>
+        </tr>
+    </table>
+
+</body>
+</html>

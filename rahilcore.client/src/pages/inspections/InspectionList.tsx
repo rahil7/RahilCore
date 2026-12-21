@@ -188,8 +188,6 @@ export default function InspectionList() {
                     );
                 }
 
-                console.log(response);
-
                 setInspections(response.data);
 
                 setPagination(response.pagination);

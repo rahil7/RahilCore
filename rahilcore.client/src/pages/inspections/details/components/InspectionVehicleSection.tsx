@@ -14,6 +14,7 @@ interface InspectionVehicleSectionProps {
     vehicle: InspectionVehicle;
     photoUrl?: string | null;
     photoLoading?: boolean;
+    canEdit?: boolean;
     onEdit?: () => void;
 }
 
@@ -53,6 +54,7 @@ export default function InspectionVehicleSection({
     vehicle,
     photoUrl,
     photoLoading,
+    canEdit = false,
     onEdit,
 }: InspectionVehicleSectionProps) {
     const [previewOpen, setPreviewOpen] = useState(false);
@@ -150,15 +152,17 @@ export default function InspectionVehicleSection({
                         Vehicle Information
                     </h3>
 
-                    <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        onClick={onEdit}
-                    >
-                        <Pencil className="h-3.5 w-3.5" />
-                        Edit
-                    </Button>
+                    {canEdit && (
+                        <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={onEdit}
+                        >
+                            <Pencil className="h-3.5 w-3.5" />
+                            Edit
+                        </Button>
+                    )}
                 </div>
 
                 {/* Vehicle Identity */}

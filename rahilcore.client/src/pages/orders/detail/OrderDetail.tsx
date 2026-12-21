@@ -163,8 +163,6 @@ export default function OrderDetail() {
 
                 const response = await orderService.getDetail(Number(id));
 
-                console.log(response.data);
-
                 setOrder(response.data);
             } catch (err) {
                 console.error("Failed to fetch order detail:", err);

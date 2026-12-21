@@ -13,7 +13,6 @@ import {
 import { useAuth } from "../../contexts/useAuth";
 import {
     ChangePasswordDialog,
-    type ChangePasswordRequest,
 } from "../../features/account/components/ChangePasswordDialog";
 
 interface BreadcrumbItem {
@@ -124,9 +123,9 @@ export default function Header() {
     };
 
     const handleChangePassword = async (
-        _data: ChangePasswordRequest
+        //_data: ChangePasswordRequest
     ) => {
-        console.log(_data);
+        //console.log(_data);
         throw new Error("Fitur Change Password belum terhubung ke API.");
     };
 

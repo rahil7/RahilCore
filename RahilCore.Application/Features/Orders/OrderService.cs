@@ -6,6 +6,7 @@ using RahilCore.Application.Common.Exceptions;
 using RahilCore.Application.Common.Helpers;
 using RahilCore.Application.Features.City;
 using RahilCore.Application.Features.Customers;
+using RahilCore.Application.Features.Customers.DTOs;
 using RahilCore.Application.Features.Inspections;
 using RahilCore.Application.Features.MasterParameters;
 using RahilCore.Application.Features.Orders.DTOs;
@@ -55,13 +56,13 @@ namespace RahilCore.Application.Features.Orders
         public async Task<OrderFilterOptions> GetFilterOptionsAsync(CancellationToken ct = default)
         {
             var customerTypes = await masterParameterRepo
-                .GetFilterOptionsAsync(MasterParameterTypes.CUST_TYPE, ct);
+                .GetFilterOptions(MasterParameterTypes.CUST_TYPE, ct);
 
             var inspectionStatus = await masterParameterRepo
-                .GetFilterOptionsAsync(MasterParameterTypes.ORDER_STATUS, ct);
+                .GetFilterOptions(MasterParameterTypes.ORDER_STATUS, ct);
 
             var paymentStatus = await masterParameterRepo
-                .GetFilterOptionsAsync(MasterParameterTypes.PAYMENT_STATUS, ct);
+                .GetFilterOptions(MasterParameterTypes.PAYMENT_STATUS, ct);
 
             var searchFields = OrderQueryMetadata.Fields
                 .Where(x => x.CanSearch)
@@ -94,7 +95,7 @@ namespace RahilCore.Application.Features.Orders
         public async Task<OrderPaymentCreateOption?> GetPaymentOptionsAsync(CancellationToken ct = default)
         {
             var paymentMethods = await masterParameterRepo
-                .GetFilterOptionsAsync(MasterParameterTypes.PAYMENT_METHOD, ct);
+                .GetFilterOptions(MasterParameterTypes.PAYMENT_METHOD, ct);
 
             return new OrderPaymentCreateOption
             {

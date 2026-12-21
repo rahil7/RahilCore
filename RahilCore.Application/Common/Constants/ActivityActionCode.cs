@@ -22,5 +22,6 @@
         public const long INSP_ITEM_UPDATE = 113;
         public const long INSP_DAMAGE_ADD = 114;
         public const long INSP_DAMAGE_UPDATE = 115;
+        public const long INSP_VEHICLE_UPDATE = 119;
     }
 }

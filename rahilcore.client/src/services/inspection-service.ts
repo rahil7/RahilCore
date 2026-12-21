@@ -18,7 +18,9 @@ import type {
     InspectionScoringResult,
     InspectionSubmitScoringRequest,
     InspectionTierOptions,
-    InspectionTireRequest
+    InspectionTireRequest,
+    InspectionVehicleOptions,
+    InspectionVehicleUpdateRequest
 } from "../types/inspection";
 import type { PagedResponse } from "../types/pagination";
 
@@ -82,6 +84,12 @@ export const inspectionService = {
     getTierOptions() {
         return apiClient.get<ApiResponse<InspectionTierOptions>>(
             "/api/inspections/tire-options",
+        );
+    },
+
+    getVehicleOptions() {
+        return apiClient.get<ApiResponse<InspectionVehicleOptions>>(
+            "/api/inspections/vehicle-options",
         );
     },
 
@@ -268,6 +276,59 @@ export const inspectionService = {
 
         return apiClient.patch<ApiResponse<void>>(
             `/api/inspections/${id}/damages/${damageId}`,
+            formData
+        );
+    },
+
+    downloadVehiclePhoto(id: number, vehicleId: number) {
+        return apiClient.getBlob(
+            `/api/inspections/${id}/vehicle/${vehicleId}/photo/download`
+        );
+    },
+
+    updateVehicle(
+        id: number,
+        vehicleId: number,
+        data: InspectionVehicleUpdateRequest
+    ) {
+        const formData = new FormData();
+
+        const append = (
+            key: string,
+            value: string | number | boolean | null
+        ) => {
+            if (value !== null) {
+                formData.append(key, String(value));
+            }
+        };
+
+        append("plateNo", data.plateNo);
+        append("yearOfManufacture", data.yearOfManufacture);
+        append("vin", data.vin);
+        append("engineNo", data.engineNo);
+        append("taxExpiryDate", data.taxExpiryDate);
+        append("odometer", data.odometer);
+        append("engineCapacity", data.engineCapacity);
+        append("firstOwnership", data.firstOwnership);
+        append("brandId", data.brandId);
+        append("modelId", data.modelId);
+        append("variantId", data.variantId);
+        append("exteriorColorId", data.exteriorColorId);
+        append("bodyTypeId", data.bodyTypeId);
+        append("interiorColorId", data.interiorColorId);
+        append("interiorMaterialId", data.interiorMaterialId);
+        append("fuelTypeId", data.fuelTypeId);
+        append("transmissionId", data.transmissionId);
+        append("ownershipTypeId", data.ownershipTypeId);
+
+        if (data.photo) {
+            formData.append("photo", data.photo);
+        }
+
+        formData.append("note", data.note);
+
+        return apiClient.patch<ApiResponse<void>>(
+            `/api/inspections/${id}/vehicle/${vehicleId}`,
             formData
         );
     },

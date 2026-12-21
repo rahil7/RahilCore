@@ -75,6 +75,5 @@ namespace RahilCore.Application.Features.Inspections.DTOs
         public long? FuelTypeId { get; set; }
         public long? TransmissionId { get; set; }
         public long? OwnershipTypeId { get; set; }
-
     }
 }

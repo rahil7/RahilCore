@@ -21,6 +21,8 @@ namespace RahilCore.Infrastructure.Persistence.Configurations.MasterData
 
             builder.Property(x => x.ParamName).HasColumnName("param_name");
 
+            builder.Property(x => x.ParamGroup).HasColumnName("param_group");
+
             builder.Property(x => x.Description).HasColumnName("description");
 
             builder.Property(x => x.SortOrder).HasColumnName("sort_order");

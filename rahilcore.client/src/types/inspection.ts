@@ -104,6 +104,7 @@ export interface InspectionVehicle extends Vehicle {
     exteriorColorId: number | null;
     bodyTypeId: number | null;
     interiorColorId: number | null;
+    interiorMaterialId: number | null;
     fuelTypeId: number | null;
     transmissionId: number | null;
     ownershipTypeId: number | null;
@@ -332,4 +333,37 @@ export interface DamageUpdateRequest {
     note: string;
     file?: File;
     isActive: boolean;
+}
+
+export interface InspectionVehicleOptions {
+    colors: FilterOption[];
+    brands: FilterOption[];
+    bodyTypes: FilterOption[];
+    materials: FilterOption[];
+    fuelTypes: FilterOption[];
+    transmissions: FilterOption[];
+    ownershipTypes: FilterOption[];
+}
+
+export interface InspectionVehicleUpdateRequest {
+    plateNo: string | null;
+    yearOfManufacture: number | null;
+    vin: string | null;
+    engineNo: string | null;
+    taxExpiryDate: string | null;
+    odometer: number | null;
+    engineCapacity: number | null;
+    firstOwnership: boolean | null;
+    brandId: number | null;
+    modelId: number | null;
+    variantId: number | null;
+    exteriorColorId: number | null;
+    bodyTypeId: number | null;
+    interiorColorId: number | null;
+    interiorMaterialId: number | null;
+    fuelTypeId: number | null;
+    transmissionId: number | null;
+    ownershipTypeId: number | null;
+    photo: File | null;
+    note: string;
 }

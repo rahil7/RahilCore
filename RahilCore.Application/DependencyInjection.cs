@@ -4,6 +4,7 @@ using RahilCore.Application.Features.Customers;
 using RahilCore.Application.Features.Inspections;
 using RahilCore.Application.Features.Mobile.Inspections;
 using RahilCore.Application.Features.Orders;
+using RahilCore.Application.Features.Public;
 using RahilCore.Application.Features.Users;
 using RahilCore.Application.Features.Vehicles;
 
@@ -23,6 +24,9 @@ namespace RahilCore.Application
             //Mobile
             services.AddScoped<IMobileMasterService, MobileMasterService>();
             services.AddScoped<IMobileInspectionService, MobileInspectionService>();
+
+            //Public
+            services.AddScoped<IPublicService, PublicService>();
 
             return services;
         }

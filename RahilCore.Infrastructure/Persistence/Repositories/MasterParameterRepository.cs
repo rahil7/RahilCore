@@ -22,7 +22,15 @@ namespace RahilCore.Infrastructure.Persistence.Repositories
                 .FirstOrDefaultAsync(x => x.Id == id && x.ParamType == paramType,ct);
         }
 
-        public async Task<IReadOnlyList<FilterOptionDto>> GetFilterOptionsAsync(string paramType, CancellationToken ct = default)
+        public async Task<IReadOnlyList<MasterParameterEn>> GetByParamGroups(string paramGroup, CancellationToken ct)
+        {
+            return await context.MasterParameters
+                .AsNoTracking()
+                .Where(x => x.IsActive && x.ParamGroup == paramGroup)
+                .ToListAsync(ct);
+        }
+
+        public async Task<IReadOnlyList<FilterOptionDto>> GetFilterOptions(string paramType, CancellationToken ct = default)
         {
             return await context.MasterParameters
                 .AsNoTracking()

@@ -44,6 +44,8 @@
         public const string LEADER_INSPECTOR = "LEADER_INSPECTOR";
         public const string KADIV_INSPECTOR = "KADIV_INSPECTOR";
 
+        public const string KADIV_OPERATIONAL = "KADIV_OPERATIONAL";
+
         public static readonly string[] ALLOWED_MOBILE =
         [
             INSPECTOR,
@@ -62,6 +64,13 @@
         [
             SA,
             KADIV_INSPECTOR
+        ];
+
+        public static readonly string[] ALLOWED_SEND_REPORT =
+        [
+            SA,
+            KADIV_INSPECTOR,
+            KADIV_OPERATIONAL
         ];
     }
 }
