@@ -229,6 +229,12 @@ export const inspectionService = {
         );
     },
 
+    downloadDamagePhoto(id: number, damageId: number) {
+        return apiClient.getBlob(
+            `/api/inspections/${id}/damages/${damageId}/photo/download`
+        );
+    },
+
     createDamage(id: number, data: DamageAddRequest) {
         const formData = new FormData();
 

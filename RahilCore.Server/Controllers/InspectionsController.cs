@@ -470,7 +470,6 @@ namespace RahilCore.Server.Controllers
             return Ok(ApiResponse.SuccessResponse("Damage added successfully."));
         }
 
-
         [HttpPatch("{id:long}/damages/{damageId:long}")]
         [Consumes("multipart/form-data")]
         public async Task<ActionResult<ApiResponse>> DamageUpdate([FromRoute] long id, [FromRoute] long damageId, [FromForm] DamageUpdateRequest request, CancellationToken ct)
@@ -495,6 +494,20 @@ namespace RahilCore.Server.Controllers
             await inspectionService.DamageUpdate(id, damageId, username, request, ct);
 
             return Ok(ApiResponse.SuccessResponse("Damage updated successfully."));
+        }
+
+        [HttpGet("{id:long}/damages/{damageId:long}/photo/download")]
+        public async Task<IActionResult> DownloadDamagePhoto([FromRoute] long id, long damageId, CancellationToken ct)
+        {
+            var file = await inspectionService.GetDamagePhoto(id, damageId, ct);
+
+            if (file is null)
+                return NotFound();
+
+            return File(
+                file.Stream,
+                file.ContentType,
+                file.FileName);
         }
     }
 }

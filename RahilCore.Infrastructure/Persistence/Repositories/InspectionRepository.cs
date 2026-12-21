@@ -1010,6 +1010,13 @@ namespace RahilCore.Infrastructure.Persistence.Repositories
                 .FirstOrDefaultAsync(x => x.ResultId == itemId, ct);
         }
 
+        public async Task<InspectionDamageResultFileEn?> GetInspDamagePhoto(long damageId, CancellationToken ct = default)
+        {
+            return await context.InspectionDamageResultFiles
+                .AsNoTracking()
+                .FirstOrDefaultAsync(x => x.ResultId == damageId, ct);
+        }
+
         public async Task<IReadOnlyList<DamageNoteDto>> GetDamageNotes(CancellationToken ct = default)
         {
             return await context.MasterInspectionDamageNotes

@@ -12,6 +12,7 @@ namespace RahilCore.Application.Features.Inspections
         Task DamageUpdate(long id, long damageId, string username, DamageUpdateRequest request, CancellationToken ct = default);
         Task<IReadOnlyList<FilterOptionDto>> GetDamageAreaItems(long id,long areaId, CancellationToken ct = default);
         Task<DamageOptions?> GetDamageOptions(CancellationToken ct = default);
+        Task<FileDownloadDto?> GetDamagePhoto(long id, long damageId, CancellationToken ct = default);
         Task<InspectionDetailDto?> GetDetail(long id, CancellationToken ct = default);
         Task<InspectionFilterOptions?> GetFilterOptions(CancellationToken ct = default);
         Task<FileDownloadDto?> GetItemPhoto(long id, long itemId, CancellationToken ct);

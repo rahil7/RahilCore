@@ -339,6 +339,7 @@ export default function InspectionScoringWorkspace({
                                 !damageError &&
                                 damageLoaded && (
                                     <InspectionScoringDamageList
+                                        inspectionId={inspectionId}
                                         damages={damages}
                                         readOnly={readOnly}
                                         onEdit={handleEditDamage}

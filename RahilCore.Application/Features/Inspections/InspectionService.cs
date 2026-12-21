@@ -1574,5 +1574,27 @@ namespace RahilCore.Application.Features.Inspections
                 throw;
             }
         }
+
+        public async Task<FileDownloadDto?> GetDamagePhoto(long id, long damageId, CancellationToken ct)
+        {
+            var photo = await inspectionRepo.GetInspDamagePhoto(damageId, ct);
+
+            if (photo is null) return null;
+
+            if (string.IsNullOrWhiteSpace(photo.ObjectKey))
+                throw new BusinessException(400, "Object key error.");
+
+            if (string.IsNullOrWhiteSpace(photo.ContentType))
+                throw new BusinessException(400, "Content type file tidak valid.");
+
+            var stream = await objectStorageService.DownloadStreamAsync(photo.ObjectKey, ct);
+
+            return new FileDownloadDto
+            {
+                Stream = stream,
+                FileName = photo.FileName,
+                ContentType = photo.ContentType!
+            };
+        }
     }
 }
