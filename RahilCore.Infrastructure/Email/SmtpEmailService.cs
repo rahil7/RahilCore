@@ -55,7 +55,26 @@ namespace RahilCore.Infrastructure.Email
                 HtmlBody = request.Body
             }.ToMessageBody();
 
-            using var client = new SmtpClient();
+            using var client = new SmtpClient
+            {
+                CheckCertificateRevocation = false
+            };
+
+            //client.ServerCertificateValidationCallback = (sender, certificate, chain, errors) =>
+            //{
+            //    Console.WriteLine($"SSL Errors: {errors}");
+
+            //    if (chain is not null)
+            //    {
+            //        foreach (var status in chain.ChainStatus)
+            //        {
+            //            Console.WriteLine(
+            //                $"Certificate Status: {status.Status} - {status.StatusInformation}");
+            //        }
+            //    }
+
+            //    return errors == System.Net.Security.SslPolicyErrors.None;
+            //};
 
             await client.ConnectAsync(
                 _options.Host,
@@ -81,9 +100,16 @@ namespace RahilCore.Infrastructure.Email
             {
                 if (client.IsConnected)
                 {
-                    await client.DisconnectAsync(
-                        true,
-                        CancellationToken.None);
+                    try
+                    {
+                        await client.DisconnectAsync(
+                            true,
+                            CancellationToken.None);
+                    }
+                    catch
+                    {
+                        // Ignore disconnect failure.
+                    }
                 }
             }
 

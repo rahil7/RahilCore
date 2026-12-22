@@ -519,7 +519,7 @@ export default function InspectionVehicleEditDialog({
             `${baseName}${extension}`,
             {
                 type: mimeType,
-                lastModified: Date.now(),
+                lastModified: selectedFile?.lastModified,
             }
         );
     };

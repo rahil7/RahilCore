@@ -838,7 +838,7 @@ namespace RahilCore.Application.Features.Inspections
 
                 await objectStorageService.CopyAsync(insp.RptStorageKeyInt, reportPublishKey, ct);
 
-                insp.CrtStorageKeyPub = reportPublishKey;
+                insp.RptStorageKeyPub = reportPublishKey;
 
                 publishedKeys.Add(reportPublishKey);
 
