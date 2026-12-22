@@ -126,7 +126,7 @@ namespace RahilCore.Application.Features.Inspections
                 Brands = brands,
 
                 BodyTypes = vehicleParams
-                    .Where(x => x.ParamCode == MasterParameterTypes.CAR_BODY_TYPE)
+                    .Where(x => x.ParamType == MasterParameterTypes.CAR_BODY_TYPE)
                     .Select(x => new FilterOptionDto
                     {
                         Id = x.Id,
@@ -135,7 +135,7 @@ namespace RahilCore.Application.Features.Inspections
                     .ToList(),
 
                 Materials = vehicleParams
-                    .Where(x => x.ParamCode == MasterParameterTypes.INTERIOR_MATERIAL)
+                    .Where(x => x.ParamType == MasterParameterTypes.INTERIOR_MATERIAL)
                     .Select(x => new FilterOptionDto
                     {
                         Id = x.Id,
@@ -144,7 +144,7 @@ namespace RahilCore.Application.Features.Inspections
                     .ToList(),
 
                 FuelTypes = vehicleParams
-                    .Where(x => x.ParamCode == MasterParameterTypes.FUEL_TYPE)
+                    .Where(x => x.ParamType == MasterParameterTypes.FUEL_TYPE)
                     .Select(x => new FilterOptionDto
                     {
                         Id = x.Id,
@@ -153,7 +153,7 @@ namespace RahilCore.Application.Features.Inspections
                     .ToList(),
 
                 Transmissions = vehicleParams
-                    .Where(x => x.ParamCode == MasterParameterTypes.TRANSMISSION_TYPE)
+                    .Where(x => x.ParamType == MasterParameterTypes.TRANSMISSION_TYPE)
                     .Select(x => new FilterOptionDto
                     {
                         Id = x.Id,
@@ -162,7 +162,7 @@ namespace RahilCore.Application.Features.Inspections
                     .ToList(),
 
                 OwnershipTypes = vehicleParams
-                    .Where(x => x.ParamCode == MasterParameterTypes.OWNERSHIP_TYPE)
+                    .Where(x => x.ParamType == MasterParameterTypes.OWNERSHIP_TYPE)
                     .Select(x => new FilterOptionDto
                     {
                         Id = x.Id,
@@ -2180,6 +2180,50 @@ namespace RahilCore.Application.Features.Inspections
 
                 throw;
             }
+        }
+
+        public async Task<FileDownloadDto?> ReportDownload(long id, CancellationToken ct = default)
+        {
+            var insp = await inspectionRepo.GetInspectionById(id, ct);
+
+            if (insp is null) return null;
+
+            if (string.IsNullOrWhiteSpace(insp.RptStorageKeyPub))
+                throw new BusinessException(400, "Report tidak tersedia.");
+
+            if (string.IsNullOrWhiteSpace(insp.RptFileName))
+                throw new BusinessException(400, "Filename error.");
+
+            var stream = await objectStorageService.DownloadStreamAsync(insp.RptStorageKeyPub, ct);
+
+            return new FileDownloadDto
+            {
+                Stream = stream,
+                FileName = insp.RptFileName,
+                ContentType = FileContentTypes.Pdf
+            };
+        }
+
+        public async Task<FileDownloadDto?> CertificateDownload(long id, CancellationToken ct = default)
+        {
+            var insp = await inspectionRepo.GetInspectionById(id, ct);
+
+            if (insp is null) return null;
+
+            if (string.IsNullOrWhiteSpace(insp.CrtStorageKeyPub))
+                throw new BusinessException(400, "Sertificate tidak tersedia.");
+
+            if (string.IsNullOrWhiteSpace(insp.CrtFileName))
+                throw new BusinessException(400, "Filename error.");
+
+            var stream = await objectStorageService.DownloadStreamAsync(insp.CrtStorageKeyPub, ct);
+
+            return new FileDownloadDto
+            {
+                Stream = stream,
+                FileName = insp.CrtFileName,
+                ContentType = FileContentTypes.Pdf
+            };
         }
     }
 }

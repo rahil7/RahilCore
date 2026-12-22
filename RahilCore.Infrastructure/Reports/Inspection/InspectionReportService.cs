@@ -442,7 +442,7 @@ namespace RahilCore.Infrastructure.Reports.Inspection
             return await pdfRenderer.RenderAsync(html, null, false, ct);
         }
 
-        public async Task<InspectionReportPreviewResponse> ReportPreview(long inspectionId, string username, CancellationToken ct = default)
+        public async Task<InspectionReportGenerateResponse> ReportGenerate(long inspectionId, string username, CancellationToken ct = default)
         {
             var insp = await inspectionRepo.GetInspectionById(inspectionId, ct);
 
@@ -488,7 +488,7 @@ namespace RahilCore.Infrastructure.Reports.Inspection
                     });
                 }
 
-                return new InspectionReportPreviewResponse
+                return new InspectionReportGenerateResponse
                 {
                     Documents = documents,
                     InspectionId = insp.Id,
@@ -590,7 +590,7 @@ namespace RahilCore.Infrastructure.Reports.Inspection
                     });
                 }
 
-                return new InspectionReportPreviewResponse
+                return new InspectionReportGenerateResponse
                 {
                     Documents = documents,
                     InspectionId = insp.Id,

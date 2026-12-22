@@ -53,7 +53,7 @@ export default function InspectionDetail() {
 
                 const response = await inspectionService.getDetail(Number(id));
 
-                console.log(response.data);
+                //console.log(response.data);
 
                 setInspection(response.data);
             } catch (err) {

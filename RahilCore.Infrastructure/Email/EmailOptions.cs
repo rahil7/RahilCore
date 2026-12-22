@@ -16,5 +16,7 @@ namespace RahilCore.Infrastructure.Email
         public string FromName { get; set; } = "FAST Inspection";
 
         public SecureSocketOptions SecureSocketOptions { get; set; } = SecureSocketOptions.StartTls;
+
+        public bool CheckCertificateRevocation { get; set; } = true;
     }
 }

@@ -33,5 +33,8 @@ namespace RahilCore.Application.Features.Inspections
         Task SubmitScoring(long id, InspectionSubmitScoringRequest request, string username, CancellationToken ct = default);
         Task TireUpdate(long id, string username, InspectionTireRequest request, CancellationToken ct = default);
         Task VehicleUpdate(long id, long vehicleId, string username, VehicleUpdateRequest request, CancellationToken ct = default);
+
+        Task<FileDownloadDto?> ReportDownload(long id, CancellationToken ct = default);
+        Task<FileDownloadDto?> CertificateDownload(long id, CancellationToken ct = default);
     }
 }

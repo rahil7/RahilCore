@@ -268,7 +268,7 @@ export interface InspectionResultInformationRequest {
     inspectionNote: string;
 }
 
-export interface InspectionReportPreviewResponse {
+export interface InspectionReportGeneratResponse {
     inspectionId: number;
     inspectionNo: string;
     generatedAt: string | null;

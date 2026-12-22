@@ -17,7 +17,8 @@ namespace RahilCore.Server.Controllers
     [Authorize]
     public class InspectionsController(
         IInspectionService inspectionService, 
-        IInspectionReportService inspectionReportService) : ControllerBase
+        IInspectionReportService inspectionReportService
+        ) : ControllerBase
     {
         [HttpGet]
         public async Task<ActionResult<PagedResponse<InspectionListDto>>> GetPaged([FromQuery] InspectionListQuery query, CancellationToken ct)
@@ -311,8 +312,8 @@ namespace RahilCore.Server.Controllers
             return Ok(ApiResponse.SuccessResponse("Scoring rejection requested successfully."));
         }
 
-        [HttpPost("{id:long}/report/preview")]
-        public async Task<ActionResult<ApiResponse<InspectionReportPreviewResponse>>> ReportPreview([FromRoute] long id, CancellationToken ct)
+        [HttpPost("{id:long}/report/generate")]
+        public async Task<ActionResult<ApiResponse<InspectionReportGenerateResponse>>> ReportGenerate([FromRoute] long id, CancellationToken ct)
         {
             var username = User.FindFirstValue("username");
 
@@ -331,19 +332,19 @@ namespace RahilCore.Server.Controllers
                 return Forbid();
             }
 
-            var data = await inspectionReportService.ReportPreview(id, username, ct);
+            var data = await inspectionReportService.ReportGenerate(id, username, ct);
 
             if (data is null)
             {
                 return NotFound(
-                    new ApiResponse<InspectionReportPreviewResponse>(
+                    new ApiResponse<InspectionReportGenerateResponse>(
                         Success: false,
                         Message: "Inspection preview not found.",
                         Data: null));
             }
 
             return Ok(
-                new ApiResponse<InspectionReportPreviewResponse>(
+                new ApiResponse<InspectionReportGenerateResponse>(
                     Success: true,
                     Message: "Inspection preview successfully.",
                     Data: data));
@@ -590,5 +591,34 @@ namespace RahilCore.Server.Controllers
 
             return Ok(ApiResponse.SuccessResponse("Email laporan inspeksi berhasil dikirim."));
         }
+
+        [HttpGet("{id:long}/report/download")]
+        public async Task<IActionResult> ReportDownload([FromRoute] long id, CancellationToken ct)
+        {
+            var file = await inspectionService.ReportDownload(id, ct);
+
+            if (file is null)
+                return NotFound();
+
+            return File(
+                file.Stream,
+                file.ContentType,
+                file.FileName);
+        }
+
+        [HttpGet("{id:long}/certificate/download")]
+        public async Task<IActionResult> CertificateDownload([FromRoute] long id, CancellationToken ct)
+        {
+            var file = await inspectionService.CertificateDownload(id, ct);
+
+            if (file is null)
+                return NotFound();
+
+            return File(
+                file.Stream,
+                file.ContentType,
+                file.FileName);
+        }
+
     }
 }

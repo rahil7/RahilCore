@@ -57,7 +57,7 @@ namespace RahilCore.Infrastructure.Email
 
             using var client = new SmtpClient
             {
-                CheckCertificateRevocation = false
+                CheckCertificateRevocation = _options.CheckCertificateRevocation
             };
 
             //client.ServerCertificateValidationCallback = (sender, certificate, chain, errors) =>

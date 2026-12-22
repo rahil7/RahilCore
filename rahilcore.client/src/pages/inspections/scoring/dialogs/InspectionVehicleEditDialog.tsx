@@ -2,12 +2,14 @@
 import { useEffect, useRef, useState } from "react";
 import type { ChangeEvent } from "react";
 import {
+    CalendarDays,
     Check,
     ImagePlus,
     Loader2,
     RotateCcw,
     RotateCw,
 } from "lucide-react";
+import { format, parseISO } from "date-fns";
 
 import type {
     InspectionVehicle,
@@ -28,6 +30,12 @@ import { Button } from "../../../../components/ui/button";
 import { FormInput } from "../../../../components/common/FormInput";
 import { FormSelect } from "../../../../components/common/FormSelect";
 import { FormTextarea } from "../../../../components/common/FormTextarea";
+import {
+    Popover,
+    PopoverContent,
+    PopoverTrigger,
+} from "../../../../components/ui/popover";
+import { Calendar } from "../../../../components/ui/calendar";
 
 import { inspectionService } from "../../../../services/inspection-service";
 import { vehicleService } from "../../../../services/vehicle-service";
@@ -63,6 +71,8 @@ type VehicleForm = {
     ownershipTypeId: string;
 };
 
+const CURRENT_YEAR = new Date().getFullYear();
+
 const createInitialForm = (
     vehicle: InspectionVehicle
 ): VehicleForm => ({
@@ -91,13 +101,35 @@ const createInitialForm = (
     ownershipTypeId: vehicle.ownershipTypeId?.toString() ?? "",
 });
 
-const toNumber = (value: string) => Number(value);
-
 const toOptions = (items: FilterOption[] | undefined) =>
     (items ?? []).map((item) => ({
         value: String(item.id),
         label: item.name,
     }));
+
+const yearOptions = Array.from(
+    { length: CURRENT_YEAR - 1999 + 1 },
+    (_, index) => {
+        const year = CURRENT_YEAR - index;
+
+        return {
+            value: String(year),
+            label: String(year),
+        };
+    }
+);
+
+const formatNumberInput = (value: string): string => {
+    const digits = value.replace(/\D/g, "");
+
+    if (!digits) return "";
+
+    return new Intl.NumberFormat("id-ID").format(Number(digits));
+};
+
+const parseNumberInput = (value: string): string => {
+    return value.replace(/\D/g, "");
+};
 
 export default function InspectionVehicleEditDialog({
     open,
@@ -108,12 +140,6 @@ export default function InspectionVehicleEditDialog({
 }: InspectionVehicleEditDialogProps) {
     const fileInputRef = useRef<HTMLInputElement>(null);
     const blobUrlRef = useRef<string | null>(null);
-
-    const handleClose = () => {
-        if (saving) return;
-
-        onOpenChange(false);
-    };
 
     const [form, setForm] = useState<VehicleForm>(
         () => createInitialForm(vehicle)
@@ -140,7 +166,6 @@ export default function InspectionVehicleEditDialog({
         useState<File | null>(null);
 
     const [rotation, setRotation] = useState(0);
-
     const [note, setNote] = useState("");
 
     const [loadingOptions, setLoadingOptions] =
@@ -153,25 +178,11 @@ export default function InspectionVehicleEditDialog({
         useState(false);
 
     const [saving, setSaving] = useState(false);
-
     const [error, setError] = useState<string | null>(null);
 
-    const handleOpen = () => {
-        const initial = createInitialForm(vehicle);
+    const disabled = saving || loadingOptions;
 
-        setForm(initial);
-        setInitialForm(initial);
-
-        setNote("");
-        setSelectedFile(null);
-        setRotation(0);
-        setPreviewUrl(photoUrl ?? "");
-
-        setError(null);
-        setOptions(null);
-        setModelOptions([]);
-        setVariantOptions([]);
-    };
+    const currentPhotoUrl = previewUrl || photoUrl || "";
 
     // --------------------------------------------------
     // Form helpers
@@ -188,7 +199,35 @@ export default function InspectionVehicleEditDialog({
     };
 
     // --------------------------------------------------
-    // Load vehicle options
+    // Dialog open / close
+    // --------------------------------------------------
+
+    const handleOpen = () => {
+        const initial = createInitialForm(vehicle);
+
+        setForm(initial);
+        setInitialForm(initial);
+
+        setNote("");
+        setSelectedFile(null);
+        setRotation(0);
+        setPreviewUrl(photoUrl ?? "");
+
+        setError(null);
+
+        setOptions(null);
+        setModelOptions([]);
+        setVariantOptions([]);
+    };
+
+    const handleClose = () => {
+        if (saving) return;
+
+        onOpenChange(false);
+    };
+
+    // --------------------------------------------------
+    // Load vehicle master options
     // --------------------------------------------------
 
     useEffect(() => {
@@ -199,6 +238,7 @@ export default function InspectionVehicleEditDialog({
         const loadOptions = async () => {
             try {
                 setLoadingOptions(true);
+                setError(null);
 
                 const response =
                     await inspectionService.getVehicleOptions();
@@ -248,15 +288,13 @@ export default function InspectionVehicleEditDialog({
             try {
                 setLoadingModels(true);
 
-                const response =
-                    await vehicleService.getModelLookup(
-                        Number(form.brandId)
-                    );
+                const response = await vehicleService.getModelLookup(
+                    Number(form.brandId)
+                );
 
                 if (!response.success || !response.data) {
                     throw new Error(
-                        response.message ||
-                        "Failed to load models."
+                        response.message || "Failed to load models."
                     );
                 }
 
@@ -265,6 +303,7 @@ export default function InspectionVehicleEditDialog({
                 }
             } catch (err) {
                 if (active) {
+                    setModelOptions([]);
                     setError(
                         err instanceof Error
                             ? err.message
@@ -298,15 +337,13 @@ export default function InspectionVehicleEditDialog({
             try {
                 setLoadingVariants(true);
 
-                const response =
-                    await vehicleService.getVariantLookup(
-                        Number(form.modelId)
-                    );
+                const response = await vehicleService.getVariantLookup(
+                    Number(form.modelId)
+                );
 
                 if (!response.success || !response.data) {
                     throw new Error(
-                        response.message ||
-                        "Failed to load variants."
+                        response.message || "Failed to load variants."
                     );
                 }
 
@@ -315,6 +352,7 @@ export default function InspectionVehicleEditDialog({
                 }
             } catch (err) {
                 if (active) {
+                    setVariantOptions([]);
                     setError(
                         err instanceof Error
                             ? err.message
@@ -336,13 +374,14 @@ export default function InspectionVehicleEditDialog({
     }, [open, form.modelId]);
 
     // --------------------------------------------------
-    // Revoke generated preview URL
+    // Revoke generated photo URL
     // --------------------------------------------------
 
     useEffect(() => {
         return () => {
             if (blobUrlRef.current) {
                 URL.revokeObjectURL(blobUrlRef.current);
+                blobUrlRef.current = null;
             }
         };
     }, []);
@@ -352,9 +391,13 @@ export default function InspectionVehicleEditDialog({
     // --------------------------------------------------
 
     const handleBrandChange = (value: string | null) => {
+        const nextValue = value ?? "";
+
+        if (nextValue === form.brandId) return;
+
         setForm((prev) => ({
             ...prev,
-            brandId: value ?? "",
+            brandId: nextValue,
             modelId: "",
             variantId: "",
         }));
@@ -365,9 +408,13 @@ export default function InspectionVehicleEditDialog({
     };
 
     const handleModelChange = (value: string | null) => {
+        const nextValue = value ?? "";
+
+        if (nextValue === form.modelId) return;
+
         setForm((prev) => ({
             ...prev,
-            modelId: value ?? "",
+            modelId: nextValue,
             variantId: "",
         }));
 
@@ -388,6 +435,12 @@ export default function InspectionVehicleEditDialog({
 
         if (!file.type.startsWith("image/")) {
             setError("Please select a valid image file.");
+            event.target.value = "";
+            return;
+        }
+
+        if (file.size > 5 * 1024 * 1024) {
+            setError("Photo size must not exceed 5 MB.");
             event.target.value = "";
             return;
         }
@@ -519,7 +572,6 @@ export default function InspectionVehicleEditDialog({
             `${baseName}${extension}`,
             {
                 type: mimeType,
-                lastModified: selectedFile?.lastModified,
             }
         );
     };
@@ -560,27 +612,41 @@ export default function InspectionVehicleEditDialog({
             }
         }
 
-        if (!note.trim()) {
-            setError("Note is required.");
+        const year = Number(form.yearOfManufacture);
+
+        if (
+            !Number.isInteger(year) ||
+            year < 1999 ||
+            year > CURRENT_YEAR
+        ) {
+            setError(
+                `Year of Manufacture must be between 1999 and ${CURRENT_YEAR}.`
+            );
             return false;
         }
 
-        const numericFields: [
-            keyof VehicleForm,
-            string
-        ][] = [
-                ["yearOfManufacture", "Year of Manufacture"],
-                ["odometer", "Odometer"],
-                ["engineCapacity", "Engine Capacity"],
-            ];
+        const odometer = Number(form.odometer);
+        const engineCapacity = Number(form.engineCapacity);
 
-        for (const [key, label] of numericFields) {
-            const value = Number(form[key]);
+        if (
+            !Number.isFinite(odometer) ||
+            odometer < 0
+        ) {
+            setError("Odometer must be a valid number.");
+            return false;
+        }
 
-            if (!Number.isFinite(value) || value < 0) {
-                setError(`${label} must be a valid number.`);
-                return false;
-            }
+        if (
+            !Number.isFinite(engineCapacity) ||
+            engineCapacity <= 0
+        ) {
+            setError("Engine Capacity must be greater than zero.");
+            return false;
+        }
+
+        if (!note.trim()) {
+            setError("Note is required.");
+            return false;
         }
 
         return true;
@@ -589,8 +655,6 @@ export default function InspectionVehicleEditDialog({
     // --------------------------------------------------
     // Build PATCH payload
     // --------------------------------------------------
-
-    const currentPhotoUrl = previewUrl || photoUrl || "";
 
     const handleSubmit = async () => {
         if (saving) return;
@@ -619,7 +683,7 @@ export default function InspectionVehicleEditDialog({
                 yearOfManufacture:
                     form.yearOfManufacture !==
                         initialForm.yearOfManufacture
-                        ? toNumber(form.yearOfManufacture)
+                        ? Number(form.yearOfManufacture)
                         : null,
 
                 vin:
@@ -640,13 +704,13 @@ export default function InspectionVehicleEditDialog({
 
                 odometer:
                     form.odometer !== initialForm.odometer
-                        ? toNumber(form.odometer)
+                        ? Number(form.odometer)
                         : null,
 
                 engineCapacity:
                     form.engineCapacity !==
                         initialForm.engineCapacity
-                        ? toNumber(form.engineCapacity)
+                        ? Number(form.engineCapacity)
                         : null,
 
                 firstOwnership:
@@ -657,57 +721,57 @@ export default function InspectionVehicleEditDialog({
 
                 brandId:
                     form.brandId !== initialForm.brandId
-                        ? toNumber(form.brandId)
+                        ? Number(form.brandId)
                         : null,
 
                 modelId:
                     form.modelId !== initialForm.modelId
-                        ? toNumber(form.modelId)
+                        ? Number(form.modelId)
                         : null,
 
                 variantId:
                     form.variantId !== initialForm.variantId
-                        ? toNumber(form.variantId)
+                        ? Number(form.variantId)
                         : null,
 
                 exteriorColorId:
                     form.exteriorColorId !==
                         initialForm.exteriorColorId
-                        ? toNumber(form.exteriorColorId)
+                        ? Number(form.exteriorColorId)
                         : null,
 
                 bodyTypeId:
                     form.bodyTypeId !== initialForm.bodyTypeId
-                        ? toNumber(form.bodyTypeId)
+                        ? Number(form.bodyTypeId)
                         : null,
 
                 interiorColorId:
                     form.interiorColorId !==
                         initialForm.interiorColorId
-                        ? toNumber(form.interiorColorId)
+                        ? Number(form.interiorColorId)
                         : null,
 
                 interiorMaterialId:
                     form.interiorMaterialId !==
                         initialForm.interiorMaterialId
-                        ? toNumber(form.interiorMaterialId)
+                        ? Number(form.interiorMaterialId)
                         : null,
 
                 fuelTypeId:
                     form.fuelTypeId !== initialForm.fuelTypeId
-                        ? toNumber(form.fuelTypeId)
+                        ? Number(form.fuelTypeId)
                         : null,
 
                 transmissionId:
                     form.transmissionId !==
                         initialForm.transmissionId
-                        ? toNumber(form.transmissionId)
+                        ? Number(form.transmissionId)
                         : null,
 
                 ownershipTypeId:
                     form.ownershipTypeId !==
                         initialForm.ownershipTypeId
-                        ? toNumber(form.ownershipTypeId)
+                        ? Number(form.ownershipTypeId)
                         : null,
 
                 photo,
@@ -742,9 +806,6 @@ export default function InspectionVehicleEditDialog({
         }
     };
 
-    const disabled =
-        saving || loadingOptions;
-
     // --------------------------------------------------
     // Render
     // --------------------------------------------------
@@ -759,7 +820,10 @@ export default function InspectionVehicleEditDialog({
                     return;
                 }
 
-                if (!nextOpen && eventDetails.reason === "escape-key") {
+                if (
+                    !nextOpen &&
+                    eventDetails.reason === "escape-key"
+                ) {
                     eventDetails.cancel();
                     return;
                 }
@@ -775,403 +839,517 @@ export default function InspectionVehicleEditDialog({
                 className="flex max-h-[90dvh] w-[calc(100%-2rem)] flex-col gap-0 overflow-hidden p-0 sm:max-w-3xl"
             >
                 <DialogHeader className="shrink-0 border-b px-5 py-4">
-                    <DialogTitle>Edit Vehicle</DialogTitle>
+                    <DialogTitle>
+                        Edit Vehicle
+                    </DialogTitle>
+
                     <DialogDescription>
                         Update vehicle information and provide a reason for the changes.
                     </DialogDescription>
                 </DialogHeader>
 
-                <div className="min-h-0 flex-[0_1_auto] overflow-y-auto overscroll-contain px-5 py-5">
+                <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-5">
+                    <div className="space-y-7">
 
-                    {/* Vehicle Information */}
+                        {/* Vehicle Information */}
 
-                    <section className="space-y-3">
-                        <h3 className="text-sm font-semibold">
-                            Vehicle Information
-                        </h3>
+                        <section className="space-y-4">
+                            <h3 className="text-sm font-semibold">
+                                Vehicle Information
+                            </h3>
 
-                        <div className="grid gap-4 sm:grid-cols-2">
-                            <FormInput
-                                label="Plate No."
-                                value={form.plateNo}
-                                onChange={(e) =>
-                                    setField(
-                                        "plateNo",
-                                        e.target.value
-                                    )
-                                }
-                                required
-                                disabled={disabled}
-                            />
-
-                            <FormInput
-                                label="Year of Manufacture"
-                                type="number"
-                                value={form.yearOfManufacture}
-                                onChange={(e) =>
-                                    setField(
-                                        "yearOfManufacture",
-                                        e.target.value
-                                    )
-                                }
-                                required
-                                disabled={disabled}
-                            />
-
-                            <FormSelect
-                                label="Brand"
-                                value={form.brandId}
-                                onValueChange={handleBrandChange}
-                                options={toOptions(options?.brands)}
-                                placeholder="Select brand"
-                                required
-                                disabled={disabled}
-                            />
-
-                            <FormSelect
-                                label="Model"
-                                value={form.modelId}
-                                onValueChange={handleModelChange}
-                                options={toOptions(modelOptions)}
-                                placeholder="Select model"
-                                required
-                                disabled={
-                                    disabled ||
-                                    !form.brandId ||
-                                    loadingModels
-                                }
-                            />
-
-                            <FormSelect
-                                label="Variant"
-                                value={form.variantId}
-                                onValueChange={(value) =>
-                                    setField(
-                                        "variantId",
-                                        value ?? ""
-                                    )
-                                }
-                                options={toOptions(variantOptions)}
-                                placeholder="Select variant"
-                                required
-                                disabled={
-                                    disabled ||
-                                    !form.modelId ||
-                                    loadingVariants
-                                }
-                            />
-
-                            <FormSelect
-                                label="Exterior Color"
-                                value={form.exteriorColorId}
-                                onValueChange={(value) =>
-                                    setField(
-                                        "exteriorColorId",
-                                        value ?? ""
-                                    )
-                                }
-                                options={toOptions(options?.colors)}
-                                required
-                                disabled={disabled}
-                            />
-
-                            <FormSelect
-                                label="Body Type"
-                                value={form.bodyTypeId}
-                                onValueChange={(value) =>
-                                    setField(
-                                        "bodyTypeId",
-                                        value ?? ""
-                                    )
-                                }
-                                options={toOptions(options?.bodyTypes)}
-                                required
-                                disabled={disabled}
-                            />
-
-                            <FormSelect
-                                label="Interior Color"
-                                value={form.interiorColorId}
-                                onValueChange={(value) =>
-                                    setField(
-                                        "interiorColorId",
-                                        value ?? ""
-                                    )
-                                }
-                                options={toOptions(options?.colors)}
-                                required
-                                disabled={disabled}
-                            />
-
-                            <FormSelect
-                                label="Interior Material"
-                                value={form.interiorMaterialId}
-                                onValueChange={(value) =>
-                                    setField(
-                                        "interiorMaterialId",
-                                        value ?? ""
-                                    )
-                                }
-                                options={toOptions(options?.materials)}
-                                required
-                                disabled={disabled}
-                            />
-
-                            <FormSelect
-                                label="Fuel Type"
-                                value={form.fuelTypeId}
-                                onValueChange={(value) =>
-                                    setField(
-                                        "fuelTypeId",
-                                        value ?? ""
-                                    )
-                                }
-                                options={toOptions(options?.fuelTypes)}
-                                required
-                                disabled={disabled}
-                            />
-
-                            <FormSelect
-                                label="Transmission"
-                                value={form.transmissionId}
-                                onValueChange={(value) =>
-                                    setField(
-                                        "transmissionId",
-                                        value ?? ""
-                                    )
-                                }
-                                options={toOptions(options?.transmissions)}
-                                required
-                                disabled={disabled}
-                            />
-
-                            <FormInput
-                                label="Engine Capacity (cc)"
-                                type="number"
-                                value={form.engineCapacity}
-                                onChange={(e) =>
-                                    setField(
-                                        "engineCapacity",
-                                        e.target.value
-                                    )
-                                }
-                                required
-                                disabled={disabled}
-                            />
-
-                            <FormInput
-                                label="Odometer (km)"
-                                type="number"
-                                value={form.odometer}
-                                onChange={(e) =>
-                                    setField(
-                                        "odometer",
-                                        e.target.value
-                                    )
-                                }
-                                required
-                                disabled={disabled}
-                            />
-                        </div>
-                    </section>
-
-                    {/* Vehicle Identification */}
-
-                    <section className="space-y-3">
-                        <h3 className="text-sm font-semibold">
-                            Vehicle Identification
-                        </h3>
-
-                        <div className="grid gap-4 sm:grid-cols-2">
-                            <FormInput
-                                label="VIN"
-                                value={form.vin}
-                                onChange={(e) =>
-                                    setField(
-                                        "vin",
-                                        e.target.value
-                                    )
-                                }
-                                required
-                                disabled={disabled}
-                            />
-
-                            <FormInput
-                                label="Engine No."
-                                value={form.engineNo}
-                                onChange={(e) =>
-                                    setField(
-                                        "engineNo",
-                                        e.target.value
-                                    )
-                                }
-                                required
-                                disabled={disabled}
-                            />
-
-                            <FormInput
-                                label="Tax Expiry Date"
-                                type="date"
-                                value={form.taxExpiryDate}
-                                onChange={(e) =>
-                                    setField(
-                                        "taxExpiryDate",
-                                        e.target.value
-                                    )
-                                }
-                                required
-                                disabled={disabled}
-                            />
-                        </div>
-                    </section>
-
-                    {/* Ownership */}
-
-                    <section className="space-y-3">
-                        <h3 className="text-sm font-semibold">
-                            Ownership
-                        </h3>
-
-                        <div className="grid gap-4 sm:grid-cols-2">
-                            <FormSelect
-                                label="Ownership Type"
-                                value={form.ownershipTypeId}
-                                onValueChange={(value) =>
-                                    setField(
-                                        "ownershipTypeId",
-                                        value ?? ""
-                                    )
-                                }
-                                options={toOptions(
-                                    options?.ownershipTypes
-                                )}
-                                required
-                                disabled={disabled}
-                            />
-
-                            <FormSelect
-                                label="First Ownership"
-                                value={form.firstOwnership}
-                                onValueChange={(value) =>
-                                    setField(
-                                        "firstOwnership",
-                                        value ?? ""
-                                    )
-                                }
-                                options={[
-                                    {
-                                        value: "true",
-                                        label: "Yes",
-                                    },
-                                    {
-                                        value: "false",
-                                        label: "No",
-                                    },
-                                ]}
-                                required
-                                disabled={disabled}
-                            />
-                        </div>
-                    </section>
-
-                    {/* Vehicle Photo */}
-
-                    <section className="space-y-3">
-                        <h3 className="text-sm font-semibold">
-                            Vehicle Photo
-                        </h3>
-
-                        <div className="flex min-h-48 items-center justify-center overflow-hidden rounded-lg border bg-muted p-3">
-                            {currentPhotoUrl ? (
-                                <img
-                                    src={currentPhotoUrl}
-                                    alt="Vehicle preview"
-                                    className="max-h-64 max-w-full object-contain"
-                                    style={{
-                                        transform: `rotate(${rotation}deg)`,
-                                    }}
+                            <div className="grid gap-x-4 gap-y-5 sm:grid-cols-2">
+                                <FormInput
+                                    label="Plate No."
+                                    value={form.plateNo}
+                                    onChange={(e) =>
+                                        setField(
+                                            "plateNo",
+                                            e.target.value
+                                                .toUpperCase()
+                                                .replace(
+                                                    /[^A-Z0-9 ]/g,
+                                                    ""
+                                                )
+                                        )
+                                    }
+                                    required
+                                    disabled={disabled}
                                 />
-                            ) : (
-                                <div className="flex flex-col items-center gap-2 text-muted-foreground">
-                                    <ImagePlus className="h-8 w-8" />
-                                    <span className="text-sm">
-                                        No vehicle photo available
-                                    </span>
+
+                                <FormSelect
+                                    label="Year of Manufacture"
+                                    value={form.yearOfManufacture}
+                                    onValueChange={(value) =>
+                                        setField(
+                                            "yearOfManufacture",
+                                            value ?? ""
+                                        )
+                                    }
+                                    options={yearOptions}
+                                    placeholder="Select year"
+                                    required
+                                    disabled={disabled}
+                                />
+
+                                <FormSelect
+                                    label="Brand"
+                                    value={form.brandId}
+                                    onValueChange={handleBrandChange}
+                                    options={toOptions(options?.brands)}
+                                    placeholder="Select brand"
+                                    searchPlaceholder="Search brand..."
+                                    searchable
+                                    required
+                                    disabled={disabled}
+                                />
+
+                                <FormSelect
+                                    label="Model"
+                                    value={form.modelId}
+                                    onValueChange={handleModelChange}
+                                    options={toOptions(modelOptions)}
+                                    placeholder={
+                                        loadingModels
+                                            ? "Loading model..."
+                                            : "Select model"
+                                    }
+                                    searchPlaceholder="Search model..."
+                                    searchable
+                                    required
+                                    disabled={
+                                        disabled ||
+                                        !form.brandId ||
+                                        loadingModels
+                                    }
+                                />
+
+                                <FormSelect
+                                    label="Variant"
+                                    value={form.variantId}
+                                    onValueChange={(value) =>
+                                        setField(
+                                            "variantId",
+                                            value ?? ""
+                                        )
+                                    }
+                                    options={toOptions(variantOptions)}
+                                    placeholder={
+                                        loadingVariants
+                                            ? "Loading variant..."
+                                            : "Select variant"
+                                    }
+                                    searchPlaceholder="Search variant..."
+                                    searchable
+                                    required
+                                    disabled={
+                                        disabled ||
+                                        !form.modelId ||
+                                        loadingVariants
+                                    }
+                                />
+
+                                <FormSelect
+                                    label="Exterior Color"
+                                    value={form.exteriorColorId}
+                                    onValueChange={(value) =>
+                                        setField(
+                                            "exteriorColorId",
+                                            value ?? ""
+                                        )
+                                    }
+                                    options={toOptions(options?.colors)}
+                                    placeholder="Select exterior color"
+                                    required
+                                    disabled={disabled}
+                                />
+
+                                <FormSelect
+                                    label="Body Type"
+                                    value={form.bodyTypeId}
+                                    onValueChange={(value) =>
+                                        setField(
+                                            "bodyTypeId",
+                                            value ?? ""
+                                        )
+                                    }
+                                    options={toOptions(options?.bodyTypes)}
+                                    placeholder="Select body type"
+                                    required
+                                    disabled={disabled}
+                                />
+
+                                <FormSelect
+                                    label="Interior Color"
+                                    value={form.interiorColorId}
+                                    onValueChange={(value) =>
+                                        setField(
+                                            "interiorColorId",
+                                            value ?? ""
+                                        )
+                                    }
+                                    options={toOptions(options?.colors)}
+                                    placeholder="Select interior color"
+                                    required
+                                    disabled={disabled}
+                                />
+
+                                <FormSelect
+                                    label="Interior Material"
+                                    value={form.interiorMaterialId}
+                                    onValueChange={(value) =>
+                                        setField(
+                                            "interiorMaterialId",
+                                            value ?? ""
+                                        )
+                                    }
+                                    options={toOptions(options?.materials)}
+                                    placeholder="Select interior material"
+                                    required
+                                    disabled={disabled}
+                                />
+
+                                <FormSelect
+                                    label="Fuel Type"
+                                    value={form.fuelTypeId}
+                                    onValueChange={(value) =>
+                                        setField(
+                                            "fuelTypeId",
+                                            value ?? ""
+                                        )
+                                    }
+                                    options={toOptions(options?.fuelTypes)}
+                                    placeholder="Select fuel type"
+                                    required
+                                    disabled={disabled}
+                                />
+
+                                <FormSelect
+                                    label="Transmission"
+                                    value={form.transmissionId}
+                                    onValueChange={(value) =>
+                                        setField(
+                                            "transmissionId",
+                                            value ?? ""
+                                        )
+                                    }
+                                    options={toOptions(options?.transmissions)}
+                                    placeholder="Select transmission"
+                                    required
+                                    disabled={disabled}
+                                />
+
+                                <FormInput
+                                    label="Engine Capacity (cc)"
+                                    type="text"
+                                    inputMode="numeric"
+                                    value={formatNumberInput(
+                                        form.engineCapacity
+                                    )}
+                                    onChange={(e) =>
+                                        setField(
+                                            "engineCapacity",
+                                            parseNumberInput(
+                                                e.target.value
+                                            )
+                                        )
+                                    }
+                                    required
+                                    disabled={disabled}
+                                />
+
+                                <FormInput
+                                    label="Odometer (km)"
+                                    type="text"
+                                    inputMode="numeric"
+                                    value={formatNumberInput(
+                                        form.odometer
+                                    )}
+                                    onChange={(e) =>
+                                        setField(
+                                            "odometer",
+                                            parseNumberInput(
+                                                e.target.value
+                                            )
+                                        )
+                                    }
+                                    required
+                                    disabled={disabled}
+                                />
+                            </div>
+                        </section>
+
+                        {/* Vehicle Identification */}
+
+                        <section className="space-y-4">
+                            <h3 className="text-sm font-semibold">
+                                Vehicle Identification
+                            </h3>
+
+                            <div className="grid gap-x-4 gap-y-5 sm:grid-cols-2">
+                                <FormInput
+                                    label="VIN"
+                                    value={form.vin}
+                                    onChange={(e) =>
+                                        setField("vin", e.target.value.toUpperCase())
+                                    }
+                                    required
+                                    disabled={disabled}
+                                />
+
+                                <FormInput
+                                    label="Engine No."
+                                    value={form.engineNo}
+                                    onChange={(e) =>
+                                        setField("engineNo", e.target.value.toUpperCase())
+                                    }
+                                    required
+                                    disabled={disabled}
+                                />
+
+                                <div className="min-w-0 space-y-1.5">
+                                    <label className="block text-sm font-medium">
+                                        Tax Expiry Date{" "}
+                                        <span className="text-destructive">*</span>
+                                    </label>
+
+                                    <Popover>
+                                        <PopoverTrigger
+                                            disabled={disabled}
+                                            className="
+                                                flex
+                                                h-10
+                                                w-full
+                                                items-center
+                                                justify-between
+                                                rounded-md
+                                                border
+                                                border-input
+                                                bg-background
+                                                px-3
+                                                text-sm
+                                                font-normal
+                                                text-foreground
+                                                shadow-sm
+                                                outline-none
+                                                transition-colors
+                                                hover:bg-accent/50
+                                                focus-visible:ring-2
+                                                focus-visible:ring-ring
+                                                disabled:cursor-not-allowed
+                                                disabled:opacity-50
+                                            "
+                                        >
+                                            <span
+                                                className={
+                                                    form.taxExpiryDate
+                                                        ? "text-foreground"
+                                                        : "text-muted-foreground"
+                                                }
+                                            >
+                                                {form.taxExpiryDate
+                                                    ? format(
+                                                        parseISO(form.taxExpiryDate),
+                                                        "dd/MM/yyyy"
+                                                    )
+                                                    : "Select Date"}
+                                            </span>
+
+                                            <CalendarDays className="h-4 w-4 shrink-0 text-muted-foreground" />
+                                        </PopoverTrigger>
+
+                                        <PopoverContent
+                                            className="w-auto p-0"
+                                            align="start"
+                                            side="bottom"
+                                            sideOffset={4}
+                                        >
+                                            <Calendar
+                                                mode="single"
+                                                selected={
+                                                    form.taxExpiryDate
+                                                        ? parseISO(form.taxExpiryDate)
+                                                        : undefined
+                                                }
+                                                onSelect={(date) =>
+                                                    setField(
+                                                        "taxExpiryDate",
+                                                        date
+                                                            ? format(date, "yyyy-MM-dd")
+                                                            : ""
+                                                    )
+                                                }
+                                            />
+                                        </PopoverContent>
+                                    </Popover>
                                 </div>
+                            </div>
+                        </section>
+
+                        {/* Ownership */}
+
+                        <section className="space-y-4">
+                            <h3 className="text-sm font-semibold">
+                                Ownership
+                            </h3>
+
+                            <div className="grid gap-x-4 gap-y-5 sm:grid-cols-2">
+                                <FormSelect
+                                    label="Ownership Type"
+                                    value={form.ownershipTypeId}
+                                    onValueChange={(value) =>
+                                        setField(
+                                            "ownershipTypeId",
+                                            value ?? ""
+                                        )
+                                    }
+                                    options={toOptions(
+                                        options?.ownershipTypes
+                                    )}
+                                    placeholder="Select ownership type"
+                                    required
+                                    disabled={disabled}
+                                />
+
+                                <FormSelect
+                                    label="First Ownership"
+                                    value={form.firstOwnership}
+                                    onValueChange={(value) =>
+                                        setField(
+                                            "firstOwnership",
+                                            value ?? ""
+                                        )
+                                    }
+                                    options={[
+                                        {
+                                            value: "true",
+                                            label: "Yes",
+                                        },
+                                        {
+                                            value: "false",
+                                            label: "No",
+                                        },
+                                    ]}
+                                    required
+                                    disabled={disabled}
+                                />
+                            </div>
+                        </section>
+
+                        {/* Vehicle Photo */}
+
+                        <section className="space-y-4">
+                            <h3 className="text-sm font-semibold">
+                                Vehicle Photo
+                            </h3>
+
+                            <div className="flex min-h-48 items-center justify-center overflow-hidden rounded-lg border bg-muted p-3">
+                                {currentPhotoUrl ? (
+                                    <img
+                                        src={currentPhotoUrl}
+                                        alt="Vehicle preview"
+                                        className="max-h-72 max-w-full object-contain"
+                                        style={{
+                                            transform: `rotate(${rotation}deg)`,
+                                        }}
+                                    />
+                                ) : (
+                                    <div className="flex flex-col items-center gap-2 text-muted-foreground">
+                                        <ImagePlus className="h-8 w-8" />
+
+                                        <span className="text-sm">
+                                            No vehicle photo available
+                                        </span>
+                                    </div>
+                                )}
+                            </div>
+
+                            <div className="flex flex-wrap items-center gap-2">
+                                <Button
+                                    type="button"
+                                    size="icon"
+                                    variant="outline"
+                                    title="Rotate left"
+                                    disabled={
+                                        disabled ||
+                                        !currentPhotoUrl
+                                    }
+                                    onClick={() =>
+                                        handleRotate("left")
+                                    }
+                                >
+                                    <RotateCcw className="h-4 w-4" />
+                                </Button>
+
+                                <Button
+                                    type="button"
+                                    size="icon"
+                                    variant="outline"
+                                    title="Rotate right"
+                                    disabled={
+                                        disabled ||
+                                        !currentPhotoUrl
+                                    }
+                                    onClick={() =>
+                                        handleRotate("right")
+                                    }
+                                >
+                                    <RotateCw className="h-4 w-4" />
+                                </Button>
+
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    disabled={disabled}
+                                    onClick={() =>
+                                        fileInputRef.current?.click()
+                                    }
+                                >
+                                    <ImagePlus className="mr-2 h-4 w-4" />
+                                    Replace Photo
+                                </Button>
+
+                                <input
+                                    ref={fileInputRef}
+                                    type="file"
+                                    accept="image/jpeg,image/png,image/webp"
+                                    className="hidden"
+                                    onChange={handleReplacePhoto}
+                                    disabled={disabled}
+                                />
+                            </div>
+
+                            {selectedFile && (
+                                <p className="text-xs text-muted-foreground">
+                                    Selected: {selectedFile.name}
+                                </p>
                             )}
-                        </div>
+                        </section>
 
-                        <div className="flex flex-wrap gap-2">
-                            <Button
-                                type="button"
-                                size="icon"
-                                variant="outline"
-                                title="Rotate left"
-                                disabled={disabled || !currentPhotoUrl}
-                                onClick={() => handleRotate("left")}
-                            >
-                                <RotateCcw className="h-4 w-4" />
-                            </Button>
+                        {/* Note */}
 
-                            <Button
-                                type="button"
-                                size="icon"
-                                variant="outline"
-                                title="Rotate right"
-                                disabled={disabled || !currentPhotoUrl}
-                                onClick={() => handleRotate("right")}
-                            >
-                                <RotateCw className="h-4 w-4" />
-                            </Button>
-
-                            <Button
-                                type="button"
-                                variant="outline"
-                                disabled={disabled}
-                                onClick={() => fileInputRef.current?.click()}
-                            >
-                                <ImagePlus className="mr-2 h-4 w-4" />
-                                Replace Photo
-                            </Button>
-
-                            <input
-                                ref={fileInputRef}
-                                type="file"
-                                accept="image/jpeg,image/png,image/webp"
-                                className="hidden"
-                                onChange={handleReplacePhoto}
-                                disabled={disabled}
+                        <section className="space-y-2">
+                            <FormTextarea
+                                label="Note"
+                                placeholder="Enter reason for vehicle changes"
+                                value={note}
+                                onChange={(e) =>
+                                    setNote(e.target.value)
+                                }
+                                rows={3}
+                                required
+                                disabled={saving}
                             />
-                        </div>
+                        </section>
 
-                        {selectedFile && (
-                            <p className="text-xs text-muted-foreground">
-                                Selected: {selectedFile.name}
-                            </p>
+                        {error && (
+                            <div className="rounded-md border border-destructive/30 bg-destructive/5 px-3 py-2">
+                                <p className="text-sm text-destructive">
+                                    {error}
+                                </p>
+                            </div>
                         )}
-                    </section>
-
-                    {/* Note */}
-
-                    <FormTextarea
-                        label="Note"
-                        placeholder="Enter reason for vehicle changes"
-                        value={note}
-                        onChange={(e) =>
-                            setNote(e.target.value)
-                        }
-                        rows={3}
-                        required
-                        disabled={saving}
-                    />
-
-                    {error && (
-                        <div className="rounded-md border border-destructive/30 bg-destructive/5 px-3 py-2">
-                            <p className="text-sm text-destructive">
-                                {error}
-                            </p>
-                        </div>
-                    )}
+                    </div>
                 </div>
 
                 <DialogFooter className="mx-0 mb-0 flex-row justify-end border-t bg-muted/30 px-5 py-3">
@@ -1195,7 +1373,9 @@ export default function InspectionVehicleEditDialog({
                             <Check className="mr-2 h-4 w-4" />
                         )}
 
-                        {saving ? "Saving..." : "Save Changes"}
+                        {saving
+                            ? "Saving..."
+                            : "Save Changes"}
                     </Button>
                 </DialogFooter>
             </DialogContent>

@@ -37,7 +37,20 @@ namespace RahilCore.Application.Features.Inspections.DTOs
 
         public InspectionScoreDto? Score { get; set; }
 
+        public InspectionReport? SendReport { get; set; }
+
         public IReadOnlyList<InspectionHistoryDto> Histories { get; set; } = [];
+    }
+
+    public sealed class InspectionReport
+    {
+        public bool IsSent { get; set; }
+
+        public DateTime? SentAt { get; set; }
+
+        public string? SentBy { get; set; }
+
+        public string? RecipientEmail { get; set; }
     }
 
     public sealed class InspectionHistoryDto

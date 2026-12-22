@@ -12,7 +12,7 @@ import type {
     InspectionItemUpdateRequest,
     InspectionListItem,
     InspectionPhotoUpdateRequest,
-    InspectionReportPreviewResponse,
+    InspectionReportGeneratResponse,
     InspectionScoringDamage,
     InspectionScoringResponse,
     InspectionScoringResult,
@@ -188,8 +188,8 @@ export const inspectionService = {
     },
 
     previewReport(id: number) {
-        return apiClient.post<ApiResponse<InspectionReportPreviewResponse>>(
-            `/api/inspections/${id}/report/preview`,
+        return apiClient.post<ApiResponse<InspectionReportGeneratResponse>>(
+            `/api/inspections/${id}/report/generate`,
             null,
         );
     },
@@ -330,6 +330,18 @@ export const inspectionService = {
         return apiClient.patch<ApiResponse<void>>(
             `/api/inspections/${id}/vehicle/${vehicleId}`,
             formData
+        );
+    },
+
+    downloadReport(id: number) {
+        return apiClient.getBlob(
+            `/api/inspections/${id}/report/download`
+        );
+    },
+
+    downloadCertificate(id: number) {
+        return apiClient.getBlob(
+            `/api/inspections/${id}/certificate/download`
         );
     },
 
