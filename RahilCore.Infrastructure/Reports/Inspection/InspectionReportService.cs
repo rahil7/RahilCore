@@ -475,8 +475,7 @@ namespace RahilCore.Infrastructure.Reports.Inspection
                 // Certificate
                 if (!string.IsNullOrWhiteSpace(insp.CrtStorageKeyInt))
                 {
-                    var certificateUrl = await objectStorageService.GetPresignedUrlAsync(
-                        insp.CrtStorageKeyInt, 15);
+                    var certificateUrl = await objectStorageService.GetPresignedUrlAsync(insp.CrtStorageKeyInt, 15);
 
                     documents.Add(new PreviewDocumentDto
                     {

@@ -79,5 +79,6 @@ namespace RahilCore.Application.Features.Inspections
         Task<string> CreatePublicAccessToken(long inspectionId, string username, CancellationToken ct = default);
         Task ActivatePublicAccessToken(long inspectionId, string token, string username, CancellationToken ct = default);
         Task<InspectionPublicAccessEn?> GetPublicAccessByTokenHash(string tokenHash, CancellationToken ct = default);
+        Task<InspectionEmailLogEn?> GetSendReport(long id, CancellationToken ct = default);
     }
 }

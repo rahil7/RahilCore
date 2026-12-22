@@ -14,6 +14,7 @@ import InspectionScoringSection from "./details/components/InspectionScoringSect
 import { useAuth } from "../../contexts/useAuth";
 import { InspectionStatus } from "../../config/status-config";
 import InspectionVehicleEditDialog from "./scoring/dialogs/InspectionVehicleEditDialog";
+import InspectionReportSection from "./details/components/InspectionReportSection";
 
 export default function InspectionDetail() {
     const title = "Inspection Detail";
@@ -199,6 +200,18 @@ export default function InspectionDetail() {
     const vehiclePhotoLoading =
         vehiclePhoto?.vehicleId !== vehicleId;
 
+    const handleRefreshDetail = async () => {
+        if (!id) return;
+
+        const response = await inspectionService.getDetail(Number(id));
+
+        if (!response.success || !response.data) {
+            throw new Error(response.message || "Failed to refresh inspection detail.");
+        }
+
+        setInspection(response.data);
+    };
+
     const handleVehicleUpdate = async (
         request: InspectionVehicleUpdateRequest
     ) => {
@@ -303,6 +316,15 @@ export default function InspectionDetail() {
                 score={inspection.score}
                 isLoading={scoringLoading}
                 onScoringClick={handleScoringClick}
+            />
+
+            {/* Inspection Report & Certificate */}
+            <InspectionReportSection
+                inspectionId={inspection.inspectionId}
+                sendReport={inspection.sendReport}
+                report={inspection.report}
+                certificate={inspection.certificate}
+                onRefresh={handleRefreshDetail}
             />
 
             {/* Activity */}

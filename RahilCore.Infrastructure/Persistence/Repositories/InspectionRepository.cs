@@ -17,7 +17,6 @@ using RahilCore.Domain.Entities.Orders;
 using RahilCore.Infrastructure.Persistence.Configurations.Inspections;
 using RahilCore.Infrastructure.Persistence.Configurations.MasterData;
 using RahilCore.Infrastructure.Persistence.DbContext;
-using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text;
 
@@ -1270,7 +1269,7 @@ namespace RahilCore.Infrastructure.Persistence.Repositories
                     RecipientEmail = recipientEmail,
                     Status = EmailStatus.READY,
                     AttemptCount = 0,
-                    MaxAttempts = 3,
+                    MaxAttempts = 5,
                     CycleNo = 1,
                     ResetAt = now,
                     ResetBy = username,
@@ -1287,6 +1286,7 @@ namespace RahilCore.Infrastructure.Persistence.Repositories
             emailLog.CycleNo++;
             emailLog.LastAttemptAt = null;
             emailLog.SentAt = null;
+            emailLog.SentBy = null;
             emailLog.LastError = null;
             emailLog.ResetAt = now;
             emailLog.ResetBy = username;
@@ -1377,6 +1377,15 @@ namespace RahilCore.Infrastructure.Persistence.Repositories
                 .FirstOrDefaultAsync(
                     x => x.TokenHash == tokenHash,
                     ct);
+        }
+
+        public async Task<InspectionEmailLogEn?> GetSendReport(long id, CancellationToken ct)
+        {
+            return await context.InspectionEmailLogs
+                .AsNoTracking()
+                .Where(x => x.InspectionId == id)
+                .OrderByDescending(x => x.SentAt)
+                .FirstOrDefaultAsync(ct);
         }
     }
 }

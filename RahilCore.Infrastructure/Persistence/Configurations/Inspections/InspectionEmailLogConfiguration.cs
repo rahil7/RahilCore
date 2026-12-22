@@ -41,6 +41,8 @@ namespace RahilCore.Infrastructure.Persistence.Configurations.Inspections
                 .HasColumnName("attempt_count")
                 .HasDefaultValue(0);
 
+            builder.Property(x => x.SentCount).HasColumnName("sent_count");
+
             builder.Property(x => x.MaxAttempts)
                 .HasColumnName("max_attempts")
                 .HasDefaultValue(3);
@@ -52,8 +54,8 @@ namespace RahilCore.Infrastructure.Persistence.Configurations.Inspections
             builder.Property(x => x.LastAttemptAt)
                 .HasColumnName("last_attempt_at");
 
-            builder.Property(x => x.SentAt)
-                .HasColumnName("sent_at");
+            builder.Property(x => x.SentAt).HasColumnName("sent_at");
+            builder.Property(x => x.SentBy).HasColumnName("sent_by");
 
             builder.Property(x => x.LastError)
                 .HasColumnName("last_error");

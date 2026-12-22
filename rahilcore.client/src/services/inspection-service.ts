@@ -99,7 +99,7 @@ export const inspectionService = {
         );
     },
 
-    getDamageAreaItems(id:number, areaId: number) {
+    getDamageAreaItems(id: number, areaId: number) {
         return apiClient.get<ApiResponse<FilterOption[]>>(
             `/api/inspections/${id}/damage/area/${areaId}/items`,
         );
@@ -330,6 +330,13 @@ export const inspectionService = {
         return apiClient.patch<ApiResponse<void>>(
             `/api/inspections/${id}/vehicle/${vehicleId}`,
             formData
+        );
+    },
+
+    sendReport(id: number) {
+        return apiClient.post<ApiResponse<void>>(
+            `/api/inspections/${id}/send-report`,
+            null
         );
     },
 

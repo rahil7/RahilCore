@@ -240,25 +240,25 @@ namespace RahilCore.Application.Features.Inspections
                 return null;
             }
 
-            var inspection = await inspectionRepo.GetDetail(id, ct);
+            var insp = await inspectionRepo.GetDetail(id, ct);
 
             if (
-                    inspection is null ||
-                    inspection.OrderItem is null ||
-                    inspection.OrderItem.Order is null ||
-                    inspection.OrderItem.Vehicle is null ||
-                    inspection.OrderItem.InspectionForm is null ||
-                    inspection.OrderItem.Order.Customer is null
+                    insp is null ||
+                    insp.OrderItem is null ||
+                    insp.OrderItem.Order is null ||
+                    insp.OrderItem.Vehicle is null ||
+                    insp.OrderItem.InspectionForm is null ||
+                    insp.OrderItem.Order.Customer is null
                 )
             {
                 return null;
             }
 
-            var assignment = await orderRepo.GetOrderAssignment(inspection.OrderItem.OrderId, ct);
+            var assignment = await orderRepo.GetOrderAssignment(insp.OrderItem.OrderId, ct);
 
-            var histories = await inspectionRepo.GetHistories(inspection.Id, ct);
+            var histories = await inspectionRepo.GetHistories(insp.Id, ct);
 
-            var customer = inspection.OrderItem.Order.Customer;
+            var customer = insp.OrderItem.Order.Customer;
             var inspectionCustomer = new BaseCustomerDto
             {
                 CustomerCode = customer.CustCode,
@@ -270,7 +270,7 @@ namespace RahilCore.Application.Features.Inspections
                 Address = customer.Address,
             };
 
-            var vehicle = inspection.OrderItem.Vehicle;
+            var vehicle = insp.OrderItem.Vehicle;
 
             var inspectionVehicle = new InspectionVehicleDto
             {
@@ -315,40 +315,70 @@ namespace RahilCore.Application.Features.Inspections
                 InteriorMaterial = vehicle.InteriorMaterial?.ParamName
             };
 
+            var report = insp.RptStorageKeyPub == null
+                    ? null
+                    : new FileAccessDto(
+                            Url: "",
+                            FileName: insp.RptFileName!,
+                            FileType: FileContentTypes.Pdf,
+                            FileSize: insp.RptFileSize ?? 0
+                        );
+
+            var certificate = insp.CrtStorageKeyPub == null
+                    ? null
+                    : new FileAccessDto(
+                            Url: "",
+                            FileName: insp.CrtFileName!,
+                            FileType: FileContentTypes.Pdf,
+                            FileSize: insp.RptFileSize ?? 0
+                        );
+
+            var emailLog = await inspectionRepo.GetSendReport(insp.Id, ct);
+            var sendReport = emailLog == null ? null : new InspectionSendReport
+            {
+                IsSent = true,
+                RecipientEmail = emailLog.RecipientEmail,
+                SentAt = emailLog.SentAt,
+                SentBy = emailLog.SentBy
+            };
+
             return new InspectionDetailDto
             {
-                InspectionId = inspection.Id,
-                InspectionNo = inspection.InspectionNo,
-                OrderId = inspection.OrderItem.OrderId,
-                OrderNo = inspection.OrderItem.Order.OrderNo,
-                StatusId = inspection.StatusId,
-                StatusName = inspection.Status!.ParamName!,
-                PicName = inspection.OrderItem.Order.PicName,
-                PicPhone = inspection.OrderItem.Order.PicPhone,
-                InspectionFormId = inspection.OrderItem.InspectionFormId,
-                InspectionFormName = inspection.OrderItem.InspectionForm.Name,
-                ScheduleAt = inspection.OrderItem.Order.ScheduleAt,
-                SubmittedAt = inspection.SubmittedAt,
-                CreatedAt = inspection.CreatedAt,
-                CreatedBy = inspection.CreatedBy,
-                CreatedNote = inspection.CreatedNote,
-                LastActivityAt = inspection.UpdatedAt ?? inspection.CreatedAt,
-                LastActivityBy = inspection.UpdatedBy ?? inspection.CreatedBy ?? string.Empty,
-                LastActivityNote = inspection.UpdatedNote ?? inspection.CreatedNote,
+                InspectionId = insp.Id,
+                InspectionNo = insp.InspectionNo,
+                OrderId = insp.OrderItem.OrderId,
+                OrderNo = insp.OrderItem.Order.OrderNo,
+                StatusId = insp.StatusId,
+                StatusName = insp.Status!.ParamName!,
+                PicName = insp.OrderItem.Order.PicName,
+                PicPhone = insp.OrderItem.Order.PicPhone,
+                InspectionFormId = insp.OrderItem.InspectionFormId,
+                InspectionFormName = insp.OrderItem.InspectionForm.Name,
+                ScheduleAt = insp.OrderItem.Order.ScheduleAt,
+                SubmittedAt = insp.SubmittedAt,
+                CreatedAt = insp.CreatedAt,
+                CreatedBy = insp.CreatedBy,
+                CreatedNote = insp.CreatedNote,
+                LastActivityAt = insp.UpdatedAt ?? insp.CreatedAt,
+                LastActivityBy = insp.UpdatedBy ?? insp.CreatedBy ?? string.Empty,
+                LastActivityNote = insp.UpdatedNote ?? insp.CreatedNote,
                 Assignment = assignment,
                 Histories = histories,
                 Customer = inspectionCustomer,
                 Vehicle = inspectionVehicle,
                 Score = new InspectionScoreDto
                 {
-                    CurrentGrade = inspection.CurrentGrade,
-                    ScoredAt = inspection.ScoredAt,
-                    ScoredBy = inspection.ScoredBy,
-                    ScoredNote = inspection.ScoredNote,
-                    ApprovedBy = inspection.ApprovedBy,
-                    ApprovedAt = inspection.ApprovedAt,
-                    ApprovalNote = inspection.ApprovalNote
-                }
+                    CurrentGrade = insp.CurrentGrade,
+                    ScoredAt = insp.ScoredAt,
+                    ScoredBy = insp.ScoredBy,
+                    ScoredNote = insp.ScoredNote,
+                    ApprovedBy = insp.ApprovedBy,
+                    ApprovedAt = insp.ApprovedAt,
+                    ApprovalNote = insp.ApprovalNote
+                },
+                Report = report,
+                Certificate = certificate,
+                SendReport = sendReport
             };
         }
 
@@ -1127,7 +1157,7 @@ namespace RahilCore.Application.Features.Inspections
                     item.Note = note;
                 }
 
-                // Update inspection once
+                // Update insp once
                 var inspection = items[0].Inspection!;
 
                 inspection.UpdatedAt = now;
@@ -1262,7 +1292,7 @@ namespace RahilCore.Application.Features.Inspections
                     FileContentTypes.Webp,
                     ct);
 
-                // Update inspection file metadata
+                // Update insp file metadata
                 file.FileName = newFileName;
                 file.FileSize = fileSize;
                 file.ContentType = FileContentTypes.Webp;
@@ -1275,7 +1305,7 @@ namespace RahilCore.Application.Features.Inspections
                 submissionFile.FileSize = fileSize;
                 submissionFile.ContentType = FileContentTypes.Webp;
 
-                // Update inspection result
+                // Update insp result
                 item.UpdatedAt = now;
                 item.UpdatedNote = note;
                 item.UpdatedBy = username;
@@ -1474,7 +1504,7 @@ namespace RahilCore.Application.Features.Inspections
                     CreatedBy = username
                 });
 
-                // Update inspection result
+                // Update insp result
                 insp.UpdatedAt = now;
                 insp.UpdatedNote = note;
                 insp.UpdatedBy = username;
@@ -1846,7 +1876,7 @@ namespace RahilCore.Application.Features.Inspections
                 vehicle.UpdatedBy = username;
                 vehicle.UpdatedNote = note;
 
-                // Update inspection result
+                // Update insp result
                 inspection.UpdatedAt = now;
                 inspection.UpdatedNote = note;
                 inspection.UpdatedBy = username;
@@ -1905,7 +1935,7 @@ namespace RahilCore.Application.Features.Inspections
 
         public async Task SendReport(long id, string username, CancellationToken ct = default)
         {
-            // 1. Get inspection data
+            // 1. Get insp data
             var inspection = await inspectionRepo.GetInspectionForSendReport(id, ct);
 
             if (inspection is null)
@@ -1949,29 +1979,28 @@ namespace RahilCore.Application.Features.Inspections
                 var emailLog = await inspectionRepo.GetEmailLogForUpdate(id, ct);
 
                 if (emailLog is null)
-                    throw new BusinessException(400, "Data pengiriman email belum tersedia.");
+                    throw new BusinessException(
+                        400,
+                        "Data pengiriman email belum tersedia.");
 
-                if (emailLog.Status == EmailStatus.SENT)
-                    throw new BusinessException(400, "Laporan sudah berhasil dikirim.");
-
-                if (emailLog.Status == EmailStatus.SENDING)
-                    throw new BusinessException(409, "Pengiriman email sedang diproses.");
-
-                if (emailLog.AttemptCount >= emailLog.MaxAttempts)
+                if (emailLog.SentCount >= emailLog.MaxAttempts)
                 {
                     emailLog.Status = EmailStatus.MAX_ATTEMPTS;
                     emailLog.UpdatedAt = DateTime.UtcNow;
 
-                    await uow.SaveChangesAsync(ct);
                     maxAttemptsReached = true;
+                }
+                else if (emailLog.Status == EmailStatus.SENDING)
+                {
+                    throw new BusinessException(
+                        409,
+                        "Pengiriman email sedang diproses.");
                 }
                 else
                 {
                     var now = DateTime.UtcNow;
-
                     var attemptNo = emailLog.AttemptCount + 1;
 
-                    // Capture CC and BCC before leaving this scope
                     ccEmails = emailLog.CcEmails?.ToList() ?? [];
                     bccEmails = emailLog.BccEmails?.ToList() ?? [];
 
@@ -2029,7 +2058,8 @@ namespace RahilCore.Application.Features.Inspections
             }
 
             if (attemptId == 0)
-                throw new InvalidOperationException("Email attempt tidak berhasil dibuat.");
+                throw new InvalidOperationException(
+                    "Email attempt tidak berhasil dibuat.");
 
             // 3. Send email
             var emailSent = false;
@@ -2059,8 +2089,8 @@ namespace RahilCore.Application.Features.Inspections
                     " ",
                     new[]
                     {
-                        vehicle.Brand?.Name,
-                        vehicle.Model?.Name
+                vehicle.Brand?.Name,
+                vehicle.Model?.Name
                     }.Where(x => !string.IsNullOrWhiteSpace(x)));
 
                 if (string.IsNullOrWhiteSpace(vehicleName))
@@ -2113,8 +2143,15 @@ namespace RahilCore.Application.Features.Inspections
                         username,
                         ct);
 
-                    emailLog.Status = EmailStatus.SENT;
+                    emailLog.SentCount++;
+
+                    emailLog.Status =
+                        emailLog.SentCount >= emailLog.MaxAttempts
+                            ? EmailStatus.MAX_ATTEMPTS
+                            : EmailStatus.SENT;
+
                     emailLog.SentAt = now;
+                    emailLog.SentBy = username;
                     emailLog.LastError = null;
                     emailLog.UpdatedAt = now;
 
@@ -2155,7 +2192,7 @@ namespace RahilCore.Application.Features.Inspections
                             var now = DateTime.UtcNow;
 
                             emailLog.Status =
-                                emailLog.AttemptCount >= emailLog.MaxAttempts
+                                emailLog.SentCount >= emailLog.MaxAttempts
                                     ? EmailStatus.MAX_ATTEMPTS
                                     : EmailStatus.FAILED;
 
@@ -2181,6 +2218,7 @@ namespace RahilCore.Application.Features.Inspections
                 throw;
             }
         }
+
 
         public async Task<FileDownloadDto?> ReportDownload(long id, CancellationToken ct = default)
         {

@@ -86,6 +86,19 @@ export interface InspectionDetailResponse {
     score: InspectionScore | null;
 
     histories: InspectionHistory[];
+
+    sendReport: InspectionSendReport | null;
+
+    report: FileAccess | null;
+
+    certificate: FileAccess | null;
+}
+
+export interface InspectionSendReport {
+    isSent: boolean,
+    sentAt: string,
+    sentBy: string,
+    recipientEmail: string,
 }
 
 export interface InspectionHistory {

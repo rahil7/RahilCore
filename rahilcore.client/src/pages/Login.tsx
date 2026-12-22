@@ -1,6 +1,6 @@
 
 import { useState, type ComponentProps } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import {
     ArrowRight,
     Eye,
@@ -21,21 +21,16 @@ import { Label } from "../components/ui/label";
 import { branding } from "../config/branding";
 
 export default function Login() {
-    const [username, setUsername] = useState("admin");
-    const [password, setPassword] = useState("FastInsp2026");
+    const [username, setUsername] = useState("");
+    const [password, setPassword] = useState("");
     const [showPassword, setShowPassword] = useState(false);
     const [message, setMessage] = useState("");
     const [isSubmitting, setIsSubmitting] = useState(false);
 
     const navigate = useNavigate();
-    const location = useLocation();
 
     const { login } = useAuth();
     const { withLoading } = useLoading();
-
-    const from =
-        (location.state as { from?: { pathname?: string } } | null)
-            ?.from?.pathname ?? "/dashboard";
 
     async function handleSubmit(
         event: Parameters<
@@ -58,7 +53,7 @@ export default function Login() {
                 "Memverifikasi akun",
             );
 
-            navigate(from, { replace: true });
+            navigate("/dashboard", { replace: true });
         } catch (error) {
             setPassword("");
             setShowPassword(false);
@@ -93,7 +88,7 @@ export default function Login() {
                         </h1>
 
                         <p className="mt-0.5 text-sm text-muted-foreground">
-                            { branding.appDescription}
+                            {branding.appDescription}
                         </p>
                     </div>
 
