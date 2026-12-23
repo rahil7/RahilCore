@@ -57,13 +57,15 @@
         [
             SA,
             LEADER_INSPECTOR,
-            KADIV_INSPECTOR
+            KADIV_INSPECTOR,
+            KADIV_OPERATIONAL
         ];
 
         public static readonly string[] ALLOWED_APPROVAL_SCORING =
         [
             SA,
-            KADIV_INSPECTOR
+            KADIV_INSPECTOR,
+            KADIV_OPERATIONAL
         ];
 
         public static readonly string[] ALLOWED_SEND_REPORT =

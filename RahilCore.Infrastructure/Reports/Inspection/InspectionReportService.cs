@@ -181,6 +181,8 @@ namespace RahilCore.Infrastructure.Reports.Inspection
                         : null;
                 }
 
+                var hasDamagePhotos = damagePhotos.Any(x => !string.IsNullOrWhiteSpace(x.ImageUrl));
+
                 var report = new InspectionReportDto
                 {
                     InspectionNo = insp.InspectionNo,
@@ -304,27 +306,35 @@ namespace RahilCore.Infrastructure.Reports.Inspection
                     new { vehicle_photos_html = vehiclePhotosHtml },
                     ct);
 
-                // Render page 4
-                var damagePhotosHtml = await RenderFileAsync(
-                    Path.Combine(templateDirectory, "Shared", "_damage-photos.html"),
-                    model,
-                    ct);
+                string? page4Content = null;
 
-                var page4Content = await RenderFileAsync(
-                    Path.Combine(templateDirectory, "Pages", "page-4.html"),
-                    new { damage_photos_html = damagePhotosHtml },
-                    ct);
+                if (hasDamagePhotos)
+                {
+                    var damagePhotosHtml = await RenderFileAsync(
+                        Path.Combine(templateDirectory, "Shared", "_damage-photos.html"),
+                        model,
+                        ct);
+
+                    page4Content = await RenderFileAsync(
+                        Path.Combine(templateDirectory, "Pages", "page-4.html"),
+                        new { damage_photos_html = damagePhotosHtml },
+                        ct);
+                }
 
                 // Combine pages
-                var pageContent = $"""
-                    {page1Content}
-                    <div class="page-break"></div>
-                    {page2Content}
-                    <div class="page-break"></div>
-                    {page3Content}
-                    <div class="page-break"></div>
-                    {page4Content}
-                """;
+                var pages = new List<string>
+                {
+                    page1Content,
+                    page2Content,
+                    page3Content
+                };
+
+                if (page4Content is not null)
+                {
+                    pages.Add(page4Content);
+                }
+
+                var pageContent = string.Join("""<div class="page-break"></div>""",pages);
 
                 // Load CSS
                 var css = await File.ReadAllTextAsync(
