@@ -14,6 +14,8 @@ export const UserLevel = {
     INSPECTOR: "INSPECTOR",
     LEADER_INSPECTOR: "LEADER_INSPECTOR",
     KADIV_INSPECTOR: "KADIV_INSPECTOR",
+
+    KADIV_OPERATIONAL: "KADIV_OPERATIONAL",
 } as const;
 
 export type UserLevelCode =
@@ -35,6 +37,7 @@ export function isInspectorScorer(
         UserLevel.SA,
         UserLevel.LEADER_INSPECTOR,
         UserLevel.KADIV_INSPECTOR,
+        UserLevel.KADIV_OPERATIONAL
     ]);
 }
 
@@ -44,5 +47,6 @@ export function canApproveScoring(
     return hasLevel(userLevel, [
         UserLevel.SA,
         UserLevel.KADIV_INSPECTOR,
+        UserLevel.KADIV_OPERATIONAL
     ]);
 }

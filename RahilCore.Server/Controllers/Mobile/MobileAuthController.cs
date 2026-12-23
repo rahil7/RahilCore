@@ -1,6 +1,7 @@
 ﻿using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using RahilCore.Application.Common.Constants;
 using RahilCore.Application.Features.Auth;
 using RahilCore.Server.Contracts.Common;
 using RahilCore.Server.Contracts.Mobile;
@@ -24,7 +25,7 @@ public sealed class MobileAuthController(
             request.Password,
             ct);
 
-        if (result is null || result.UserLevelCode != "INSPECTOR")
+        if (result is null || !UserLevelCode.ALLOWED_MOBILE.Contains(result.UserLevelCode))
         {
             return Unauthorized(new ApiResponse<MobileLoginResponse>(false,"User not found",null));
         }
