@@ -19,7 +19,6 @@ using RahilCore.Application.Features.Users;
 using RahilCore.Application.Features.Vehicles;
 using RahilCore.Application.Options;
 using RahilCore.Domain.Entities;
-using RahilCore.Domain.Entities.Customers;
 using RahilCore.Domain.Entities.Inspections;
 using RahilCore.Infrastructure.Persistence.Configurations.Inspections;
 using RahilCore.Infrastructure.Persistence.Configurations.MasterData;
@@ -865,6 +864,7 @@ namespace RahilCore.Application.Features.Inspections
                 if (string.IsNullOrWhiteSpace(insp.RptStorageKeyInt))
                     throw new BusinessException(409, "Inspection report belum tersedia.");
 
+                var revisionNo = await inspectionRepo.CountRevisionsAsync(insp.Id, ct);
                 var now = DateTime.UtcNow;
                 var note = request.Note.Trim();
 
@@ -905,6 +905,7 @@ namespace RahilCore.Application.Features.Inspections
                 insp.UpdatedAt = now;
                 insp.UpdatedBy = username;
                 insp.UpdatedNote = note;
+                insp.CanRevision = revisionNo > 2;
 
                 // 5. Insert status history
                 inspectionRepo.AddHistory(new InspectionStatusHistoryEn
@@ -2392,6 +2393,5 @@ namespace RahilCore.Application.Features.Inspections
                 ContentType = FileContentTypes.Pdf
             };
         }
-
     }
 }
