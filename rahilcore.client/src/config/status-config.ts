@@ -6,6 +6,7 @@ export const InspectionStatus = {
     REJECTED: 11,
     APPROVED: 93,
     AWAITING_PHOTO: 100,
+    REVISION: 121,
 } as const;
 
 export const inspectionStatusLabel: Record<number, string> = {
@@ -16,6 +17,7 @@ export const inspectionStatusLabel: Record<number, string> = {
     [InspectionStatus.REJECTED]: "Rejected",
     [InspectionStatus.APPROVED]: "Approved",
     [InspectionStatus.AWAITING_PHOTO]: "Awaiting Photo",
+    [InspectionStatus.REVISION]: "Revision",
 };
 
 export const orderStatusConfig: Record<number, string> = {
@@ -40,6 +42,7 @@ export const inspectionStatusConfig: Record<number, string> = {
     10: "bg-amber-50 text-amber-700 border-amber-200",       // AWAITING_APPROVAL
     11: "bg-rose-50 text-rose-700 border-rose-200",          // REJECTED
     93: "bg-green-50 text-green-700 border-green-200",       // APPROVED
+    121: "bg-orange-50 text-orange-700 border-orange-200", // REVISION
 };
 
 export const inspectionItemBadgeConfig: Record<string, string> = {

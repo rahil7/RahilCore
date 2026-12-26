@@ -28,6 +28,7 @@ namespace RahilCore.Application.Features.Inspections
         Task ItemPhotoUpdate(long id, string username, long itemId, InspectionPhotoUpdateRequest request, CancellationToken ct = default);
         Task ItemUpdate(long id, long itemId, string username, InspectionItemUpdateRequest request, CancellationToken ct = default);
         Task RejectScoring(long id, InspectionApprovalScoringRequest request, string username, CancellationToken ct = default);
+        Task RevisionScoring(long id, InspectionApprovalScoringRequest request, string username, CancellationToken ct = default);
         Task SendReport(long id, string username, CancellationToken ct = default);
         Task StartScoring(long id, string username, CancellationToken ct = default);
         Task SubmitScoring(long id, InspectionSubmitScoringRequest request, string username, CancellationToken ct = default);

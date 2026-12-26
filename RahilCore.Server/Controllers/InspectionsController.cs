@@ -312,6 +312,33 @@ namespace RahilCore.Server.Controllers
             return Ok(ApiResponse.SuccessResponse("Scoring rejection requested successfully."));
         }
 
+        [HttpPut("{id:long}/scoring/revision")]
+        public async Task<ActionResult<ApiResponse>> RevisionScoring([FromRoute] long id, [FromBody] InspectionApprovalScoringRequest request, CancellationToken ct)
+        {
+            var username = User.FindFirstValue("username");
+
+            if (string.IsNullOrWhiteSpace(username))
+            {
+                return Unauthorized(
+                    new ApiResponse(
+                        Success: false,
+                        Message: "User identity not found."));
+            }
+
+            var userLevel = User.FindFirstValue("userlevel");
+
+            if (!UserLevelCode.ALLOWED_APPROVAL_SCORING.Contains(userLevel))
+            {
+                return Forbid();
+            }
+
+            await inspectionService.RevisionScoring(id, request, username, ct);
+
+            return Ok(ApiResponse.SuccessResponse("Scoring revision requested successfully."));
+        }
+
+
+
         [HttpPost("{id:long}/report/generate")]
         public async Task<ActionResult<ApiResponse<InspectionReportGenerateResponse>>> ReportGenerate([FromRoute] long id, CancellationToken ct)
         {
@@ -462,7 +489,7 @@ namespace RahilCore.Server.Controllers
 
         [HttpPost("{id:long}/damages")]
         [Consumes("multipart/form-data")]
-        public async Task<ActionResult<ApiResponse>> DamageAdd([FromRoute] long id, [FromForm] DamageAddRequest request, CancellationToken ct)
+        public async Task<ActionResult<ApiResponse>> DamageAddfe([FromRoute] long id, [FromForm] DamageAddRequest request, CancellationToken ct)
         {
             var username = User.FindFirstValue("username");
 

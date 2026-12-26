@@ -113,6 +113,7 @@ namespace RahilCore.Application.Features.Orders
             };
         }
 
+
         // queries
         public async Task<(IReadOnlyList<OrderListDto> Items, int TotalItems)> GetPagedAsync(GetOrderListQuery query, CancellationToken ct = default)
         {

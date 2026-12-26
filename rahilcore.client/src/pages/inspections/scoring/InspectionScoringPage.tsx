@@ -392,7 +392,7 @@ export default function InspectionScoringPage() {
             />
 
             {/* Overall Assessment */}
-            {scoring.statusId !== InspectionStatus.APPROVED && (
+            {(scoring.statusId !== InspectionStatus.APPROVED || scoring.canRevision) && (
                 <InspectionOverallAssessment
                     key={JSON.stringify(scoring)}
                     scoring={scoring}
@@ -470,6 +470,21 @@ export default function InspectionScoringPage() {
                         if (!response.success) {
                             throw new Error(
                                 response.message || "Failed to request rejection."
+                            );
+                        }
+
+                        navigate(backTo);
+                    }}
+
+                    onRevision={async (note) => {
+                        const response = await inspectionService.revisionScoring(
+                            Number(id),
+                            { note }
+                        );
+
+                        if (!response.success) {
+                            throw new Error(
+                                response.message || "Failed to request scoring revision."
                             );
                         }
 

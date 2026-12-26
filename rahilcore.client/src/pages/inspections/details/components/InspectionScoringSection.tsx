@@ -63,6 +63,7 @@ export default function InspectionScoringSection({
         switch (statusId) {
             case InspectionStatus.SUBMITTED:
             case InspectionStatus.REJECTED:
+            case InspectionStatus.REVISION:
                 actionLabel = "Start Scoring";
                 actionType = "SCORING";
                 break;
@@ -95,7 +96,6 @@ export default function InspectionScoringSection({
     const hideLockedMessage =
         statusId === InspectionStatus.AWAITING_APPROVAL &&
         userLevel === "LEADER_INSPECTOR";
-
 
     return (
         <section className="rounded-xl border bg-card p-5 space-y-4">

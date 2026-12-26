@@ -77,7 +77,8 @@ namespace RahilCore.Infrastructure.Persistence.Configurations.Inspections
             builder.Property(x => x.RptGeneratedAt).HasColumnName("rpt_generated_at");
             builder.Property(x => x.RptGeneratedBy).HasColumnName("rpt_generated_by");
             builder.Property(x => x.HaveSertificate).HasColumnName("have_sertificate");
-            builder.Property(x => x.CanRevision).HasColumnName("can_revision").HasDefaultValue(false);
+
+            builder.Property(x => x.CanRevision).HasColumnName("can_revision").HasDefaultValue(true);
         }
     }
 }

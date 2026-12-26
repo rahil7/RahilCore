@@ -1,4 +1,5 @@
 ﻿using RahilCore.Application.Common.DTOs;
+using RahilCore.Application.Features.Customers;
 using RahilCore.Application.Features.Inspections.DTOs;
 using RahilCore.Application.Features.Inspections.Queries;
 using RahilCore.Application.Features.Inspections.Reports;
@@ -47,6 +48,7 @@ namespace RahilCore.Application.Features.Inspections
         Task<InspectionScoringEn> CreateScoring(long inspectionId, string username, CancellationToken ct = default);
         Task<InspectionScoringEn?> GetActiveScoring(long inspectionId, CancellationToken ct = default);
         Task<InspectionScoringEn?> GetPendingApprovalScoring(long inspectionId, CancellationToken ct = default);
+        Task<InspectionScoringEn?> GetApproveScoring(long inspectionId, CancellationToken ct = default);
         Task<InspectionEn?> GetInspForUpdate(long id, CancellationToken ct = default);
         Task<InspectionEn?> GetInspForApproval(long id, CancellationToken ct = default);
         Task<IReadOnlyList<InspectionHistoryDto>> GetHistories(long inspectionId, CancellationToken ct = default);
@@ -80,5 +82,7 @@ namespace RahilCore.Application.Features.Inspections
         Task ActivatePublicAccessToken(long inspectionId, string token, string username, CancellationToken ct = default);
         Task<InspectionPublicAccessEn?> GetPublicAccessByTokenHash(string tokenHash, CancellationToken ct = default);
         Task<InspectionEmailLogEn?> GetSendReport(long id, CancellationToken ct = default);
+        Task<int> CountRevisionsAsync(long id, CancellationToken ct = default);
+        void AddRevisionHistory(InspectionRevisionHistoryEn inspectionRevisionHistoryEn);
     }
 }

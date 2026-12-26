@@ -21,8 +21,8 @@ import { Label } from "../components/ui/label";
 import { branding } from "../config/branding";
 
 export default function Login() {
-    const [username, setUsername] = useState("");
-    const [password, setPassword] = useState("");
+    const [username, setUsername] = useState("admin");
+    const [password, setPassword] = useState("FastInsp2026");
     const [showPassword, setShowPassword] = useState(false);
     const [message, setMessage] = useState("");
     const [isSubmitting, setIsSubmitting] = useState(false);

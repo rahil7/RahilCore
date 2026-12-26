@@ -5,6 +5,7 @@ using RahilCore.Application.Common.Constants;
 using RahilCore.Application.Common.DTOs;
 using RahilCore.Application.Common.Exceptions;
 using RahilCore.Application.Common.Helpers;
+using RahilCore.Application.Features.Customers;
 using RahilCore.Application.Features.Customers.DTOs;
 using RahilCore.Application.Features.Emails;
 using RahilCore.Application.Features.Emails.DTOs;
@@ -259,7 +260,7 @@ namespace RahilCore.Application.Features.Inspections
             var histories = await inspectionRepo.GetHistories(insp.Id, ct);
 
             var customer = insp.OrderItem.Order.Customer;
-            var inspectionCustomer = new BaseCustomerDto
+            var inspCustomer = new BaseCustomerDto
             {
                 CustomerCode = customer.CustCode,
                 CustomerName = customer.CustName,
@@ -272,7 +273,7 @@ namespace RahilCore.Application.Features.Inspections
 
             var vehicle = insp.OrderItem.Vehicle;
 
-            var inspectionVehicle = new InspectionVehicleDto
+            var inspVehicle = new InspectionVehicleDto
             {
                 VehicleId = vehicle.Id,
                 PlateNo = vehicle.PlateNo,
@@ -336,8 +337,11 @@ namespace RahilCore.Application.Features.Inspections
             var emailLog = await inspectionRepo.GetSendReport(insp.Id, ct);
             var sendReport = emailLog == null ? null : new InspectionSendReport
             {
-                IsSent = true,
-                RecipientEmail = emailLog.RecipientEmail,
+                IsSent = emailLog.Status == EmailStatus.SENT,
+                RecipientEmail = emailLog.Status == EmailStatus.SENT 
+                    ? emailLog.RecipientEmail 
+                    : inspCustomer.Email,
+                ResendRecipientEmail = inspCustomer.Email,
                 SentAt = emailLog.SentAt,
                 SentBy = emailLog.SentBy
             };
@@ -364,8 +368,8 @@ namespace RahilCore.Application.Features.Inspections
                 LastActivityNote = insp.UpdatedNote ?? insp.CreatedNote,
                 Assignment = assignment,
                 Histories = histories,
-                Customer = inspectionCustomer,
-                Vehicle = inspectionVehicle,
+                Customer = inspCustomer,
+                Vehicle = inspVehicle,
                 Score = new InspectionScoreDto
                 {
                     CurrentGrade = insp.CurrentGrade,
@@ -450,6 +454,7 @@ namespace RahilCore.Application.Features.Inspections
                 ApprovalNote = inspection.ApprovalNote,
                 RptHasGenerate = inspection.RptHasGenerate ?? false,
                 ReportNote = inspection.RptNote,
+                CanRevision = inspection.CanRevision ?? false,
                 Vehicle = inspectionVehicle
             };
         }
@@ -1024,6 +1029,131 @@ namespace RahilCore.Application.Features.Inspections
                     EntityTypeId = ActivityEntityType.INSPECTION,
                     ActionCodeId = ActivityActionCode.INSP_REJECTED_SCORING,
                     Description = "Reject Score",
+                    ActorUsername = username,
+                    CreatedAt = now,
+                    Metadata = null
+                });
+
+                await uow.SaveChangesAsync(ct);
+                await uow.CommitAsync(ct);
+            }
+            catch
+            {
+                await uow.RollbackAsync(CancellationToken.None);
+                throw;
+            }
+        }
+
+        public async Task RevisionScoring(long id, InspectionApprovalScoringRequest request, string username, CancellationToken ct = default)
+        {
+            ArgumentNullException.ThrowIfNull(request);
+
+            await uow.BeginTransactionAsync(ct);
+
+            try
+            {
+                // Lock insp
+                var insp = await inspectionRepo.GetInspForUpdate(id, ct);
+
+                if (insp is null)
+                {
+                    throw new BusinessException(404, "Inspection tidak ditemukan.");
+                }
+
+                if (insp.OrderItem is null)
+                    throw new BusinessException(404, "Data order item insp tidak ditemukan.");
+
+                var revisionNo = await inspectionRepo.CountRevisionsAsync(insp.Id, ct) + 1;
+
+                // Validate insp status
+                if (insp.StatusId != InspectionStatus.APPROVED 
+                    || insp.CanRevision != true
+                    || revisionNo > 2)
+                {
+                    throw new BusinessException(409, "Inspection status sudah tidak bisa di revisi.");
+                }
+
+                // Get scoring waiting for approval
+                var scoring = await inspectionRepo.GetApproveScoring(insp.Id, ct);
+
+                if (scoring is null)
+                {
+                    throw new BusinessException(404, "Scoring tidak ditemukan.");
+                }
+
+                var fromStatusId = insp.StatusId;
+                var now = DateTime.UtcNow;
+                var note = request.Note.Trim();
+                var previousInspectionNo = insp.InspectionNo;
+
+                var newInspectionNo = revisionNo == 1
+                    ? $"{previousInspectionNo}-REV"
+                    : $"{previousInspectionNo}-REV2";
+
+                // Capture snapshot BEFORE updating data
+                var snapshot = JsonSerializer.Serialize(new
+                {
+                    InspectionNo = previousInspectionNo,
+                    InteriorGrade = insp.InteriorGrade,
+                    ExteriorGrade = insp.ExteriorGrade,
+                    EngineGrade = insp.EngineGrade,
+                    CurrentScore = insp.CurrentScore,
+                    ScoredAt = insp.ScoredAt,
+                    ScoredBy = insp.ScoredBy,
+                    ScoredNote = insp.ScoredNote,
+                    ApprovedAt = insp.ApprovedAt,
+                    ApprovedBy = insp.ApprovedBy,
+                    ApprovalNote = insp.ApprovalNote
+                });
+
+                // Update scoring round
+                scoring.StatusId = InspectionStatus.REVISION;
+                scoring.ApprovedBy = username;
+                scoring.ApprovedAt = now;
+                scoring.ApprovalNote = note;
+
+                // Update snapshot
+                insp.InspectionNo = newInspectionNo;
+                insp.CanRevision = false;
+                insp.StatusId = InspectionStatus.REVISION;
+                insp.ApprovedBy = username;
+                insp.ApprovedAt = now;
+                insp.ApprovalNote = note;
+                insp.UpdatedAt = now;
+                insp.UpdatedBy = username;
+                insp.UpdatedNote = note;
+
+                inspectionRepo.AddRevisionHistory(new InspectionRevisionHistoryEn
+                {
+                    InspectionId = insp.Id,
+                    RevNo = revisionNo,
+                    PrevInspNo = previousInspectionNo,
+                    NewInspNo = newInspectionNo,
+                    Note = note,
+                    Snapshot = snapshot,
+                    CreatedAt = now,
+                    CreatedBy = username
+                });
+
+                // Insert status history
+                inspectionRepo.AddHistory(new InspectionStatusHistoryEn
+                {
+                    InspectionId = insp.Id,
+                    FromStatusId = fromStatusId,
+                    ToStatusId = InspectionStatus.REVISION,
+                    CreatedAt = now,
+                    CreatedBy = username,
+                    CreatedNote = note
+                });
+
+                activityRepo.Add(new ActivityLogEn
+                {
+                    OrderId = insp.OrderItem.OrderId,
+                    OrderItemId = insp.OrderItem.Id,
+                    EntityId = insp.Id,
+                    EntityTypeId = ActivityEntityType.INSPECTION,
+                    ActionCodeId = ActivityActionCode.INSP_REVISION_SCORING,
+                    Description = "Revision Score",
                     ActorUsername = username,
                     CreatedAt = now,
                     Metadata = null
@@ -2219,7 +2349,6 @@ namespace RahilCore.Application.Features.Inspections
             }
         }
 
-
         public async Task<FileDownloadDto?> ReportDownload(long id, CancellationToken ct = default)
         {
             var insp = await inspectionRepo.GetInspectionById(id, ct);
@@ -2263,5 +2392,6 @@ namespace RahilCore.Application.Features.Inspections
                 ContentType = FileContentTypes.Pdf
             };
         }
+
     }
 }

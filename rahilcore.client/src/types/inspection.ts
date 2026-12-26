@@ -95,10 +95,11 @@ export interface InspectionDetailResponse {
 }
 
 export interface InspectionSendReport {
-    isSent: boolean,
-    sentAt: string,
-    sentBy: string,
-    recipientEmail: string,
+    isSent: boolean;
+    sentAt: string;
+    sentBy: string;
+    recipientEmail: string;
+    resendRecipientEmail: string;
 }
 
 export interface InspectionHistory {
@@ -228,6 +229,7 @@ export interface InspectionScoringResponse {
     isMajorAccidentFree: boolean;
     isFloodFree: boolean;
     rptHasGenerate: boolean;
+    canRevision: boolean;
 }
 
 export interface InspectionScore {

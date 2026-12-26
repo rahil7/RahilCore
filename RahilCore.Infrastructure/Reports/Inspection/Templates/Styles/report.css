@@ -185,8 +185,7 @@ body {
         flex-direction: column;
         align-items: center;
         gap: 2mm;
-        /* Hilangkan padding kiri dan kanan */
-        padding: 0 0 2mm;
+        padding: 8px 4px;
         font-size: 8pt;
         border-right: 1px solid var(--border);
     }
@@ -222,6 +221,16 @@ body {
         font-size: 15pt;
         font-weight: 700;
         line-height: 1;
+    }
+
+    .score-categories > div strong {
+        font-size: 11px;
+        line-height: 1.2;
+        white-space: nowrap;
+    }
+
+    .score-categories > div span {
+        font-size: 22px;
     }
 
 /* Overall Grade */
@@ -272,6 +281,9 @@ body {
     .grade-description p {
         width: 100%;
         margin: 0;
+        font-size: 8px;
+        font-weight: 600;
+        white-space: nowrap;
         text-align: center;
         line-height: 1.4;
     }

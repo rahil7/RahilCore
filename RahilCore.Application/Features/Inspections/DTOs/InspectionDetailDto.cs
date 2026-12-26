@@ -55,6 +55,7 @@ namespace RahilCore.Application.Features.Inspections.DTOs
         public string? SentBy { get; set; }
 
         public string? RecipientEmail { get; set; }
+        public string? ResendRecipientEmail { get; set; }
     }
 
     public sealed class InspectionHistoryDto

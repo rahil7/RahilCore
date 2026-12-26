@@ -18,6 +18,7 @@ import {
 import { FormTextarea } from "../../../../components/common/FormTextarea";
 
 import type { InspectionScoringResponse } from "../../../../types/inspection";
+import { InspectionStatus } from "../../../../config/status-config";
 
 export type ScoringMode = "SCORING" | "APPROVAL" | "VIEW";
 
@@ -27,6 +28,7 @@ interface InspectionOverallAssessmentProps {
     onSubmit: (request: OverallAssessmentRequest) => Promise<void>;
     onApprove?: (note: string) => Promise<void>;
     onReject?: (note: string) => Promise<void>;
+    onRevision?: (note: string) => Promise<void>;
     reportGenerated: boolean;
     previewLoading: boolean;
     onPreviewReport: () => Promise<void>;
@@ -43,7 +45,7 @@ export interface OverallAssessmentRequest {
     note: string;
 }
 
-type ApprovalAction = "APPROVE" | "REJECT";
+type ApprovalAction = "APPROVE" | "REJECT" | "REVISION";
 
 const GRADE_OPTIONS = ["A", "B+", "B", "B-", "C"];
 
@@ -53,6 +55,7 @@ export default function InspectionOverallAssessment({
     onSubmit,
     onApprove,
     onReject,
+    onRevision,
     reportGenerated,
     previewLoading,
     onPreviewReport
@@ -90,8 +93,6 @@ export default function InspectionOverallAssessment({
     const [approvalNote, setApprovalNote] = useState("");
 
     const isReadOnly = mode !== "SCORING";
-
-    const isApprove = approvalAction === "APPROVE";
 
     const openApprovalDialog = (action: ApprovalAction) => {
         setApprovalAction(action);
@@ -167,7 +168,9 @@ export default function InspectionOverallAssessment({
             toast.error(
                 approvalAction === "APPROVE"
                     ? "Approval note is required."
-                    : "Reject note is required."
+                    : approvalAction === "REJECT"
+                        ? "Reject note is required."
+                        : "Revision note is required."
             );
             return;
         }
@@ -175,7 +178,9 @@ export default function InspectionOverallAssessment({
         const action =
             approvalAction === "APPROVE"
                 ? onApprove
-                : onReject;
+                : approvalAction === "REJECT"
+                    ? onReject
+                    : onRevision;
 
         if (!action) return;
 
@@ -185,9 +190,11 @@ export default function InspectionOverallAssessment({
             await action(trimmedNote);
 
             toast.success(
-                isApprove
+                approvalAction === "APPROVE"
                     ? "Scoring approved successfully."
-                    : "Scoring rejected successfully."
+                    : approvalAction === "REJECT"
+                        ? "Scoring rejected successfully."
+                        : "Scoring revision requested successfully."
             );
 
             setApprovalDialogOpen(false);
@@ -370,6 +377,21 @@ export default function InspectionOverallAssessment({
                         </div>
                     )}
 
+                    {/* Revision Action */}
+                    {scoring.statusId === InspectionStatus.APPROVED &&
+                        scoring.canRevision && (
+                            <div className="flex justify-end border-t pt-4">
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    disabled={submitting}
+                                    onClick={() => openApprovalDialog("REVISION")}
+                                >
+                                    Revision
+                                </Button>
+                            </div>
+                        )}
+
                     {/* Approval Action */}
                     {mode === "APPROVAL" && (
                         <div className="flex flex-wrap justify-end gap-2 border-t pt-4">
@@ -401,6 +423,7 @@ export default function InspectionOverallAssessment({
                             </Button>
                         </div>
                     )}
+
                 </form>
             </section>
 
@@ -416,25 +439,37 @@ export default function InspectionOverallAssessment({
                 <DialogContent>
                     <DialogHeader>
                         <DialogTitle>
-                            {isApprove
+                            {approvalAction === "APPROVE"
                                 ? "Approve Scoring"
-                                : "Reject Scoring"}
+                                : approvalAction === "REJECT"
+                                    ? "Reject Scoring"
+                                    : "Request Scoring Revision"}
                         </DialogTitle>
 
                         <DialogDescription>
-                            {isApprove
+                            {approvalAction === "APPROVE"
                                 ? "Confirm the scoring result and provide an approval note."
-                                : "Provide a reason for requesting scoring rejection."}
+                                : approvalAction === "REJECT"
+                                    ? "Provide a reason for rejecting this scoring."
+                                    : "Provide details of the changes required for the inspector."}
                         </DialogDescription>
                     </DialogHeader>
 
                     <div className="space-y-2">
                         <FormTextarea
-                            label={isApprove ? "Approval Note" : "Reject Note"}
+                            label={
+                                approvalAction === "APPROVE"
+                                    ? "Approval Note"
+                                    : approvalAction === "REJECT"
+                                        ? "Reject Note"
+                                        : "Revision Note"
+                            }
                             placeholder={
-                                isApprove
+                                approvalAction === "APPROVE"
                                     ? "Enter approval note..."
-                                    : "Enter reason for rejection..."
+                                    : approvalAction === "REJECT"
+                                        ? "Enter reason for rejection..."
+                                        : "Enter revision instructions..."
                             }
                             value={approvalNote}
                             onChange={(e) => {
@@ -459,13 +494,15 @@ export default function InspectionOverallAssessment({
                             type="button"
                             disabled={submitting || !approvalNote.trim()}
                             onClick={handleApprovalAction}
-                            variant={isApprove ? "default" : "destructive"}
+                            variant={approvalAction === "REJECT" ? "destructive" : "default"}
                         >
                             {submitting
                                 ? "Processing..."
-                                : isApprove
+                                : approvalAction === "APPROVE"
                                     ? "Confirm Approval"
-                                    : "Confirm Rejected"}
+                                    : approvalAction === "REJECT"
+                                        ? "Confirm Rejection"
+                                        : "Request Revision"}
                         </Button>
                     </DialogFooter>
                 </DialogContent>

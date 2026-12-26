@@ -1,4 +1,7 @@
 <Solution>
+  <Folder Name="/Database/">
+    <File Path="V1__schema_and_data_update.txt" />
+  </Folder>
   <Project Path="RahilCore.Application/RahilCore.Application.csproj" Id="5089fdcc-dc8f-4d32-8f82-52e23b04b244" />
   <Project Path="rahilcore.client/rahilcore.client.esproj">
     <Build />

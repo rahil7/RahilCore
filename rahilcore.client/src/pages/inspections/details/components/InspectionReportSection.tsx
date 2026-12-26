@@ -8,6 +8,7 @@ interface InspectionSendReport {
     sentAt: string | null;
     sentBy: string | null;
     recipientEmail: string | null;
+    resendRecipientEmail: string | null;
 }
 
 interface FileAccess {
@@ -138,9 +139,9 @@ export default function InspectionReportSection({
     return (
         <section className="rounded-lg border bg-card">
             <div className="border-b px-4 py-3">
-                <h2 className="font-semibold">Inspection Report</h2>
+                <h2 className="font-semibold">Laporan Inspeksi</h2>
                 <p className="mt-1 text-sm text-muted-foreground">
-                    Preview inspection documents and manage report delivery.
+                    Lihat dokumen inspeksi dan kelola pengiriman laporan.
                 </p>
             </div>
 
@@ -148,7 +149,7 @@ export default function InspectionReportSection({
                 <div className="flex flex-col gap-3 rounded-md border p-3 sm:flex-row sm:items-center sm:justify-between">
                     <div className="min-w-0 space-y-1">
                         <div className="flex flex-wrap items-center gap-2">
-                            <p className="text-sm font-medium">Report Email</p>
+                            <p className="text-sm font-medium">Email Laporan</p>
                             <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${isSent
                                 ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300"
                                 : "bg-muted text-muted-foreground"
@@ -253,10 +254,10 @@ export default function InspectionReportSection({
                                 : "Are you sure you want to send this inspection report to the customer?"}
                         </p>
 
-                        {sendReport?.recipientEmail && (
+                        {sendReport?.resendRecipientEmail && (
                             <div className="mt-3 rounded-md bg-muted px-3 py-2 text-sm">
                                 <span className="text-muted-foreground">Recipient: </span>
-                                <span className="font-medium">{sendReport.recipientEmail}</span>
+                                <span className="font-medium">{sendReport.resendRecipientEmail}</span>
                             </div>
                         )}
 

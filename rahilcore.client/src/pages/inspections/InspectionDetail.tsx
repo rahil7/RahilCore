@@ -25,8 +25,7 @@ export default function InspectionDetail() {
 
     const { user } = useAuth();
 
-    const [inspection, setInspection] =
-        useState<InspectionDetailResponse | null>(null);
+    const [inspection, setInspection] = useState<InspectionDetailResponse | null>(null);
 
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
@@ -54,7 +53,7 @@ export default function InspectionDetail() {
 
                 const response = await inspectionService.getDetail(Number(id));
 
-                //console.log(response.data);
+                console.log(response.data);
 
                 setInspection(response.data);
             } catch (err) {
@@ -162,7 +161,8 @@ export default function InspectionDetail() {
         try {
             const shouldStartScoring =
                 inspection.statusId === InspectionStatus.SUBMITTED ||
-                inspection.statusId === InspectionStatus.REJECTED;
+                inspection.statusId === InspectionStatus.REJECTED ||
+                inspection.statusId === InspectionStatus.REVISION;
 
             if (shouldStartScoring) {
                 const response =

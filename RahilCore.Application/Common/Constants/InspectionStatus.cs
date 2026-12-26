@@ -9,6 +9,7 @@
         public const long AWAITING_APPROVAL = 10;
         public const long REJECTED = 11;
         public const long APPROVED = 93;
+        public const long REVISION = 121;
 
         public static readonly long[] AllowedSubmitScoring =
         [
@@ -19,7 +20,8 @@
         public static readonly long[] AllowedStartScoring =
         [
             SUBMITED,
-            REJECTED
+            REJECTED,
+            REVISION
         ];
     }
 }

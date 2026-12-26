@@ -187,6 +187,17 @@ export const inspectionService = {
         );
     },
 
+    revisionScoring(
+        id: number,
+        data: InspectionApprovalScoringRequest
+    ) {
+        return apiClient.put<ApiResponse<void>>(
+            `/api/inspections/${id}/scoring/revision`,
+            data,
+        );
+    },
+
+
     previewReport(id: number) {
         return apiClient.post<ApiResponse<InspectionReportGeneratResponse>>(
             `/api/inspections/${id}/report/generate`,

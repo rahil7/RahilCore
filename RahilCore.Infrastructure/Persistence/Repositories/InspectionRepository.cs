@@ -4,6 +4,7 @@ using RahilCore.Application.Common.Constants;
 using RahilCore.Application.Common.DTOs;
 using RahilCore.Application.Common.Exceptions;
 using RahilCore.Application.Common.Helpers;
+using RahilCore.Application.Features.Customers;
 using RahilCore.Application.Features.Inspections;
 using RahilCore.Application.Features.Inspections.DTOs;
 using RahilCore.Application.Features.Inspections.Queries;
@@ -654,6 +655,15 @@ namespace RahilCore.Infrastructure.Persistence.Repositories
                 .Where(x =>
                     x.InspectionId == inspectionId &&
                     x.StatusId == InspectionStatus.AWAITING_APPROVAL)
+                .FirstOrDefaultAsync(ct);
+        }
+
+        public async Task<InspectionScoringEn?> GetApproveScoring(long inspectionId, CancellationToken ct = default)
+        {
+            return await context.InspectionScorings
+                .Where(x =>
+                    x.InspectionId == inspectionId &&
+                    x.StatusId == InspectionStatus.APPROVED)
                 .FirstOrDefaultAsync(ct);
         }
 
@@ -1386,6 +1396,16 @@ namespace RahilCore.Infrastructure.Persistence.Repositories
                 .Where(x => x.InspectionId == id)
                 .OrderByDescending(x => x.SentAt)
                 .FirstOrDefaultAsync(ct);
+        }
+
+        public async Task<int> CountRevisionsAsync(long id, CancellationToken ct = default)
+        {
+            return await context.inspectionRevisionHistories.CountAsync(x => x.InspectionId == id, ct);
+        }
+
+        public void AddRevisionHistory(InspectionRevisionHistoryEn inspectionRevisionHistoryEn)
+        {
+            context.inspectionRevisionHistories.Add(inspectionRevisionHistoryEn);
         }
     }
 }
