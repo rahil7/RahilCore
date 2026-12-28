@@ -1336,16 +1336,10 @@ namespace RahilCore.Application.Features.Inspections
 
             try
             {
-                var item = await inspectionRepo.GetInspItemPhotoForUpdate(
-                    id, itemId, ct);
+                var item = await inspectionRepo.GetInspItemPhotoForUpdate(id, itemId, ct);
 
                 if (item is null)
                     throw new BusinessException(404, "Item tidak ditemukan.");
-
-                var file = item.Files.FirstOrDefault();
-
-                if (file is null)
-                    throw new BusinessException(404, "File tidak ditemukan.");
 
                 if (item.Inspection is null)
                     throw new BusinessException(404, "Inspection tidak ditemukan.");
@@ -1375,9 +1369,7 @@ namespace RahilCore.Application.Features.Inspections
                 var extension = Path.GetExtension(upload.FileName).ToLowerInvariant();
 
                 if (!allowedTypes.TryGetValue(extension, out var mimeTypes))
-                    throw new BusinessException(
-                        400,
-                        "Format file harus JPG, JPEG, PNG, atau WebP.");
+                    throw new BusinessException(400,"Format file harus JPG, JPEG, PNG, atau WebP.");
 
                 if (!mimeTypes.Contains(
                         upload.ContentType,
@@ -1386,20 +1378,27 @@ namespace RahilCore.Application.Features.Inspections
                     throw new BusinessException(400, "Tipe file tidak valid.");
                 }
 
-                if (string.IsNullOrWhiteSpace(file.ObjectKey))
-                    throw new BusinessException(400, "Object key file tidak valid.");
+                var file = item.Files.FirstOrDefault();
 
-                var submissionFile = await inspectionRepo.GetSubmissinFile(
-                    item.InspectionId,
-                    file.ObjectKey,
-                    ct);
+                InspectionSubmissionFileEn? submissionFile = null;
 
-                if (submissionFile is null)
-                    throw new BusinessException(400, "Submission file tidak ditemukan.");
+                if (file is not null)
+                {
+                    if (string.IsNullOrWhiteSpace(file.ObjectKey))
+                        throw new BusinessException(400, "Object key file tidak valid.");
+
+                    submissionFile = await inspectionRepo.GetSubmissinFile(
+                        item.InspectionId,
+                        file.ObjectKey,
+                        ct);
+
+                    if (submissionFile is null)
+                        throw new BusinessException(400, "Submission file tidak ditemukan.");
+                }
 
                 var now = DateTime.UtcNow;
                 var note = request.Note?.Trim();
-                var oldFileName = file.FileName;
+                var oldFileName = file?.FileName;
 
                 // Prepare image stream
                 await using var sourceStream = upload.OpenReadStream();
@@ -1411,37 +1410,96 @@ namespace RahilCore.Application.Features.Inspections
                         quality: 75,
                         ct: ct);
 
-                var newFileName = $"{Path.GetFileNameWithoutExtension(upload.FileName)}.webp";
+                var newFileName =
+                    $"{Path.GetFileNameWithoutExtension(upload.FileName)}.webp";
 
                 var fileSize = webpStream.Length;
-                webpStream.Position = 0;
 
-                // Replace existing S3 object using the same ObjectKey
-                await objectStorageService.UploadAsync(
-                    webpStream,
-                    file.ObjectKey,
-                    FileContentTypes.Webp,
-                    ct);
+                string objectKey;
 
-                // Update insp file metadata
-                file.FileName = newFileName;
-                file.FileSize = fileSize;
-                file.ContentType = FileContentTypes.Webp;
-                file.UpdatedAt = now;
-                file.UpdatedBy = username;
-                file.UpdatedNote = note;
+                if (file is not null && !string.IsNullOrWhiteSpace(file.ObjectKey))
+                {
+                    // Existing file: replace object using the same ObjectKey
+                    objectKey = file.ObjectKey;
 
-                // Update submission file metadata
-                submissionFile.FileName = newFileName;
-                submissionFile.FileSize = fileSize;
-                submissionFile.ContentType = FileContentTypes.Webp;
+                    webpStream.Position = 0;
 
-                // Update insp result
+                    await objectStorageService.UploadAsync(
+                        webpStream,
+                        objectKey,
+                        FileContentTypes.Webp,
+                        ct);
+
+                    // Update inspection result file
+                    file.FileName = newFileName;
+                    file.FileSize = fileSize;
+                    file.ContentType = FileContentTypes.Webp;
+                    file.UpdatedAt = now;
+                    file.UpdatedBy = username;
+                    file.UpdatedNote = note;
+
+                    // Update submission file
+                    submissionFile!.FileName = newFileName;
+                    submissionFile.FileSize = fileSize;
+                    submissionFile.ContentType = FileContentTypes.Webp;
+                    submissionFile.UploadStatus = "UPLOADED";
+                    submissionFile.UploadedAt = now;
+                }
+                else
+                {
+                    // New file
+                    var localFileId = Guid.NewGuid();
+                    var inspCreatedAt = item.Inspection.CreatedAt;
+
+                    objectKey =
+                        $"inspections/{item.InspectionId}/{inspCreatedAt:yyyy/MM}/{Guid.NewGuid():N}.webp";
+
+                    webpStream.Position = 0;
+
+                    await objectStorageService.UploadAsync(
+                        webpStream,
+                        objectKey,
+                        FileContentTypes.Webp,
+                        ct);
+
+                    // Insert inspection result file
+                    inspectionRepo.AddResultFile(new InspectionResultFileEn
+                    {
+                        ResultId = itemId,
+                        LocalFileId = localFileId,
+                        FileName = newFileName,
+                        ObjectKey = objectKey,
+                        ContentType = FileContentTypes.Webp,
+                        FileSize = fileSize,
+                        SortNo = 1,
+                        CreatedAt = now,
+                        CreatedBy = username,
+                    });
+
+                    // Insert submission file
+                    inspectionRepo.AddSubmissionFile(new InspectionSubmissionFileEn
+                    {
+                        InspectionId = item.InspectionId,
+                        LocalFileId = localFileId,
+                        FileCategory = InspectionFileCategory.INSPECTION_RESULT,
+                        FileName = newFileName,
+                        ObjectKey = objectKey,
+                        ContentType = FileContentTypes.Webp,
+                        FileSize = fileSize,
+                        UploadStatus = "UPLOADED",
+                        UploadedAt = now,
+                        CreatedAt = now,
+                        CreatedBy = username
+                    });
+                }
+
+                // Update inspection result
                 item.UpdatedAt = now;
                 item.UpdatedNote = note;
                 item.UpdatedBy = username;
                 item.Note = note;
 
+                // Activity log
                 activityRepo.Add(new ActivityLogEn
                 {
                     OrderId = item.Inspection.OrderItem.OrderId,
@@ -1449,14 +1507,17 @@ namespace RahilCore.Application.Features.Inspections
                     EntityId = item.InspectionId,
                     EntityTypeId = ActivityEntityType.INSPECTION,
                     ActionCodeId = ActivityActionCode.INSP_ITEM_UPDATE,
-                    Description = "Item photo updated",
+                    Description = file is null
+                        ? "Item photo added"
+                        : "Item photo updated",
                     ActorUsername = username,
                     CreatedAt = now,
                     Metadata = JsonSerializer.Serialize(new
                     {
                         ResultId = itemId,
                         OldFileName = oldFileName,
-                        NewFileName = newFileName
+                        NewFileName = newFileName,
+                        ObjectKey = objectKey
                     })
                 });
 

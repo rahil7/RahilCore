@@ -65,7 +65,7 @@ export default function InspectionPointsTab({
     const [editingTire, setEditingTire] = useState<InspectionScoringSubsection | null>(null);
 
     const [editingPhoto, setEditingPhoto] = useState<{
-        photo: FileAccess;
+        photo: FileAccess | null;
         itemId: number;
         resultId: number;
         itemName: string;
@@ -155,11 +155,21 @@ export default function InspectionPointsTab({
 
     const handleEditPhoto = useCallback(
         async (
-            photo: FileAccess,
+            photo: FileAccess | null,
             itemId: number,
             resultId: number,
             itemName: string
         ) => {
+            if (!photo) {
+                setEditingPhoto({
+                    photo: null,
+                    itemId,
+                    resultId,
+                    itemName,
+                });
+                return;
+            }
+
             const blob = await inspectionService.downloadItemPhoto(
                 inspectionId,
                 resultId
@@ -178,9 +188,11 @@ export default function InspectionPointsTab({
     );
 
     useEffect(() => {
+        const photoUrl = editingPhoto?.photo?.url;
+
         return () => {
-            if (editingPhoto?.photo.url.startsWith("blob:")) {
-                URL.revokeObjectURL(editingPhoto.photo.url);
+            if (photoUrl?.startsWith("blob:")) {
+                URL.revokeObjectURL(photoUrl);
             }
         };
     }, [editingPhoto]);
@@ -462,10 +474,7 @@ export default function InspectionPointsTab({
                     await inspectionService.updateItemPhoto(
                         inspectionId,
                         editingPhoto.resultId,
-                        {
-                            file,
-                            note,
-                        }
+                        { file, note }
                     );
 
                     setEditedPhotoNotes((prev) => ({
@@ -475,7 +484,8 @@ export default function InspectionPointsTab({
 
                     setPhotoRefreshKeys((prev) => ({
                         ...prev,
-                        [editingPhoto.itemId]: (prev[editingPhoto.itemId] ?? 0) + 1,
+                        [editingPhoto.itemId]:
+                            (prev[editingPhoto.itemId] ?? 0) + 1,
                     }));
 
                     setEditingPhoto(null);

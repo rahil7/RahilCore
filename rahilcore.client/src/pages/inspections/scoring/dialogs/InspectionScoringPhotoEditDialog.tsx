@@ -36,11 +36,9 @@ export default function InspectionScoringPhotoEditDialog({
     itemName,
     onSave
 }: InspectionScoringPhotoEditDialogProps) {
-    if (!photo) return null;
-
     return (
         <PhotoEditForm
-            key={`${photo.url}-${open}`}
+            key={`${photo?.url ?? "new"}-${open}`}
             open={open}
             onOpenChange={onOpenChange}
             photo={photo}
@@ -53,7 +51,7 @@ export default function InspectionScoringPhotoEditDialog({
 interface PhotoEditFormProps {
     open: boolean;
     onOpenChange: (open: boolean) => void;
-    photo: FileAccess;
+    photo: FileAccess | null;
     itemName: string;
     onSave: (file: File, note: string) => Promise<void>;
 }
@@ -68,7 +66,7 @@ function PhotoEditForm({
     const fileInputRef = useRef<HTMLInputElement>(null);
     const blobUrlRef = useRef<string | null>(null);
 
-    const [previewUrl, setPreviewUrl] = useState(photo.url);
+    const [previewUrl, setPreviewUrl] = useState(photo?.url ?? "");
     const [rotation, setRotation] = useState(0);
     const [selectedFile, setSelectedFile] = useState<File | null>(null);
     const [saving, setSaving] = useState(false);
@@ -180,9 +178,9 @@ function PhotoEditForm({
 
         const mimeType =
             selectedFile?.type ||
-            (/\.(png)$/i.test(photo.fileName)
+            (/\.(png)$/i.test(photo?.fileName ?? "")
                 ? "image/png"
-                : /\.(webp)$/i.test(photo.fileName)
+                : /\.(webp)$/i.test(photo?.fileName ?? "")
                     ? "image/webp"
                     : "image/jpeg");
 
@@ -202,7 +200,7 @@ function PhotoEditForm({
         });
 
         const originalName =
-            selectedFile?.name ?? photo.fileName;
+            selectedFile?.name ?? photo?.fileName ?? "";
 
         const fileName = originalName.replace(
             /\.[^.]+$/,
@@ -227,7 +225,9 @@ function PhotoEditForm({
     };
 
     const handleSave = async () => {
-        if (saving) return;
+        if (saving || !previewUrl) return;
+
+        if (!photo && !selectedFile) return;
 
         try {
             setSaving(true);
@@ -237,14 +237,18 @@ function PhotoEditForm({
 
             await onSave(file, note.trim());
 
-            toast.success(`${itemName} photo berhasil diupdate`);
+            toast.success(
+                photo
+                    ? `${itemName} photo berhasil diupdate`
+                    : `${itemName} photo berhasil ditambahkan`
+            );
 
             onOpenChange(false);
         } catch (err) {
             setError(
                 err instanceof Error
                     ? err.message
-                    : "Failed to update photo."
+                    : "Failed to save photo."
             );
         } finally {
             setSaving(false);
@@ -252,9 +256,13 @@ function PhotoEditForm({
     };
 
     const hasChanges =
-        selectedFile !== null ||
-        rotation % 360 !== 0 ||
-        note.trim().length > 0;
+        photo !== null
+            ? (
+                selectedFile !== null ||
+                rotation % 360 !== 0 ||
+                note.trim().length > 0
+            )
+            : selectedFile !== null;
 
     const handleClose = () => {
         if (saving) return;
@@ -292,7 +300,7 @@ function PhotoEditForm({
                 <div className="flex flex-wrap items-center justify-between gap-3">
                     <div className="min-w-0">
                         <p className="truncate text-sm font-medium">
-                            {selectedFile?.name ?? photo.fileName}
+                            {selectedFile?.name ?? photo?.fileName ?? ""}
                         </p>
 
                         <p className="text-xs text-muted-foreground">
@@ -308,7 +316,7 @@ function PhotoEditForm({
                             size="icon"
                             variant="outline"
                             title="Rotate left"
-                            disabled={saving}
+                            disabled={saving || !previewUrl}
                             onClick={() => handleRotate("left")}
                         >
                             <RotateCcw className="h-4 w-4" />
@@ -319,7 +327,7 @@ function PhotoEditForm({
                             size="icon"
                             variant="outline"
                             title="Rotate right"
-                            disabled={saving}
+                            disabled={saving || !previewUrl}
                             onClick={() => handleRotate("right")}
                         >
                             <RotateCw className="h-4 w-4" />
@@ -329,12 +337,10 @@ function PhotoEditForm({
                             type="button"
                             variant="outline"
                             disabled={saving}
-                            onClick={() =>
-                                fileInputRef.current?.click()
-                            }
+                            onClick={() => fileInputRef.current?.click()}
                         >
                             <ImagePlus className="mr-2 h-4 w-4" />
-                            Replace Photo
+                            {photo || selectedFile ? "Replace Photo" : "Add Photo"}
                         </Button>
 
                         <input
@@ -358,14 +364,39 @@ function PhotoEditForm({
                     overflow-hidden
                     rounded-lg
                     border
-                    bg-black
+                    bg-muted/30
                 ">
-                    <img
-                        src={previewUrl}
-                        alt={photo.fileName}
-                        className="max-h-full max-w-full object-contain"
-                        style={{ transform: `rotate(${rotation}deg)` }}
-                    />
+                    {previewUrl ? (
+                        <img
+                            src={previewUrl}
+                            alt={photo?.fileName ?? selectedFile?.name ?? "Inspection photo"}
+                            className="max-h-full max-w-full object-contain"
+                            style={{ transform: `rotate(${rotation}deg)` }}
+                        />
+                    ) : (
+                        <div className="flex flex-col items-center justify-center gap-3 p-6 text-center">
+                            <ImagePlus className="h-12 w-12 text-muted-foreground" />
+
+                            <div>
+                                <p className="font-medium">
+                                    No photo available
+                                </p>
+                                <p className="text-sm text-muted-foreground">
+                                    Click Add Photo to upload an inspection photo.
+                                </p>
+                            </div>
+
+                            <Button
+                                type="button"
+                                variant="outline"
+                                disabled={saving}
+                                onClick={() => fileInputRef.current?.click()}
+                            >
+                                <ImagePlus className="mr-2 h-4 w-4" />
+                                Add Photo
+                            </Button>
+                        </div>
+                    )}
                 </div>
 
                 <FormTextarea
