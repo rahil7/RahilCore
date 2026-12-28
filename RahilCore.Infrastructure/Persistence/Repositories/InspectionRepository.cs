@@ -1407,5 +1407,10 @@ namespace RahilCore.Infrastructure.Persistence.Repositories
         {
             context.inspectionRevisionHistories.Add(inspectionRevisionHistoryEn);
         }
+
+        public void AddResultFile(InspectionResultFileEn inspectionResultFileEn)
+        {
+            context.InspectionResultFiles.Add(inspectionResultFileEn);
+        }
     }
 }

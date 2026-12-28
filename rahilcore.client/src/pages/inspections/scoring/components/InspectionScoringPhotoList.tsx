@@ -13,7 +13,7 @@ interface InspectionScoringPhotoListProps {
     editRequested: boolean;
     onEditRequestHandled: () => void;
     onEditPhoto: (
-        photo: FileAccess,
+        photo: FileAccess | null,
         itemId: number,
         resultId: number,
         itemName: string
@@ -122,11 +122,9 @@ export default function InspectionScoringPhotoList({
     useEffect(() => {
         if (!editRequested || !loaded) return;
 
-        const photo = photos[0];
-
-        if (photo && resultId != null) {
+        if (resultId != null) {
             onEditPhoto(
-                photo,
+                photos[0] ?? null,
                 item.id,
                 resultId,
                 item.name

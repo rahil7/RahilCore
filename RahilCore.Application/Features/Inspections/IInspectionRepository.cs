@@ -84,5 +84,6 @@ namespace RahilCore.Application.Features.Inspections
         Task<InspectionEmailLogEn?> GetSendReport(long id, CancellationToken ct = default);
         Task<int> CountRevisionsAsync(long id, CancellationToken ct = default);
         void AddRevisionHistory(InspectionRevisionHistoryEn inspectionRevisionHistoryEn);
+        void AddResultFile(InspectionResultFileEn inspectionResultFileEn);
     }
 }
