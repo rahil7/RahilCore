@@ -1,0 +1,138 @@
+INSERT INTO public.master_parameters
+	(param_type, param_code, param_name, sort_order)
+VALUES 
+	('WARRANTY_TYPE', 'SHOWROOM', 'Showroom', 1),
+	('WARRANTY_TYPE', 'CUSTOMER', 'Customer', 2),
+	('WARRANTY_TYPE', 'LEASING', 'Leasing', 3);
+
+INSERT INTO public.master_parameters
+	(param_type, param_code, param_name, sort_order)
+VALUES 
+	('WARRANTY_STATUS', 'AWAITING_APPROVAL', 'Waiting Approval', 1),
+	('WARRANTY_STATUS', 'REJECTED', 'Rejected', 2);
+
+INSERT INTO public.master_parameters
+	(param_type, param_code, param_name, sort_order)
+VALUES 
+    ('WARRANTY_PRODUCT', 'PLATINUM', 'Platinum', 1),
+    ('WARRANTY_PRODUCT', 'SILVER', 'Silver', 2),
+    ('WARRANTY_PRODUCT', 'SIGNATURE_GOLD', 'Signature Gold', 3),
+    ('WARRANTY_PRODUCT', 'SIGNATURE_DIAMOND', 'Signature Diamond', 4),
+    ('WARRANTY_PRODUCT', 'EXTEND', 'Extend', 5);
+
+//===============================================================================
+
+CREATE TABLE public.master_warranty_items
+(
+    id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    name varchar(150) NOT NULL,
+    description text,
+    is_active boolean NOT NULL DEFAULT true,
+
+    created_at timestamptz NOT NULL DEFAULT now(),
+    created_by varchar(30) NOT NULL,
+    created_note varchar(500),
+
+    updated_at timestamptz,
+    updated_by varchar(30),
+    updated_note varchar(500)
+);
+
+ALTER TABLE public.master_warranty_items OWNER TO postgres;
+
+GRANT SELECT, INSERT, UPDATE, DELETE
+ON public.master_warranty_items TO fast_staging_user;
+
+GRANT ALL ON public.master_warranty_items TO postgres;
+
+CREATE UNIQUE INDEX uq_master_warranty_items_name
+ON public.master_warranty_items (lower(name));
+
+
+CREATE TABLE public.master_warranty_groups
+(
+    id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    product_id bigint NOT NULL,
+    name varchar(150) NOT NULL,
+    description text,
+    sort_no smallint NOT NULL DEFAULT 0,
+    is_active boolean NOT NULL DEFAULT true,
+
+    created_at timestamptz NOT NULL DEFAULT now(),
+    created_by varchar(30) NOT NULL,
+    created_note varchar(500),
+
+    updated_at timestamptz,
+    updated_by varchar(30),
+    updated_note varchar(500),
+
+    CONSTRAINT fk_master_warranty_groups_product
+        FOREIGN KEY (product_id)
+        REFERENCES public.master_products(id)
+        ON DELETE RESTRICT,
+
+    CONSTRAINT uq_master_warranty_groups_id_product
+        UNIQUE (id, product_id)
+);
+
+ALTER TABLE public.master_warranty_groups OWNER TO postgres;
+
+GRANT SELECT, INSERT, UPDATE, DELETE
+ON public.master_warranty_groups TO fast_staging_user;
+
+GRANT ALL ON public.master_warranty_groups TO postgres;
+
+CREATE UNIQUE INDEX uq_master_warranty_groups_product_name
+ON public.master_warranty_groups (product_id, lower(name));
+
+CREATE INDEX ix_master_warranty_groups_product_sort
+ON public.master_warranty_groups (product_id, sort_no);
+
+CREATE TABLE public.master_warranty_product_items
+(
+    id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    product_id bigint NOT NULL,
+    group_id bigint NOT NULL,
+    item_id bigint NOT NULL,
+    sort_no smallint NOT NULL DEFAULT 0,
+    is_active boolean NOT NULL DEFAULT true,
+
+    created_at timestamptz NOT NULL DEFAULT now(),
+    created_by varchar(30) NOT NULL,
+    created_note varchar(500),
+
+    updated_at timestamptz,
+    updated_by varchar(30),
+    updated_note varchar(500),
+
+    CONSTRAINT fk_master_warranty_product_items_product
+        FOREIGN KEY (product_id)
+        REFERENCES public.master_products(id)
+        ON DELETE RESTRICT,
+
+    CONSTRAINT fk_master_warranty_product_items_group_product
+        FOREIGN KEY (group_id, product_id)
+        REFERENCES public.master_warranty_groups(id, product_id)
+        ON DELETE RESTRICT,
+
+    CONSTRAINT fk_master_warranty_product_items_item
+        FOREIGN KEY (item_id)
+        REFERENCES public.master_warranty_items(id)
+        ON DELETE RESTRICT,
+
+    CONSTRAINT uq_master_warranty_product_items
+        UNIQUE (product_id, group_id, item_id)
+);
+
+ALTER TABLE public.master_warranty_product_items OWNER TO postgres;
+
+GRANT SELECT, INSERT, UPDATE, DELETE
+ON public.master_warranty_product_items TO fast_staging_user;
+
+GRANT ALL ON public.master_warranty_product_items TO postgres;
+
+CREATE INDEX ix_master_warranty_product_items_group_sort
+ON public.master_warranty_product_items (group_id, sort_no);
+
+CREATE INDEX ix_master_warranty_product_items_product
+ON public.master_warranty_product_items (product_id);
