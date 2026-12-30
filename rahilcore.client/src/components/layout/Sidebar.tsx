@@ -14,6 +14,8 @@ import {
 import type { LucideIcon } from "lucide-react";
 
 import { branding } from "../../config/branding";
+import { hasLevel, routePermissions } from "../../contexts/auth-permissions";
+import { useAuth } from "../../contexts/useAuth";
 
 type SidebarProps = {
     collapsed: boolean;
@@ -23,7 +25,7 @@ type SidebarProps = {
 
 type MenuItem = {
     label: string;
-    path: string;
+    path: keyof typeof routePermissions;
     icon: LucideIcon;
 };
 
@@ -107,6 +109,20 @@ export default function Sidebar({
 }: SidebarProps) {
     const iconOnly = collapsed;
 
+    const { user } = useAuth();
+
+    const visibleMenuGroups = menuGroups
+        .map((group) => ({
+            ...group,
+            items: group.items.filter((item) =>
+                hasLevel(
+                    user?.userLevel,
+                    routePermissions[item.path]
+                )
+            ),
+        }))
+        .filter((group) => group.items.length > 0);
+
     const navLinkClass = ({ isActive }: { isActive: boolean }) =>
         [
             "group relative flex items-center rounded-lg border-l-2 py-2.5 text-sm",
@@ -162,7 +178,7 @@ export default function Sidebar({
 
             {/* Navigation */}
             <nav className="flex-1 space-y-1 overflow-y-auto p-3">
-                {menuGroups.map((group, groupIndex) => (
+                {visibleMenuGroups.map((group, groupIndex) => (
                     <div key={group.title}>
                         {/* Group heading */}
                         {!iconOnly ? (

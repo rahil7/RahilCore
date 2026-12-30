@@ -323,6 +323,7 @@ export default function InspectionDetail() {
                 report={inspection.report}
                 certificate={inspection.certificate}
                 onRefresh={handleRefreshDetail}
+                userLevel={user?.userLevel}
             />
 
             {/* Activity */}

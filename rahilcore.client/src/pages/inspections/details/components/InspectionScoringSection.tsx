@@ -90,8 +90,7 @@ export default function InspectionScoringSection({
         }
     }
 
-    const statusLabel =
-        inspectionStatusLabel[statusId] ?? "Unknown Status";
+    const statusLabel = inspectionStatusLabel[statusId] ?? "Unknown Status";
 
     const hideLockedMessage =
         statusId === InspectionStatus.AWAITING_APPROVAL &&

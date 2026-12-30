@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import { toast } from "sonner";
 import { inspectionService } from "../../../../services/inspection-service";
 import { Button } from "@base-ui/react";
+import { canApproveScoring } from "../../../../contexts/auth-permissions";
 
 interface InspectionSendReport {
     isSent: boolean;
@@ -21,6 +22,7 @@ interface FileAccess {
 interface InspectionReportSectionProps {
     inspectionId: number;
     sendReport: InspectionSendReport | null;
+    userLevel: string | undefined;
     report: FileAccess | null;
     certificate: FileAccess | null;
     onRefresh: () => Promise<void>;
@@ -41,6 +43,7 @@ function formatDateTime(value: string | null) {
 export default function InspectionReportSection({
     inspectionId,
     sendReport,
+    userLevel,
     report,
     certificate,
     onRefresh,
@@ -51,6 +54,7 @@ export default function InspectionReportSection({
     const [previewing, setPreviewing] = useState<"report" | "certificate" | null>(null);
     const sendingRef = useRef(false);
     const previewingRef = useRef(false);
+    const canSendReport = canApproveScoring(userLevel);
 
     const handlePreview = async (type: "report" | "certificate") => {
         if (previewingRef.current) return;
@@ -130,6 +134,7 @@ export default function InspectionReportSection({
     };
 
     const isSent = sendReport?.isSent === true;
+
     const handleOpenSendConfirmation = () => {
         if (sendingRef.current) return;
         setSendMode(isSent ? "resend" : "send");
@@ -175,7 +180,7 @@ export default function InspectionReportSection({
                     <Button
                         type="button"
                         onClick={handleOpenSendConfirmation}
-                        disabled={sending || !report}
+                        disabled={sending || !report || !canSendReport}
                         className="inline-flex shrink-0 items-center justify-center rounded-md bg-primary px-3 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 disabled:pointer-events-none disabled:opacity-50"
                     >
                         {sending

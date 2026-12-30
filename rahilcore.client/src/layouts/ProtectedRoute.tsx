@@ -1,9 +1,21 @@
-
 import { Navigate, Outlet } from "react-router-dom";
 import { useAuth } from "../contexts/useAuth";
+import {
+    defaultRoute,
+    hasLevel,
+    type UserLevelCode
+} from "../contexts/auth-permissions";
 
-export default function ProtectedRoute() {
-    const { isAuthenticated, isLoading } = useAuth();
+
+interface ProtectedRouteProps {
+    allowedLevels?: readonly UserLevelCode[];
+}
+
+export default function ProtectedRoute({
+    allowedLevels,
+}: ProtectedRouteProps) {
+    const { isAuthenticated, isLoading, user } = useAuth();
+
     if (isLoading) {
         return (
             <div className="flex min-h-screen items-center justify-center">
@@ -16,6 +28,13 @@ export default function ProtectedRoute() {
 
     if (!isAuthenticated) {
         return <Navigate to="/login" replace />;
+    }
+
+    if (
+        allowedLevels &&
+        !hasLevel(user?.userLevel, allowedLevels)
+    ) {
+        return <Navigate to={defaultRoute} replace />;
     }
 
     return <Outlet />;
